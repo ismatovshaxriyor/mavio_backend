@@ -6,6 +6,7 @@ from apps.content.models import PostType, SuggestionStatus, VersionSource, Write
 from apps.core.choices import Language
 from apps.integrations import selectors as integrations
 from apps.tasks.serializers import AwareDateTimeField
+from apps.tracking import links as tracked
 
 
 class ContentCreateSerializer(serializers.Serializer):
@@ -176,12 +177,19 @@ class VersionSummarySerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
 
 
+class TrackedInBodySerializer(serializers.Serializer):
+    url = serializers.CharField(help_text="As it stands in the text.")
+    destination = serializers.CharField(help_text="Where a reader ends up.")
+    enabled = serializers.BooleanField()
+
+
 class VersionSerializer(VersionSummarySerializer):
     body = serializers.CharField(allow_blank=True)
     preview = serializers.SerializerMethodField()
     image = ImageSerializer(allow_null=True)
     language = serializers.CharField()
     content_hash = serializers.SerializerMethodField()
+    tracked_links = serializers.SerializerMethodField()
     notes = serializers.ListField(child=serializers.CharField())
     run_id = serializers.UUIDField(allow_null=True)
 
@@ -195,6 +203,17 @@ class VersionSerializer(VersionSummarySerializer):
             "limit": telegram.limit_for(version.image_id is not None),
             "links": list(post.links),
         }
+
+    @extend_schema_field(TrackedInBodySerializer(many=True))
+    def get_tracked_links(self, version):
+        return [
+            {
+                "url": tracked.short_url(link),
+                "destination": link.destination,
+                "enabled": link.enabled,
+            }
+            for link in tracked.in_body(version.content.product, version.body)
+        ]
 
     def get_content_hash(self, version) -> str:
         # As an approval made now would have it: with the channel of the product.

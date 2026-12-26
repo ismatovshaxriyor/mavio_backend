@@ -16,6 +16,8 @@ A post goes out only if a person approved that exact version for the connected c
 same checks apply: `checks_blocking`, `warnings_unacknowledged`, `channel_not_connected`,
 `agent_paused`, `task_cancelled`, `version_conflict`.
 
+`GET P/publications/{id}` has `clicks` (`tracking.md`).
+
 A publication appears when a post is approved **with a time** (`approve`, `schedule`) or published
 now.
 

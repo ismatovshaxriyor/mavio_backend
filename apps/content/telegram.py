@@ -29,6 +29,7 @@ _VERBATIM = frozenset({"code", "pre"})
 # Control characters, and marks that reorder text so that it reads as something else.
 _UNWANTED = re.compile(r"[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069\ud800-\udfff]")
 _URL = re.compile(r"(?i)\bhttps?://[^\s<>\"']{1,2000}")
+_TRAILING = ".,;:!?)»”\"'"  # punctuation after a bare address is not part of it
 
 
 class FormattingError(ValueError):
@@ -141,13 +142,42 @@ def read(body: str) -> Post:
                 href, shown = open_links.pop()
                 anchors.append(("".join(shown), href))
     text = "".join(plain)
-    bare = [found.rstrip(".,;:!?)»”\"'") for found in _URL.findall(text)]
+    bare = [found.rstrip(_TRAILING) for found in _URL.findall(text)]
     links = dict.fromkeys([*(href for _, href in anchors), *bare])
     return Post("".join(out), text, tuple(links), tuple(anchors))
 
 
 def canonical(body: str) -> str:
     return read(body).html
+
+
+def replace_links(body: str, change) -> str:
+    """The body with every clickable address for which `change(address)` gives another one
+    replaced, in the text and in `href`. Code is left as it is."""
+    reader = _Reader()
+    reader.feed(canonical(body))
+    reader.close()
+
+    def swap(found):
+        address = found.group(0).rstrip(_TRAILING)
+        return (change(address) or address) + found.group(0)[len(address) :]
+
+    out, inside = [], []
+    for token in reader.tokens:
+        if token[0] == "text":
+            text = token[1] if set(inside) & _VERBATIM else _URL.sub(swap, token[1])
+            out.append(html.escape(text, quote=False))
+        elif token[0] == "open":
+            _, tag, href = token
+            inside.append(tag)
+            if tag == "a":
+                out.append(f'<a href="{html.escape(change(href) or href)}">')
+            else:
+                out.append(f"<{tag}>")
+        else:
+            inside.pop()
+            out.append(f"</{token[1]}>")
+    return canonical("".join(out))
 
 
 def write(headline: str, paragraphs: list[str], *, link: str = "") -> str:

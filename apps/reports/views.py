@@ -15,22 +15,22 @@ from apps.products.api import (
 from apps.reports import serializers, services
 from apps.reports.models import Goal
 
+_GOAL = serializers.GoalProgressSerializer
+
 
 class GoalListView(generics.ListAPIView):
-    serializer_class = serializers.GoalSerializer
+    serializer_class = _GOAL
 
     def get_queryset(self):
         return Goal.objects.filter(product=product_for(self.request, self.kwargs["product_id"]))
 
-    @endpoint(
-        responses={200: serializers.GoalSerializer(many=True)}, errors=READ_ERRORS, tags=["goals"]
-    )
+    @endpoint(responses={200: _GOAL(many=True)}, errors=READ_ERRORS, tags=["goals"])
     def get(self, request, product_id):
         return super().get(request)
 
     @endpoint(
         request=serializers.GoalWriteSerializer,
-        responses={201: serializers.GoalSerializer},
+        responses={201: _GOAL},
         errors=write_errors(c409="goal_limit_reached"),
         tags=["goals"],
     )
@@ -38,19 +38,19 @@ class GoalListView(generics.ListAPIView):
         product_for(request, product_id, "content.edit")
         data = validated(serializers.GoalWriteSerializer, request.data)
         goal = services.create_goal(request.user, product_id, ip=client_ip_or_none(request), **data)
-        return Response(serializers.GoalSerializer(goal).data, status=status.HTTP_201_CREATED)
+        return Response(_GOAL(goal).data, status=status.HTTP_201_CREATED)
 
 
 class GoalDetailView(APIView):
-    @endpoint(responses={200: serializers.GoalSerializer}, errors=READ_ERRORS, tags=["goals"])
+    @endpoint(responses={200: _GOAL}, errors=READ_ERRORS, tags=["goals"])
     def get(self, request, product_id, goal_id):
         product = product_for(request, product_id)
         goal = get_object_or_404(Goal, pk=goal_id, product=product)
-        return Response(serializers.GoalSerializer(goal).data)
+        return Response(_GOAL(goal).data)
 
     @endpoint(
         request=serializers.GoalWriteSerializer,
-        responses={200: serializers.GoalSerializer},
+        responses={200: _GOAL},
         errors=WRITE_ERRORS,
         tags=["goals"],
     )
@@ -60,7 +60,7 @@ class GoalDetailView(APIView):
         goal = services.update_goal(
             request.user, product_id, goal_id, ip=client_ip_or_none(request), **data
         )
-        return Response(serializers.GoalSerializer(goal).data)
+        return Response(_GOAL(goal).data)
 
     @endpoint(request=None, responses={204: None}, errors=WRITE_ERRORS, tags=["goals"])
     def delete(self, request, product_id, goal_id):

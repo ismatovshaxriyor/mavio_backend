@@ -1,6 +1,7 @@
 """Builders for products and their knowledge."""
 
 import io
+import secrets
 from datetime import date
 
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -24,6 +25,7 @@ from apps.reports.models import Goal
 from apps.strategy import drafts, plan_content, plan_drafts
 from apps.strategy.models import SectionSuggestion
 from apps.tasks.models import Task
+from apps.tracking.models import TrackedLink
 
 P = "api/v1/products/<uuid:product_id>"
 
@@ -239,9 +241,18 @@ def fill_product(product) -> dict:
         channel_id=CHANNEL_ID,
         scheduled_at=approval.scheduled_at,
     )
+    link = TrackedLink.objects.create(
+        product=product,
+        content=content,
+        slug=secrets.token_urlsafe(8),
+        destination="https://example.com/?utm_source=telegram",
+        source_url="https://example.com/",
+        created_by_name="Owner",
+    )
     return {
         "content_id": content.pk,
         "publication_id": publication.pk,
+        "link_id": link.pk,
         "revision_id": revision.pk,
         "number": 2,
         "other_number": 1,

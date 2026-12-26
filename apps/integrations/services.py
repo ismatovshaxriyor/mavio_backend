@@ -31,13 +31,14 @@ from apps.products.models import ProductStatus
 from apps.publishing.models import Publication
 from apps.publishing.models import PublicationStatus as Sent
 from apps.tasks import states
-from apps.workspaces.access import get_product_or_404, require
+from apps.workspaces.access import accessible_products, get_product_or_404, require
 
 _TOKEN = re.compile(r"[0-9]{1,20}:[A-Za-z0-9_-]{30,80}")
 _USERNAME = re.compile(r"@[A-Za-z][A-Za-z0-9_]{3,31}")
 _CHANNEL_ID = re.compile(r"-100[0-9]{5,15}")
 TEST_TEXT = "Mavio connection check for {name} succeeded. Publishing permissions are active."
 TEST_POSTS_PER_HOUR = 5
+CHECK_ALL_PER_MINUTE = 2
 # To a token that belongs to no bot Telegram can also answer 404: the token is part of the path.
 _BAD_TOKEN = (401, 404)
 _BAD = (Status.AUTH_FAILED, Status.PERMISSION_MISSING, Status.DEGRADED)
@@ -341,6 +342,23 @@ def check_health(connection_id) -> None:
         _record_check(seen.pk, seen.revision, (Status.AUTH_FAILED, "token_unreadable", None))
         return
     _record_check(seen.pk, seen.revision, check(token, seen))
+
+
+def check_all(membership) -> int:
+    """Queue a check of every connection the member may see. Nothing is sent."""
+    from apps.integrations.tasks import check_connection
+
+    ratelimit.hit("health-check", str(membership.workspace_id), CHECK_ALL_PER_MINUTE, 60)
+    ids = list(
+        TelegramConnection.objects.filter(
+            product__in=accessible_products(membership), product__status=ProductStatus.ACTIVE
+        )
+        .exclude(token_encrypted="")
+        .values_list("pk", flat=True)
+    )
+    for connection_id in ids:
+        check_connection.delay(str(connection_id))
+    return len(ids)
 
 
 @sensitive_variables()

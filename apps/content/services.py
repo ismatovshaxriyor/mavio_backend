@@ -29,6 +29,7 @@ from apps.strategy.models import APPROVED_PLANS, WeeklyPlan
 from apps.tasks import services as tasks
 from apps.tasks import states
 from apps.tasks.models import CLOSED, Task, TaskType
+from apps.tracking import links as tracked
 
 MAX_CONTENT = 2000
 MAX_VERSIONS = 500
@@ -202,6 +203,18 @@ def restore(user, product_id, content_id, *, version, from_version) -> Content:
             image=old.image,
             notes=old.notes,
         )
+    return content
+
+
+def track_links(user, product_id, content_id, *, version) -> Content:
+    """The links to the product's site as tracked ones: a new version, to be approved like
+    any other. Nothing changes if there is nothing to track."""
+    with product_write(user, product_id, "content.edit") as product:
+        content = _get(product, content_id)
+        previous = _current(content, version)
+        body = tracked.apply(product, previous.body, content=content, name=user.full_name)
+        if body != previous.body:
+            _add(content, previous, user=user, source=VersionSource.LINKS, body=body)
     return content
 
 

@@ -1,6 +1,9 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.core.metrics import MetricSerializer
 from apps.reports.models import KPI, Cadence, Goal, Objective, Timeframe
+from apps.tracking import selectors as tracking
 
 
 class GoalSerializer(serializers.ModelSerializer):
@@ -19,6 +22,21 @@ class GoalSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+class GoalProgressSerializer(GoalSerializer):
+    """A goal with what it has reached, for the goals themselves."""
+
+    current = serializers.SerializerMethodField(
+        help_text="Reached this week for a weekly goal, else since the goal was made."
+    )
+
+    class Meta(GoalSerializer.Meta):
+        fields = [*GoalSerializer.Meta.fields, "current"]
+
+    @extend_schema_field(MetricSerializer)
+    def get_current(self, goal):
+        return tracking.goal_value(goal)
 
 
 class GoalWriteSerializer(serializers.Serializer):

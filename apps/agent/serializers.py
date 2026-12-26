@@ -11,6 +11,7 @@ from apps.agent.models import (
     Weekday,
 )
 from apps.core.choices import Language
+from apps.core.metrics import MetricSerializer
 from apps.products.models import ProductStatus
 
 
@@ -217,16 +218,6 @@ class AnalysisSerializer(serializers.Serializer):
     source_id = serializers.UUIDField(
         required=False, help_text="Analyze this source only. Absent: the whole product."
     )
-
-
-METRIC_STATUSES = ["measured", "unavailable"]
-
-
-class MetricSerializer(serializers.Serializer):
-    value = serializers.JSONField(allow_null=True)
-    status = serializers.ChoiceField(choices=METRIC_STATUSES)
-    source = serializers.CharField(allow_null=True)
-    reason = serializers.CharField(allow_null=True)
 
 
 class AgentStateSerializer(serializers.Serializer):

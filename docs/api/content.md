@@ -111,6 +111,8 @@ emoji is 2 or more, tags count nothing. `limit` is 4096, or 1024 with an image (
 `sendMessage.text` and `sendPhoto.caption`). A longer draft can be saved; it has the blocking
 check `too_long`.
 
+A version has `tracked_links`; `POST P/content/{id}/track-links` adds them (`tracking.md`).
+
 `content_hash` covers the channel (also the connected channel's id), the HTML and the bytes of the
 image.
 

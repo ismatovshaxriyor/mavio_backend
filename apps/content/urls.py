@@ -25,6 +25,7 @@ urlpatterns = [
     path(f"{V}/checks/acknowledge", views.AcknowledgeView.as_view()),
     path(f"{V}/image", views.VersionImageView.as_view()),
     path(f"{ONE}/image", views.ImageView.as_view()),
+    path(f"{ONE}/track-links", views.TrackLinksView.as_view()),
     path(f"{ONE}/restore", views.RestoreView.as_view()),
     path(f"{ONE}/duplicate", views.DuplicateView.as_view()),
     path(f"{ONE}/revise", views.ReviseView.as_view()),

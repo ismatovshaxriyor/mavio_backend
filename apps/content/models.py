@@ -32,6 +32,7 @@ class VersionSource(models.TextChoices):
     RESTORE = "restore"
     DUPLICATE = "duplicate"
     IMAGE = "image"
+    LINKS = "links"  # the links were replaced by tracked ones
 
 
 class Content(TimeStampedUUIDModel):

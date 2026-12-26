@@ -1,6 +1,6 @@
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters
-from rest_framework import generics
+from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -11,6 +11,7 @@ from apps.integrations import selectors, serializers, services, telegram
 from apps.integrations.models import TelegramConnection
 from apps.products.api import READ_ERRORS, product_for, validated, write_errors
 from apps.publishing.models import Publication, PublicationStatus
+from apps.workspaces.access import get_workspace_or_404, require
 from apps.workspaces.permissions import has_permission
 
 TAGS = ["telegram"]
@@ -185,3 +186,28 @@ class ActivityView(generics.ListAPIView):
     )
     def get(self, request, product_id):
         return super().get(request)
+
+
+def _membership(request, workspace_id):
+    return get_workspace_or_404(request.user, workspace_id).membership
+
+
+class HealthView(APIView):
+    @endpoint(responses={200: serializers.HealthSerializer}, errors=READ_ERRORS, tags=TAGS)
+    def get(self, request, workspace_id):
+        data = selectors.health(_membership(request, workspace_id))
+        return Response(serializers.HealthSerializer(data).data)
+
+
+class HealthCheckView(APIView):
+    @endpoint(
+        request=None,
+        responses={202: serializers.HealthCheckSerializer},
+        errors=write_errors(c429="throttled"),
+        tags=TAGS,
+    )
+    def post(self, request, workspace_id):
+        membership = _membership(request, workspace_id)
+        require(membership, "integrations.manage")
+        queued = services.check_all(membership)
+        return Response({"queued": queued}, status=status.HTTP_202_ACCEPTED)

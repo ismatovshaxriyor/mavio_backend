@@ -33,6 +33,7 @@ from apps.strategy import selectors as strategy
 from apps.strategy.checks import sentences
 from apps.tasks import states
 from apps.tasks.models import Task
+from apps.tracking import links as tracked
 
 OUTPUT = 6000
 # Blocks that say nothing a post may state as fact.
@@ -256,6 +257,8 @@ def write_draft(context):
         content = _brief(context).content
         content.refresh_from_db()
         previous = content.versions.select_related("image").get(number=content.current_version)
+        # Here, under the lock: making a link writes. The approver sees what it became.
+        linked = tracked.apply(product, body, content=content, name=drafts.MAVIO)
         if previous.number == 1 and not previous.body:
             drafts.add(
                 content,
@@ -265,7 +268,7 @@ def write_draft(context):
                 source=VersionSource.GENERATED,
                 run_id=context.run.pk,
                 title=title,
-                body=body,
+                body=linked,
                 notes=notes,
             )
             summary = f"CNT-{content.number} is written. It is a draft for your review."
@@ -277,7 +280,7 @@ def write_draft(context):
                 instructions="Generated draft",
                 status=SuggestionStatus.READY,
                 title=title,
-                body=body,
+                body=linked,
                 notes=notes,
                 run_id=context.run.pk,
             )

@@ -227,6 +227,22 @@ class VersionImageView(APIView):
         return response
 
 
+class TrackLinksView(APIView):
+    @endpoint(
+        request=serializers.VersionRequestSerializer,
+        responses={200: _DETAIL},
+        errors=write_errors(
+            c409=f"{_EDIT}, publication_in_progress, publication_uncertain, post_published"
+        ),
+        tags=TAGS,
+    )
+    def post(self, request, product_id, content_id):
+        product_for(request, product_id, "content.edit")
+        data = validated(serializers.VersionRequestSerializer, request.data)
+        services.track_links(request.user, product_id, content_id, **data)
+        return _detail(request, product_id, content_id)
+
+
 class RestoreView(APIView):
     @endpoint(
         request=serializers.RestoreSerializer,

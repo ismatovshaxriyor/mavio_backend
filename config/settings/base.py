@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.content",
     "apps.integrations",
     "apps.publishing",
+    "apps.tracking",
 ]
 
 MIDDLEWARE = [
@@ -223,7 +224,8 @@ SPECTACULAR_SETTINGS = {
         "PublicationStatusEnum": "apps.publishing.models.PublicationStatus",
         "AgentStatusEnum": "apps.agent.models.AgentStatus",
         "WeekdayEnum": "apps.agent.models.Weekday",
-        "MetricStatusEnum": "apps.agent.serializers.METRIC_STATUSES",
+        "MetricStatusEnum": "apps.core.metrics.STATUSES",
+        "TrackingStatusEnum": "apps.tracking.serializers.STATUSES",
         "ProductStatusEnum": "apps.products.models.ProductStatus",
         "StrategyStatusEnum": "apps.strategy.models.VersionStatus",
         "StrategyAuthorEnum": "apps.strategy.models.Author",
@@ -263,6 +265,15 @@ AGENT_STREAMS_PER_USER = 6
 
 CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default=REDIS_URL)
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# A redirect queues its click: an unreachable broker must not hold a reader. Without these a
+# publish gives up after about 6 seconds; with them, after 1 to 2.
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    "socket_connect_timeout": 1,
+    "max_retries": 1,
+    "interval_start": 0,
+    "interval_step": 0,
+    "interval_max": 0,
+}
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
@@ -296,6 +307,10 @@ CELERY_BEAT_SCHEDULE = {
 TELEGRAM_API_URL = "https://api.telegram.org"
 # Off: nothing can be sent to the real Telegram. Connecting and checking still work.
 TELEGRAM_SENDING = env.bool("TELEGRAM_SENDING", default=False)
+
+# Where short tracked links begin, e.g. https://go.example.com. Empty until a domain is decided:
+# posts then carry the address itself with UTM parameters.
+TRACKING_BASE_URL = env.str("TRACKING_BASE_URL", default="")
 
 LOG_LEVEL = env.str("LOG_LEVEL", default="INFO")
 LOGGING = {

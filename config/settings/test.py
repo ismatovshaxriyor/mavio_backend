@@ -9,3 +9,4 @@ CELERY_TASK_EAGER_PROPAGATES = True
 # Nothing listens there: a test that loses its fake Telegram must not reach the real one.
 TELEGRAM_API_URL = "http://127.0.0.1:9"
 TELEGRAM_SENDING = False
+TRACKING_BASE_URL = ""

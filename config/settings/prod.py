@@ -12,6 +12,7 @@ from .base import (
     FERNET_KEYS,
     FRONTEND_URL,
     MAILERS,
+    TRACKING_BASE_URL,
     env,
 )
 
@@ -37,6 +38,8 @@ if (
 ):
     raise ImproperlyConfigured("DATABASE_URL must point to a PostgreSQL database.")
 
+if TRACKING_BASE_URL and not TRACKING_BASE_URL.startswith("https://"):
+    raise ImproperlyConfigured("TRACKING_BASE_URL must be an https address.")
 if not env.str("FRONTEND_URL", default="") or not FRONTEND_URL.startswith("https://"):
     raise ImproperlyConfigured("FRONTEND_URL must be the https address of the web app.")
 

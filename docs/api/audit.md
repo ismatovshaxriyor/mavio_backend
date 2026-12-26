@@ -26,7 +26,8 @@ Actions today: `workspace.created`, `workspace.updated`, `member.invited`, `invi
 `telegram.channel_saved`, `telegram.verified`, `telegram.health_changed`, `telegram.test_post`,
 `telegram.preferences_saved`, `telegram.disconnected`, `publication.published`,
 `publication.failed`, `publication.blocked`, `publication.uncertain`,
-`publication.marked_published`, `publication.confirmed_not_sent`. `source.added` has `actor_type: "agent"` when the
+`publication.marked_published`, `publication.confirmed_not_sent`, `tracking.saved`,
+`tracking.link_enabled`, `tracking.link_disabled`. `source.added` has `actor_type: "agent"` when the
 analysis added the website.
 More arrive with later modules, so show `summary` and tolerate unknown values.
 

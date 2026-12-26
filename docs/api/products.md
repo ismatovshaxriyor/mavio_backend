@@ -216,6 +216,7 @@ Screens: 20, 22.
   "cadence": "weekly",
   "timeframe": "90_days",
   "is_primary": true,
+  "current": { "value": null, "status": "unavailable", "source": "mavio_link_tracker", "reason": "no_published_link" },
   "created_at": "2026-12-26T05:15:19.270813Z",
   "updated_at": "2026-12-26T05:15:19.270820Z"
 }
@@ -233,7 +234,8 @@ Screens: 20, 22.
 | `is_primary` | one goal at most; setting it moves the mark. The first goal gets it by default |
 
 **Telegram post views, reactions and subscriber growth are not offered**, although screen 20 lists
-them: they cannot be measured in this version. No progress is reported yet.
+them: they cannot be measured in this version. `current` is measured for `tracked_clicks` only
+(shape and reasons in `tracking.md`); never show a `null` value as 0.
 
 - `GET P/goals` (paginated), `GET P/goals/{id}`: any member with access.
 - `POST P/goals` (`201`), `PATCH P/goals/{id}`, `DELETE P/goals/{id}` (`204`): `content.edit`.

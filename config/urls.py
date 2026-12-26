@@ -7,6 +7,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from apps.accounts.views import admin_login
 from apps.core import views
 from apps.core.errors import api_not_found
+from apps.tracking import redirect
 
 handler404 = "apps.core.errors.handler404"
 handler500 = "apps.core.errors.handler500"
@@ -26,6 +27,7 @@ API_APPS = (
     "content",
     "integrations",
     "publishing",
+    "tracking",
 )
 
 urlpatterns = [
@@ -34,6 +36,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("healthz", views.healthz),
     path("readyz", views.readyz),
+    # Public: the tracked links in published posts.
+    path("lk/<str:slug>", redirect.follow),
 ]
 
 if settings.DEBUG:

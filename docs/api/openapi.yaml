@@ -3130,6 +3130,70 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived, suggestion_not_ready
+  /api/v1/products/{product_id}/content/{content_id}/track-links:
+    post:
+      operationId: products_content_track_links_create
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, version_limit_reached,
+            publication_in_progress, publication_uncertain, post_published
   /api/v1/products/{product_id}/content/{content_id}/unschedule:
     post:
       operationId: products_content_unschedule
@@ -4152,7 +4216,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedGoalList'
+                $ref: '#/components/schemas/PaginatedGoalProgressList'
           description: ''
         '401':
           content:
@@ -4196,7 +4260,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Goal'
+                $ref: '#/components/schemas/GoalProgress'
           description: ''
         '400':
           content:
@@ -4253,7 +4317,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Goal'
+                $ref: '#/components/schemas/GoalProgress'
           description: ''
         '401':
           content:
@@ -4302,7 +4366,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Goal'
+                $ref: '#/components/schemas/GoalProgress'
           description: ''
         '400':
           content:
@@ -5049,6 +5113,219 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+  /api/v1/products/{product_id}/links:
+    get:
+      operationId: products_links_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tracking
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLinkList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_links_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tracking
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, tracking_off, tracking_not_configured
+  /api/v1/products/{product_id}/links/{link_id}:
+    get:
+      operationId: products_links_retrieve
+      parameters:
+      - in: path
+        name: link_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tracking
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_links_partial_update
+      parameters:
+      - in: path
+        name: link_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tracking
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLinkUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
   /api/v1/products/{product_id}/onboarding:
     get:
       operationId: products_onboarding_retrieve
@@ -7832,6 +8109,164 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+  /api/v1/products/{product_id}/tracking:
+    get:
+      operationId: products_tracking_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tracking
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tracking'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    put:
+      operationId: products_tracking_update
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tracking
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackingInputRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tracking'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/tracking/test:
+    post:
+      operationId: products_tracking_test_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tracking
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkTest'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, tracking_off
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
   /api/v1/products/{product_id}/weekly-plans:
     get:
       operationId: products_weekly_plans_list
@@ -8871,6 +9306,9 @@ paths:
           - publication.uncertain
           - publication.marked_published
           - publication.confirmed_not_sent
+          - tracking.saved
+          - tracking.link_enabled
+          - tracking.link_disabled
           - agent.paused
           - agent.resumed
           - strategy.approved
@@ -8927,6 +9365,9 @@ paths:
           * `publication.uncertain` - Publication Uncertain
           * `publication.marked_published` - Publication Marked Published
           * `publication.confirmed_not_sent` - Publication Confirmed Not Sent
+          * `tracking.saved` - Tracking Saved
+          * `tracking.link_enabled` - Link Enabled
+          * `tracking.link_disabled` - Link Disabled
           * `agent.paused` - Agent Paused
           * `agent.resumed` - Agent Resumed
           * `strategy.approved` - Strategy Approved
@@ -9152,6 +9593,102 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+  /api/v1/workspaces/{workspace_id}/integration-health:
+    get:
+      operationId: workspaces_integration_health_retrieve
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/workspaces/{workspace_id}/integration-health/check:
+    post:
+      operationId: workspaces_integration_health_check_create
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheck'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
   /api/v1/workspaces/{workspace_id}/invitations:
     get:
       operationId: workspaces_invitations_list
@@ -10426,6 +10963,9 @@ components:
       - publication.uncertain
       - publication.marked_published
       - publication.confirmed_not_sent
+      - tracking.saved
+      - tracking.link_enabled
+      - tracking.link_disabled
       - agent.paused
       - agent.resumed
       - strategy.approved
@@ -10481,6 +11021,9 @@ components:
         * `publication.uncertain` - Publication Uncertain
         * `publication.marked_published` - Publication Marked Published
         * `publication.confirmed_not_sent` - Publication Confirmed Not Sent
+        * `tracking.saved` - Tracking Saved
+        * `tracking.link_enabled` - Link Enabled
+        * `tracking.link_disabled` - Link Disabled
         * `agent.paused` - Agent Paused
         * `agent.resumed` - Agent Resumed
         * `strategy.approved` - Strategy Approved
@@ -12258,6 +12801,58 @@ components:
       - target
       - timeframe
       - updated_at
+    GoalProgress:
+      type: object
+      description: A goal with what it has reached, for the goals themselves.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        objective:
+          $ref: '#/components/schemas/ObjectiveEnum'
+        objective_text:
+          type: string
+          maxLength: 200
+        kpi:
+          $ref: '#/components/schemas/KpiEnum'
+        kpi_label:
+          type: string
+          maxLength: 100
+        target:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        cadence:
+          $ref: '#/components/schemas/CadenceEnum'
+        timeframe:
+          $ref: '#/components/schemas/TimeframeEnum'
+        is_primary:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        current:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          readOnly: true
+          description: Reached this week for a weekly goal, else since the goal was
+            made.
+      required:
+      - cadence
+      - created_at
+      - current
+      - id
+      - kpi
+      - objective
+      - target
+      - timeframe
+      - updated_at
     GoalWriteRequest:
       type: object
       properties:
@@ -12287,6 +12882,37 @@ components:
       - objective
       - target
       - timeframe
+    Health:
+      type: object
+      properties:
+        total:
+          type: integer
+        connected:
+          type: integer
+        needs_attention:
+          type: integer
+        not_connected:
+          type: integer
+        can_manage:
+          type: boolean
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductHealth'
+      required:
+      - can_manage
+      - connected
+      - needs_attention
+      - not_connected
+      - products
+      - total
+    HealthCheck:
+      type: object
+      properties:
+        queued:
+          type: integer
+      required:
+      - queued
     IconRequest:
       type: object
       properties:
@@ -12428,6 +13054,148 @@ components:
       description: |-
         * `blocking` - blocking
         * `warning` - warning
+    Link:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+        destination:
+          type: string
+          maxLength: 2000
+        content_id:
+          type: string
+          format: uuid
+          nullable: true
+        enabled:
+          type: boolean
+        clicks:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - clicks
+      - content_id
+      - created_at
+      - destination
+      - id
+      - url
+    LinkCreateRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - url
+    LinkDay:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        clicks:
+          type: integer
+        repeats:
+          type: integer
+        bots:
+          type: integer
+        previews:
+          type: integer
+        heads:
+          type: integer
+        before_publication:
+          type: integer
+        tests:
+          type: integer
+      required:
+      - before_publication
+      - bots
+      - clicks
+      - day
+      - heads
+      - previews
+      - repeats
+      - tests
+    LinkDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+        destination:
+          type: string
+          maxLength: 2000
+        content_id:
+          type: string
+          format: uuid
+          nullable: true
+        enabled:
+          type: boolean
+        clicks:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkDay'
+          readOnly: true
+      required:
+      - clicks
+      - content_id
+      - created_at
+      - days
+      - destination
+      - id
+      - url
+    LinkTest:
+      type: object
+      properties:
+        destination:
+          type: string
+        reachable:
+          type: boolean
+        http_status:
+          type: integer
+          nullable: true
+        failure_code:
+          type: string
+          nullable: true
+        utm_preserved:
+          type: boolean
+          nullable: true
+        link:
+          allOf:
+          - $ref: '#/components/schemas/Link'
+          nullable: true
+          description: Open it, then read it for the click.
+      required:
+      - destination
+      - failure_code
+      - http_status
+      - link
+      - reachable
+      - utm_preserved
     LoginRequest:
       type: object
       properties:
@@ -12567,11 +13335,15 @@ components:
     MetricStatusEnum:
       enum:
       - measured
+      - manual
       - unavailable
+      - not_configured
       type: string
       description: |-
         * `measured` - measured
+        * `manual` - manual
         * `unavailable` - unavailable
+        * `not_configured` - not_configured
     ModeEnum:
       enum:
       - website
@@ -12942,7 +13714,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Fact'
-    PaginatedGoalList:
+    PaginatedGoalProgressList:
       type: object
       required:
       - results
@@ -12960,7 +13732,7 @@ components:
         results:
           type: array
           items:
-            $ref: '#/components/schemas/Goal'
+            $ref: '#/components/schemas/GoalProgress'
     PaginatedInvitationList:
       type: object
       required:
@@ -12980,6 +13752,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Invitation'
+    PaginatedLinkList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
     PaginatedMemberList:
       type: object
       required:
@@ -13311,6 +14102,11 @@ components:
         timeframe:
           $ref: '#/components/schemas/TimeframeEnum'
         is_primary:
+          type: boolean
+    PatchedLinkUpdateRequest:
+      type: object
+      properties:
+        enabled:
           type: boolean
     PatchedMeRequest:
       type: object
@@ -13741,6 +14537,51 @@ components:
       - monthly_limit
       - name
       - product_id
+    ProductHealth:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        telegram_status:
+          $ref: '#/components/schemas/TelegramStatusEnum'
+        channel_title:
+          type: string
+          nullable: true
+        channel_username:
+          type: string
+          nullable: true
+        failure_code:
+          type: string
+          nullable: true
+        checked_at:
+          type: string
+          format: date-time
+          nullable: true
+        posts_needing_attention:
+          type: integer
+          description: Publications that are failed, blocked, uncertain or overdue.
+        tracking_status:
+          $ref: '#/components/schemas/TrackingStatusEnum'
+        tracking_destination:
+          type: string
+          nullable: true
+        needs_attention:
+          type: boolean
+      required:
+      - channel_title
+      - channel_username
+      - checked_at
+      - failure_code
+      - name
+      - needs_attention
+      - posts_needing_attention
+      - product_id
+      - telegram_status
+      - tracking_destination
+      - tracking_status
     ProductLimitRequest:
       type: object
       properties:
@@ -13981,10 +14822,15 @@ components:
           items:
             $ref: '#/components/schemas/Attempt'
           readOnly: true
+        clicks:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          readOnly: true
       required:
       - approved_by_name
       - attempts
       - channel_id
+      - clicks
       - content_id
       - failure
       - id
@@ -14641,6 +15487,7 @@ components:
       - restore
       - duplicate
       - image
+      - links
       type: string
       description: |-
         * `manual` - Manual
@@ -14650,6 +15497,7 @@ components:
         * `restore` - Restore
         * `duplicate` - Duplicate
         * `image` - Image
+        * `links` - Links
     SourcePage:
       type: object
       properties:
@@ -16446,6 +17294,106 @@ components:
         * `warm_founder_led` - Warm and founder-led
         * `direct_concise` - Direct and concise
         * `playful` - Playful
+    TrackedInBody:
+      type: object
+      properties:
+        url:
+          type: string
+          description: As it stands in the text.
+        destination:
+          type: string
+          description: Where a reader ends up.
+        enabled:
+          type: boolean
+      required:
+      - destination
+      - enabled
+      - url
+    Tracking:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TrackingStatusEnum'
+        short_links:
+          type: boolean
+          description: False while no short domain is set.
+        enabled:
+          type: boolean
+        destination_url:
+          type: string
+          nullable: true
+        utm_source:
+          type: string
+        utm_medium:
+          type: string
+        utm_campaign:
+          type: string
+        utm_content_per_post:
+          type: boolean
+        preview_url:
+          type: string
+          nullable: true
+        clicks:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          description: All time.
+      required:
+      - clicks
+      - destination_url
+      - enabled
+      - preview_url
+      - short_links
+      - status
+      - utm_campaign
+      - utm_content_per_post
+      - utm_medium
+      - utm_source
+    TrackingInputRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        destination_url:
+          type: string
+          minLength: 1
+          maxLength: 500
+        utm_source:
+          oneOf:
+          - type: string
+            default: telegram
+            pattern: ^[A-Za-z0-9_.-]{0,60}$
+          - type: string
+            maxLength: 0
+        utm_medium:
+          oneOf:
+          - type: string
+            default: social
+            pattern: ^[A-Za-z0-9_.-]{0,60}$
+          - type: string
+            maxLength: 0
+        utm_campaign:
+          oneOf:
+          - type: string
+            default: ''
+            pattern: ^[A-Za-z0-9_.-]{0,60}$
+          - type: string
+            maxLength: 0
+        utm_content_per_post:
+          type: boolean
+          default: true
+      required:
+      - destination_url
+      - enabled
+    TrackingStatusEnum:
+      enum:
+      - active
+      - disabled
+      - not_configured
+      type: string
+      description: |-
+        * `active` - active
+        * `disabled` - disabled
+        * `not_configured` - not_configured
     TransferOwnershipRequest:
       type: object
       properties:
@@ -16659,6 +17607,11 @@ components:
         content_hash:
           type: string
           readOnly: true
+        tracked_links:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackedInBody'
+          readOnly: true
         notes:
           type: array
           items:
@@ -16682,6 +17635,7 @@ components:
       - run_id
       - source
       - title
+      - tracked_links
     VersionRequest:
       type: object
       properties:

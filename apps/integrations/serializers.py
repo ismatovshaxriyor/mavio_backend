@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from apps.integrations.models import ConnectionStatus
 from apps.integrations.selectors import KINDS
+from apps.tracking.serializers import STATUSES as TRACKING_STATUSES
 
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 STATUSES = ("not_connected", *ConnectionStatus.values)
@@ -68,3 +69,32 @@ class TestPostSerializer(serializers.Serializer):
 
 class ActivityFilterSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(tuple(KINDS), required=False)
+
+
+class ProductHealthSerializer(serializers.Serializer):
+    product_id = serializers.UUIDField()
+    name = serializers.CharField()
+    telegram_status = serializers.ChoiceField(STATUSES)
+    channel_title = serializers.CharField(allow_null=True)
+    channel_username = serializers.CharField(allow_null=True)
+    failure_code = serializers.CharField(allow_null=True)
+    checked_at = serializers.DateTimeField(allow_null=True)
+    posts_needing_attention = serializers.IntegerField(
+        help_text="Publications that are failed, blocked, uncertain or overdue."
+    )
+    tracking_status = serializers.ChoiceField(TRACKING_STATUSES)
+    tracking_destination = serializers.CharField(allow_null=True)
+    needs_attention = serializers.BooleanField()
+
+
+class HealthSerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    connected = serializers.IntegerField()
+    needs_attention = serializers.IntegerField()
+    not_connected = serializers.IntegerField()
+    can_manage = serializers.BooleanField()
+    products = ProductHealthSerializer(many=True)
+
+
+class HealthCheckSerializer(serializers.Serializer):
+    queued = serializers.IntegerField()

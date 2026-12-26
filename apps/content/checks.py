@@ -22,6 +22,7 @@ from apps.core.text import Figures, flat, latin
 from apps.intelligence.models import BrandGuideline
 from apps.strategy import checks as text_checks
 from apps.strategy import selectors as strategy
+from apps.tracking import links as tracked
 
 BLOCKING, WARNING = "blocking", "warning"
 RECENT = 50
@@ -150,8 +151,16 @@ def _duplicate(version, text) -> list[Issue]:
     return []
 
 
-def _link_issues(post) -> list[Issue]:
+def _link_issues(post, product) -> list[Issue]:
     issues = []
+    # Where our short links lead: a reader is judged by where they end up.
+    leads = {}
+    for link in tracked.in_body(product, post.html):
+        if link.enabled:
+            leads[tracked.short_url(link)] = link.destination
+    for address in post.links:
+        if tracked.slug_of(address) and address not in leads:
+            issues.append(Issue("tracked_link_broken", BLOCKING, address[:300]))
     for link in post.links:
         try:
             safe_http.parse_url(link)  # the rules that need no network; nothing is fetched
@@ -159,6 +168,7 @@ def _link_issues(post) -> list[Issue]:
             issues.append(Issue("link_not_allowed", BLOCKING, link[:300]))
     for shown, address in post.anchors:
         named = re.search(r"(?i)\b(?:https?://)?((?:[a-z0-9-]+\.)+[a-z]{2,})\b", shown)
+        address = leads.get(address, address)
         host = re.sub(r"(?i)^https?://", "", address).split("/")[0].lower()
         if named and named[1].lower().removeprefix("www.") != host.removeprefix("www."):
             issues.append(Issue("link_text_differs", WARNING, f"{shown} → {address}"[:300]))
@@ -176,7 +186,7 @@ def run(version, knowledge: Knowledge | None = None) -> list[Issue]:
         issues.append(Issue("empty", BLOCKING))
     if post.length > limit:
         issues.append(Issue("too_long", BLOCKING, f"{post.length}/{limit}"))
-    issues += _link_issues(post)
+    issues += _link_issues(post, version.content.product)
     placeholders = _either(_PLACEHOLDER.findall, version.body.casefold())
     issues += [Issue("placeholder", BLOCKING, found) for found in placeholders]
     issues += [Issue(code, BLOCKING, sentence[:300]) for code, sentence in health_claims(text)]

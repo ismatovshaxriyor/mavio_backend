@@ -32,6 +32,7 @@ OBJECT_IDS = (
     "content_id",
     "revision_id",
     "publication_id",
+    "link_id",
 )
 
 V = f"{P}/strategies/versions/<uuid:version_id>"
@@ -127,6 +128,11 @@ WRITES = {
     ("post", f"{C}/revise"): {"version": 2, "instructions": "Shorter"},
     ("post", f"{CS}/accept"): {"version": 2},
     ("post", f"{CS}/discard"): None,
+    ("post", f"{C}/track-links"): {"version": 2},
+    ("put", f"{P}/tracking"): {"enabled": True, "destination_url": "https://example.com"},
+    ("post", f"{P}/tracking/test"): {"url": "https://example.com/a"},
+    ("post", f"{P}/links"): {"url": "https://example.com/a"},
+    ("patch", f"{P}/links/<uuid:link_id>"): {"enabled": False},
     ("post", f"{C}/publish"): {"version": 2},
     ("post", f"{PUB}/retry"): None,
     ("post", f"{PUB}/mark-published"): {},

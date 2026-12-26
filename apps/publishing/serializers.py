@@ -1,7 +1,9 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.core.metrics import MetricSerializer
 from apps.publishing.models import Publication, PublicationAttempt, PublicationStatus
+from apps.tracking import selectors as tracking
 
 
 class AttemptSerializer(serializers.ModelSerializer):
@@ -65,9 +67,14 @@ class PublicationSerializer(serializers.ModelSerializer):
 
 class PublicationDetailSerializer(PublicationSerializer):
     attempts = serializers.SerializerMethodField()
+    clicks = serializers.SerializerMethodField()
 
     class Meta(PublicationSerializer.Meta):
-        fields = [*PublicationSerializer.Meta.fields, "attempts"]
+        fields = [*PublicationSerializer.Meta.fields, "attempts", "clicks"]
+
+    @extend_schema_field(MetricSerializer)
+    def get_clicks(self, publication):
+        return tracking.publication_clicks(publication)
 
     @extend_schema_field(AttemptSerializer(many=True))
     def get_attempts(self, publication):
