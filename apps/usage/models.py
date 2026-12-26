@@ -93,4 +93,7 @@ class UsageRecord(Spending):
         indexes = [
             models.Index(fields=["workspace", "month"], name="usage_record_month"),
             models.Index(fields=["workspace", "-created_at"], name="usage_record_time"),
+            models.Index(
+                fields=["run_ref"], condition=~models.Q(run_ref=""), name="usage_record_run"
+            ),
         ]

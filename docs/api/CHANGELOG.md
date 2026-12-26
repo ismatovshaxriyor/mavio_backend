@@ -4,11 +4,26 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Website and source analysis: `POST /products/{id}/analysis` (`agent.md`). It proposes facts,
+  audience suggestions and competitors for review; nothing is confirmed or published.
+- Agent runs: `GET /products/{id}/runs`, `GET /runs/{id}`, live events `GET /runs/{id}/events`
+  (server-sent events), `POST /runs/{id}/cancel` and `/retry`.
+- Agent: `GET /products/{id}/agent`, `/agent/pause`, `/agent/resume`, `/agent/controls`,
+  `/agent/preferences`, and `GET /workspaces/{id}/agent-activity`.
+- Facts and conflicts have a new field `evidence_quote`; competitors a new field `origin`; the
+  onboarding object a new field `analysis`. Audience segments and competitors can now come from the
+  analysis. Deleting a proposed fact, suggestion or competitor keeps it from being proposed again.
+- New error codes `agent_paused`, `run_in_progress`, `run_finished`, `run_not_retryable`,
+  `nothing_to_analyze`, `source_not_ready`; new audit actions `agent.paused`, `agent.resumed`.
+- Usage records of agent work carry the run's id in `run_id`.
+- A suggested primary segment does not block a person's own: it becomes `secondary` when they
+  create or choose another primary.
+- Archiving a product stops its runs. `Last-Event-ID` is an allowed CORS request header.
+
 - AI budget and usage (`usage.md`): `GET /workspaces/{id}/usage`, `/usage/products`,
   `/usage/records`, `GET` and `PUT /budget`, `GET /billing`. Every workspace has a monthly limit,
   50.00 USD by default. Money is a string in USD; token counts are never a measure of the limit.
-- New error codes `ai_budget_exceeded` (402) and `ai_not_configured` (503); no endpoint returns
-  them yet.
+- New error codes `ai_budget_exceeded` (402, seen as a run error) and `ai_not_configured` (503).
 - `budget` notifications at 80, 90 and 100%, new audit action `budget.changed`.
 
 - Products: list, create, update, archive, restore, delete and icon; onboarding state and finish;

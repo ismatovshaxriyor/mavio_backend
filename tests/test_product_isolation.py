@@ -48,6 +48,19 @@ WRITES = {
     ("patch", f"{P}/goals/<uuid:goal_id>"): {"target": 5},
     ("delete", f"{P}/goals/<uuid:goal_id>"): None,
     ("put", f"{P}/brand"): {"tone": "playful"},
+    ("post", f"{P}/agent/pause"): None,
+    ("post", f"{P}/agent/resume"): None,
+    ("put", f"{P}/agent/preferences"): {
+        "content_language": "es",
+        "planning_day": "monday",
+        "planning_time": "08:00",
+        "report_day": "friday",
+        "report_time": "09:00",
+        "auto_weekly_report": True,
+        "auto_content_drafts": False,
+        "notify_recommendations": False,
+    },
+    ("post", f"{P}/analysis"): {},
 }
 ALLOWED_WHEN_ARCHIVED = {("delete", P), ("post", f"{P}/archive"), ("post", f"{P}/restore")}
 

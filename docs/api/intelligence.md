@@ -5,8 +5,9 @@ All paths are under `/api/v1`. `P` = `/products/{id}`. Sign-in, CSRF and `404` r
 admin, editor) and give `403 permission_denied` otherwise, and `409 product_archived` on an archived
 product. These errors are not repeated below. An object of another product is `404 not_found`.
 
-**There is no AI yet.** Sources are read into text. Facts are entered by people; values detected
-from sources (with their conflicts) arrive with the analysis.
+Sources are read into text. Facts, audience segments and competitors are entered by people or
+**proposed by the analysis** (`agent.md`), which needs a review. Every proposal rests on words found
+in a source.
 
 ## GET P/intelligence
 
@@ -24,6 +25,7 @@ Screens: 22, 25.
       "status": "confirmed",
       "source": null,
       "evidence_url": "",
+  "evidence_quote": "",
       "confirmed_by": "Alex Rivera",
       "confirmed_at": "2026-12-26T05:15:19.156918Z",
       "has_open_conflict": false,
@@ -220,6 +222,7 @@ Screens: 18, 24, 25, 29.
   "status": "confirmed",
   "source": null,
   "evidence_url": "",
+  "evidence_quote": "",
   "confirmed_by": "Alex Rivera",
   "confirmed_at": "2026-12-26T05:15:23.371060Z",
   "has_open_conflict": false,
@@ -237,7 +240,12 @@ Screens: 18, 24, 25, 29.
 | `status` | `needs_review`, `confirmed` |
 | `source` | `{ "id", "label", "status" }` or `null` |
 
+`evidence_url` is the page and `evidence_quote` the words (up to 300 characters) a detected value
+rests on; both are `""` for what a person typed. Show them next to "Confirm". The quote is text from
+a website or document: render it as plain text.
+
 **A confirmed fact is never changed automatically.** A different detected value becomes a conflict.
+Deleting an unconfirmed detected fact drops that value: the analysis does not propose it again.
 
 - `GET P/facts` (`?status=`, `?key=`, paginated), `GET P/facts/{id}`.
 - `POST P/facts`: `key`, `value`, optional `label`. `201`; confirmed at once.
@@ -269,6 +277,7 @@ Screen: 30.
   "origin": "source",
   "source": { "id": "6941bd30-1d65-4e9d-b662-856988f235a5", "label": "Founder notes" },
   "evidence_url": "https://example.com/pricing",
+  "evidence_quote": "Pro costs $39 per month",
   "detected_at": "2026-12-26T05:15:23.135305Z",
   "status": "open",
   "resolution": "",
@@ -307,6 +316,16 @@ Screens: 19, 31.
 `kind`: `primary` (one at most) or `secondary`. `name` up to 200 characters; each list up to 20
 items of 300 characters. A segment you create or edit is `user` and `confirmed`.
 
+**Suggestions** of the analysis have `origin: "ai"` and `status: "needs_review"`. Mark them as
+suggestions. Accept: `PATCH P/audiences/{id}` with `{}` (or with your edits), which makes it `user`
+and `confirmed`. Drop: `DELETE`; it is not suggested again. A new analysis of the whole product
+replaces the suggestions nobody accepted.
+
+A suggestion can be `primary`, but it does not hold the place until someone accepts it: creating a
+primary segment, or making another one primary (accepting a suggestion included), turns an
+unaccepted suggested primary into `secondary`. Refetch the list after such a write. Only a
+confirmed primary segment gives `409 primary_audience_exists`.
+
 `GET`/`POST P/audiences`, `GET`/`PATCH`/`DELETE P/audiences/{id}`.
 
 Errors: `400 validation_error`, `409 primary_audience_exists` (make the other one `secondary`
@@ -314,7 +333,8 @@ first) `| audience_limit_reached`.
 
 ## Competitors
 
-Screens: 19, 32. Only what users enter.
+Screens: 19, 32. What users enter, and (`origin: "ai"`) products that the sources themselves name as
+alternatives. Deleting one of those keeps it from being added again.
 
 ```json
 {
@@ -323,6 +343,7 @@ Screens: 19, 32. Only what users enter.
   "url": "https://getbeamer.com",
   "notes": "In-app changelog tool.",
   "difference": "We sync with GitHub pull requests.",
+  "origin": "user",
   "created_at": "2026-12-26T05:15:19.244123Z",
   "updated_at": "2026-12-26T05:15:19.244131Z"
 }

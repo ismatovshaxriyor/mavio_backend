@@ -79,7 +79,7 @@ Errors: `400 validation_error`, `403 permission_denied`, `409 product_archived`.
 
 Screens: 08, 09, 13, 183. `product.manage`. No body. Returns the product object. Repeating either
 is harmless. Archiving stops sources that are being read; they end as `failed` with
-`product_archived`.
+`product_archived`. It also stops the product's agent runs (`cancelled`, `product_archived`).
 
 Errors: `403 permission_denied`.
 
@@ -119,6 +119,7 @@ keeps where the user is, and tells what is still missing, computed from the curr
   "mode": "manual",
   "current_step": 1,
   "completed_at": null,
+  "analysis": null,
   "steps": [
     { "step": 1, "met": false, "missing": ["category", "description", "business_model"] },
     { "step": 2, "met": true, "missing": [] },
@@ -141,12 +142,28 @@ keeps where the user is, and tells what is still missing, computed from the curr
 | Step | Needs | Values in `missing` |
 |---|---|---|
 | 1 Product | a name, and a website or all of category, description and business model | `name`, `website_url` (website mode) or `category`, `description`, `business_model` |
-| 2 Analysis | nothing: there is no analysis in this version, skip the screen | |
+| 2 Analysis | nothing: the analysis is optional | |
 | 3 Review | a confirmed `product_summary` and `value_proposition` fact | `product_summary`, `value_proposition` |
 | 4 Audience | a confirmed primary segment | `primary_audience` |
 | 5 Goals | one goal | `goal` |
 | 6 Brand | a tone of voice | `tone` |
 | 7 Finish | all of the above | all of them |
+
+### Step 2: the analysis
+
+Screens: 16, 17. For a product with a website:
+
+1. `POST P/analysis` with `{}` (`agent.md`). The wizard's `mode` becomes `website` and
+   `current_step` 2.
+2. Follow the run. The user may leave: `analysis` in the onboarding object is the latest run,
+   `{ "run_id": "…", "status": "running" }`, or `null`.
+3. When it ends `completed` or `partial`, `current_step` becomes 3. Review the proposed facts
+   (`POST P/facts/{id}/confirm`), audience suggestions and competitors. For `partial` show the run's
+   `warnings`; the user fills the gaps by hand.
+4. When it fails or is cancelled, the step stays 2: offer retry, or "Switch to manual setup"
+   (`PATCH P/onboarding`).
+
+With `503 ai_not_configured` the setup is completed by hand.
 
 ### PATCH P/onboarding
 

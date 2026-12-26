@@ -4,11 +4,12 @@ import logging
 from decimal import Decimal
 
 import pytest
+from django.contrib import admin
 from django.core.cache import cache
 from pydantic import BaseModel
 from redis.exceptions import ConnectionError as RedisConnectionError
 
-from apps.ai import breaker
+from apps.ai import breaker, check
 from apps.ai import client as ai
 from apps.ai.errors import (
     AINotConfigured,
@@ -20,7 +21,7 @@ from apps.ai.errors import (
     RateLimited,
     Refused,
 )
-from apps.ai.models import ModelRoute, ProviderCredential
+from apps.ai.models import AIModel, ModelRoute, ProviderCredential
 from apps.ai.types import Tool, ToolResult, ToolResults, UserMessage
 from apps.usage.models import UsageRecord, UsageReservation
 from tests import ai_fake
@@ -484,3 +485,54 @@ def test_the_address_is_checked_again_before_use(local, call, settings, caplog):
     with pytest.raises(ProviderUnavailable) as raised:
         ask(call)
     assert raised.value.code == "base_url_not_allowed" and server.requests == []
+
+
+@pytest.mark.parametrize("failure", ["refused", "missing"])
+def test_a_refused_credential_or_missing_model_is_not_asked_again_at_once(two, call, failure):
+    first, second, primary, _ = two
+    first.queue(FIRST.error(401) if failure == "refused" else FIRST.model_not_found())
+    for _ in range(2):
+        second.queue(SECOND.text('{"ok": true}'))
+        ask(call)
+    assert len(first.requests) == 1
+    cache.clear()  # the time passed
+    first.queue(FIRST.text('{"ok": true}'))
+    assert ask(call).model == primary.model_id
+
+
+def test_nothing_left_to_ask_is_not_configured(two, call):
+    first, second, *_ = two
+    first.queue(FIRST.error(401))
+    second.queue(SECOND.model_not_found())
+    with pytest.raises(AINotConfigured):
+        ask(call)
+    with pytest.raises(AINotConfigured):
+        ask(call)
+    assert len(first.requests) == len(second.requests) == 1
+
+
+@pytest.mark.parametrize("change", ["credential", "model", "enable", "check"])
+def test_a_change_or_a_successful_check_asks_again(two, call, admin_client, change, monkeypatch):
+    first, second, primary, _ = two
+    breaker.trip(primary.credential_id if change != "model" else primary.pk)
+    if change == "check":
+        monkeypatch.setattr(check, "_check_model", _passing)
+        check.run(primary.credential)
+    elif change == "enable":
+        url = "/admin/ai/aimodel/"
+        data = {"action": "enable", "_selected_action": [str(primary.pk)]}
+        assert admin_client.post(url, data).status_code == 302
+    else:
+        model_admin = admin.site._registry[
+            ProviderCredential if change == "credential" else AIModel
+        ]
+        obj = primary.credential if change == "credential" else primary
+        form = type("Form", (), {"cleaned_data": {}, "changed_data": []})
+        model_admin.save_model(None, obj, form, True)
+    first.queue(FIRST.text('{"ok": true}'))
+    assert ask(call).model == primary.model_id
+
+
+def _passing(probe, codes):
+    codes["connection"] = "ok"
+    return {}

@@ -5,6 +5,8 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.agent.pipelines import analyze_product
+from apps.agent.selectors import latest_run
 from apps.core import files
 from apps.core.client_ip import client_ip_or_none
 from apps.core.idempotency import idempotent
@@ -172,6 +174,8 @@ class ProductIconView(APIView):
 def _onboarding_response(product):
     onboarding = product.onboarding
     onboarding.steps = selectors.onboarding_steps(product)
+    run = latest_run(product, analyze_product.NAME)
+    onboarding.analysis = {"run_id": run.pk, "status": run.status} if run else None
     return Response(serializers.OnboardingSerializer(onboarding).data)
 
 

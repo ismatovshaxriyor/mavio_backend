@@ -1,12 +1,17 @@
 """Reading a source. Nothing here touches the database: the result is applied by a service."""
 
+import logging
 import time
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
+from celery.exceptions import SoftTimeLimitExceeded
+
 from apps.core import files, safe_http
 from apps.intelligence import extract
 from apps.intelligence.models import SourceStatus, SourceType
+
+logger = logging.getLogger(__name__)
 
 EXTRA_PAGES = 4
 MAX_SITE_TEXT = 200_000
@@ -136,3 +141,15 @@ def read(source_type, url, file_name) -> Result:
     if source_type == SourceType.DOCUMENT:
         return read_document(file_name)
     return read_web(source_type, url)
+
+
+def read_safely(source_id, source_type, url, file_name) -> Result:
+    """`read` for a background job: it always ends with a result."""
+    try:
+        return read(source_type, url, file_name)
+    except SoftTimeLimitExceeded:
+        return Result(SourceStatus.FAILED, error_code="sync_timeout")
+    except Exception as error:
+        # The message can quote the content, so only the type is logged.
+        logger.error("Sync of source %s failed: %s", source_id, type(error).__name__)
+        return Result(SourceStatus.FAILED, error_code="sync_failed")

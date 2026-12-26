@@ -8,7 +8,7 @@ from decimal import Decimal
 from django.utils import timezone
 from pydantic import BaseModel
 
-from apps.ai import router
+from apps.ai import breaker, router
 from apps.ai.adapters import base
 from apps.ai.errors import AIError, BadRequest, InvalidCredential, InvalidOutput
 from apps.ai.models import Adapter, Capability, CheckStatus, ProviderCredential
@@ -148,10 +148,13 @@ def run(credential: ProviderCredential) -> None:
         result["error"] = error_code
     logger.info("AI credential %s checked, cost %s USD", credential.pk, result["cost_usd"])
     # Not if the key or the address was changed while the check ran.
+    ok = ok and not error_code
+    if ok:
+        breaker.forget_credential(credential)
     ProviderCredential.objects.filter(
         pk=credential.pk, encrypted_key=key_and_url[0], base_url=key_and_url[1]
     ).update(
-        check_status=CheckStatus.OK if ok and not error_code else CheckStatus.FAILED,
+        check_status=CheckStatus.OK if ok else CheckStatus.FAILED,
         check_result=result,
         checked_at=timezone.now(),
     )

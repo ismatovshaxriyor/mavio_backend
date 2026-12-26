@@ -20,7 +20,7 @@ from tests.product_helpers import P, fill_product, png_upload, text_upload
 
 pytestmark = pytest.mark.django_db
 
-SCOPES = ("workspace_id", "product_id")
+SCOPES = ("workspace_id", "product_id", "run_id")
 # {(method, route): a multipart body}, sent in addition to the plain request.
 BODIES: dict = {
     ("put", f"{P}/icon"): lambda: {"file": png_upload()},

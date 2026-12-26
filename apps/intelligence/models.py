@@ -84,6 +84,8 @@ class Fact(TimeStampedUUIDModel):
         KnowledgeSource, models.SET_NULL, null=True, blank=True, related_name="facts"
     )
     evidence_url = models.CharField(max_length=2000, blank=True)
+    # The words of the source a detected value rests on.
+    evidence_quote = models.CharField(max_length=300, blank=True)
     confirmed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True, related_name="+"
     )
@@ -126,6 +128,7 @@ class FactConflict(TimeStampedUUIDModel):
         KnowledgeSource, models.SET_NULL, null=True, blank=True, related_name="conflicts"
     )
     evidence_url = models.CharField(max_length=2000, blank=True)
+    evidence_quote = models.CharField(max_length=300, blank=True)
     detected_at = models.DateTimeField(default=timezone.now)
     status = models.CharField(max_length=8, choices=ConflictStatus, default=ConflictStatus.OPEN)
     resolution = models.CharField(max_length=6, choices=Resolution, blank=True)
@@ -176,13 +179,14 @@ class Audience(TimeStampedUUIDModel):
 
 
 class Competitor(TimeStampedUUIDModel):
-    """Entered by people only."""
+    """Entered by people, or named on the product's own pages and found by the analysis."""
 
     product = models.ForeignKey("products.Product", models.CASCADE, related_name="competitors")
     name = models.CharField(max_length=150)
     url = models.CharField(max_length=500, blank=True)
     notes = models.CharField(max_length=2000, blank=True)
     difference = models.CharField(max_length=2000, blank=True)
+    origin = models.CharField(max_length=6, choices=Origin, default=Origin.USER)
 
     def __str__(self):
         return self.name
@@ -203,3 +207,21 @@ class BrandGuideline(TimeStampedUUIDModel):
 
     def __str__(self):
         return f"brand of {self.product_id}"
+
+
+class Dismissal(TimeStampedUUIDModel):
+    """A detected suggestion that a person dropped, so that it is not proposed again."""
+
+    product = models.ForeignKey("products.Product", models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=20)  # a fact key, "audience" or "competitor"
+    digest = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "kind", "digest"], name="intel_one_dismissal"
+            ),
+        ]
+
+    def __str__(self):
+        return f"dismissed {self.kind}"

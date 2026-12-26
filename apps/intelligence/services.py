@@ -23,6 +23,7 @@ from apps.intelligence.models import (
     BrandGuideline,
     Competitor,
     ConflictStatus,
+    Dismissal,
     Fact,
     FactConflict,
     FactKey,
@@ -91,6 +92,14 @@ def safe_file_name(name: str) -> str:
     return kept.strip(" .")[-200:] or "document"
 
 
+def begin_sync(source):
+    """Mark a new attempt, which replaces any running one. Call under the product lock."""
+    source.status = SourceStatus.PROCESSING
+    source.error_code = ""
+    source.sync_id = uuid.uuid4()
+    source.sync_started_at = timezone.now()
+
+
 def _queue_sync(source, user):
     """Start a new attempt. Call under the product lock; the task runs after the commit."""
     from apps.intelligence.tasks import sync_source
@@ -98,10 +107,7 @@ def _queue_sync(source, user):
     # Anyone can make more workspaces and products, so the person is limited too.
     ratelimit.hit("source-sync-user", str(user.pk), USER_SYNC_LIMIT_PER_HOUR, 60 * 60)
     ratelimit.hit("source-sync", str(source.product_id), SYNC_LIMIT_PER_HOUR, 60 * 60)
-    source.status = SourceStatus.PROCESSING
-    source.error_code = ""
-    source.sync_id = uuid.uuid4()
-    source.sync_started_at = timezone.now()
+    begin_sync(source)
     arguments = str(source.pk), str(source.sync_id)
     # If the broker is down the attempt is failed later by fail_stale_syncs.
     transaction.on_commit(lambda: sync_source.delay(*arguments), robust=True)
@@ -339,7 +345,7 @@ def update_fact(user, product_id, fact_id, *, ip, version, value=None, label=Non
                 reject(fact, fact.value)
                 # The evidence spoke for the old value.
                 fact.source = None
-                fact.evidence_url = ""
+                fact.evidence_url = fact.evidence_quote = ""
             changed = value != fact.value
             fact.value = value
         if label is not None and label != fact.label:
@@ -370,15 +376,35 @@ def confirm_fact(user, product_id, fact_id, *, ip, version) -> Fact:
 
 def delete_fact(user, product_id, fact_id):
     with product_write(user, product_id, "content.edit") as product:
-        _get(Fact, product, fact_id).delete()
+        fact = _get(Fact, product, fact_id)
+        # Refusing a detected value: it is not proposed again.
+        if fact.status != ReviewStatus.CONFIRMED and fact.origin != Origin.USER:
+            dismiss(product, fact.key, fact.value)
+        fact.delete()
+
+
+def _digest(value) -> str:
+    text = " ".join(" ".join(value) if isinstance(value, list) else value.split())
+    return _hash(" ".join(text.split()).casefold())
+
+
+def dismiss(product, kind, value) -> None:
+    """Remember a detected suggestion that a person dropped."""
+    Dismissal.objects.get_or_create(product=product, kind=kind, digest=_digest(value))
+
+
+def is_dismissed(product, kind, value) -> bool:
+    return Dismissal.objects.filter(product=product, kind=kind, digest=_digest(value)).exists()
 
 
 @transaction.atomic
-def propose_fact(product, key, value, origin, source=None, evidence_url="", *, label="") -> Fact:
+def propose_fact(
+    product, key, value, origin, source=None, evidence_url="", *, label="", evidence_quote=""
+) -> Fact | None:
     """The only way a detected value enters the knowledge base.
 
     It never changes a confirmed fact: a different value becomes a conflict for a person to
-    resolve. `label` identifies facts of the key "other".
+    resolve. `label` identifies facts of the key "other". A value a person dropped is ignored.
     """
     product = lock_product(product.pk)
     if key not in FactKey.values:
@@ -397,6 +423,11 @@ def propose_fact(product, key, value, origin, source=None, evidence_url="", *, l
     if key == FactKey.OTHER:
         matches = matches.filter(label=label)
     fact = matches.order_by("created_at").first()
+    evidence_quote = evidence_quote[:300]
+    if (fact is None or fact.status != ReviewStatus.CONFIRMED) and is_dismissed(
+        product, key, value
+    ):
+        return fact
     if fact is None:
         _check_limit(Fact, product, MAX_FACTS, "fact_limit_reached", "facts")
         return Fact.objects.create(
@@ -408,6 +439,7 @@ def propose_fact(product, key, value, origin, source=None, evidence_url="", *, l
             status=ReviewStatus.NEEDS_REVIEW,
             source=source,
             evidence_url=evidence_url,
+            evidence_quote=evidence_quote,
         )
     if fact.status != ReviewStatus.CONFIRMED:
         if not same(value, fact.value):
@@ -416,6 +448,7 @@ def propose_fact(product, key, value, origin, source=None, evidence_url="", *, l
         fact.origin = origin
         fact.source = source
         fact.evidence_url = evidence_url
+        fact.evidence_quote = evidence_quote
         fact.save()
         return fact
 
@@ -432,6 +465,7 @@ def propose_fact(product, key, value, origin, source=None, evidence_url="", *, l
             conflict.origin = origin
             conflict.source = source
             conflict.evidence_url = evidence_url
+            conflict.evidence_quote = evidence_quote
             conflict.save()
     return fact
 
@@ -453,6 +487,7 @@ def resolve_conflict(
             fact.origin = conflict.origin
             fact.source = conflict.source
             fact.evidence_url = conflict.evidence_url
+            fact.evidence_quote = conflict.evidence_quote
             fact.version += 1
             _confirm(fact, user)
         else:
@@ -480,12 +515,18 @@ def resolve_conflict(
 # Audience and competitors
 
 
-def _check_primary(product, audience):
-    if audience.kind == AudienceKind.PRIMARY and (
-        Audience.objects.filter(product=product, kind=AudienceKind.PRIMARY)
-        .exclude(pk=audience.pk)
-        .exists()
-    ):
+def _take_primary(product, audience):
+    """Call before a person's segment is saved. A suggestion nobody has accepted does not hold
+    the place; a confirmed primary segment does."""
+    if audience.kind != AudienceKind.PRIMARY:
+        return
+    primary = Audience.objects.filter(product=product, kind=AudienceKind.PRIMARY).exclude(
+        pk=audience.pk
+    )
+    primary.filter(origin=Origin.AI, status=ReviewStatus.NEEDS_REVIEW).update(
+        kind=AudienceKind.SECONDARY, updated_at=timezone.now()
+    )
+    if primary.exists():
         raise _conflict("primary_audience_exists", "There is a primary segment already.")
 
 
@@ -495,7 +536,7 @@ def create_audience(user, product_id, **fields) -> Audience:
         audience = Audience(
             product=product, origin=Origin.USER, status=ReviewStatus.CONFIRMED, **fields
         )
-        _check_primary(product, audience)
+        _take_primary(product, audience)
         audience.save()
     return audience
 
@@ -505,7 +546,7 @@ def update_audience(user, product_id, audience_id, **fields) -> Audience:
         audience = _get(Audience, product, audience_id)
         for name, value in fields.items():
             setattr(audience, name, value)
-        _check_primary(product, audience)
+        _take_primary(product, audience)
         # A person has looked at it now.
         audience.origin = Origin.USER
         audience.status = ReviewStatus.CONFIRMED
@@ -515,7 +556,10 @@ def update_audience(user, product_id, audience_id, **fields) -> Audience:
 
 def delete_audience(user, product_id, audience_id):
     with product_write(user, product_id, "content.edit") as product:
-        _get(Audience, product, audience_id).delete()
+        audience = _get(Audience, product, audience_id)
+        if audience.origin == Origin.AI and audience.status != ReviewStatus.CONFIRMED:
+            dismiss(product, "audience", audience.name)
+        audience.delete()
 
 
 def create_competitor(user, product_id, **fields) -> Competitor:
@@ -537,7 +581,10 @@ def update_competitor(user, product_id, competitor_id, **fields) -> Competitor:
 
 def delete_competitor(user, product_id, competitor_id):
     with product_write(user, product_id, "content.edit") as product:
-        _get(Competitor, product, competitor_id).delete()
+        competitor = _get(Competitor, product, competitor_id)
+        if competitor.origin == Origin.AI:
+            dismiss(product, "competitor", competitor.name)
+        competitor.delete()
 
 
 # Brand

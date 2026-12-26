@@ -320,6 +320,28 @@ def _announce(budget, month, product) -> None:
             )
 
 
+def announce_refusal(workspace, product, scope: str) -> None:
+    """Work was stopped by the budget, which can happen before the 100% warning. Told to those
+    who may manage it, once per month and scope. Call inside a transaction."""
+    budget = create_budget(workspace)
+    month = periods.current(budget, workspace.default_timezone, timezone.now()).month
+    scoped = product if scope == "product" else None
+    notify(
+        workspace,
+        Category.BUDGET,
+        "AI work stopped by the budget",
+        f"{scoped.name if scoped else 'The workspace'} has too little of its AI budget for "
+        f"{month:%B %Y} left for the next request.",
+        permission="budget.manage",
+        product=scoped,
+        target_type="budget",
+        target_id=budget.pk,
+        dedupe_key=(
+            f"budget:{budget.pk}:{scoped.pk if scoped else 'workspace'}:{month:%Y-%m}:refused"
+        ),
+    )
+
+
 @transaction.atomic
 def set_budget(user, workspace_id, *, ip, monthly_limit, product_limits) -> None:
     """`product_limits` replaces all caps: [{"product_id", "monthly_limit" or None}]."""

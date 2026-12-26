@@ -116,6 +116,7 @@ class FactSerializer(serializers.ModelSerializer):
             "status",
             "source",
             "evidence_url",
+            "evidence_quote",
             "confirmed_by",
             "confirmed_at",
             "has_open_conflict",
@@ -258,6 +259,7 @@ class ConflictSerializer(serializers.ModelSerializer):
             "origin",
             "source",
             "evidence_url",
+            "evidence_quote",
             "detected_at",
             "status",
             "resolution",
@@ -354,7 +356,16 @@ class AudienceWriteSerializer(serializers.Serializer):
 class CompetitorSerializer(serializers.ModelSerializer):
     class Meta:
         model = Competitor
-        fields = ["id", "name", "url", "notes", "difference", "created_at", "updated_at"]
+        fields = [
+            "id",
+            "name",
+            "url",
+            "notes",
+            "difference",
+            "origin",
+            "created_at",
+            "updated_at",
+        ]
 
 
 class CompetitorWriteSerializer(serializers.Serializer):

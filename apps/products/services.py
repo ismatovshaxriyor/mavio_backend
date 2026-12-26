@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import status
 
+from apps.agent.services import create_state, stop_runs
 from apps.audit.models import Action
 from apps.audit.services import record
 from apps.core import files
@@ -54,6 +55,7 @@ def create_product(user, workspace_id, *, ip, **fields) -> Product:
     Onboarding.objects.create(
         product=product, mode=OnboardingMode.WEBSITE if website else OnboardingMode.MANUAL
     )
+    create_state(product)
     if not membership.all_products:
         ProductAccess.objects.create(membership=membership, product=product)
     product.membership = membership
@@ -90,6 +92,7 @@ def archive_product(user, product_id, *, ip) -> Product:
             product.archived_at = timezone.now()
             product.save(update_fields=["status", "archived_at", "updated_at"])
             cancel_syncs(product)
+            stop_runs(product, "product_archived")
             _audit(
                 product,
                 Action.PRODUCT_ARCHIVED,

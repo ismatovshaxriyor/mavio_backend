@@ -2,6 +2,7 @@ from urllib.parse import urlsplit
 
 from rest_framework import serializers
 
+from apps.agent.models import RunStatus
 from apps.core.validators import validate_timezone
 from apps.products.models import BusinessModel, Onboarding, OnboardingMode, Product, ProductStatus
 
@@ -105,9 +106,15 @@ class OnboardingStepSerializer(serializers.Serializer):
     missing = serializers.ListField(child=serializers.CharField())
 
 
+class OnboardingAnalysisSerializer(serializers.Serializer):
+    run_id = serializers.UUIDField()
+    status = serializers.ChoiceField(choices=RunStatus.choices)
+
+
 class OnboardingSerializer(serializers.ModelSerializer):
     steps = OnboardingStepSerializer(many=True)
+    analysis = OnboardingAnalysisSerializer(allow_null=True, help_text="The latest analysis run.")
 
     class Meta:
         model = Onboarding
-        fields = ["mode", "current_step", "completed_at", "steps"]
+        fields = ["mode", "current_step", "completed_at", "steps", "analysis"]

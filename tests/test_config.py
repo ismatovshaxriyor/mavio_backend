@@ -23,6 +23,7 @@ def test_celery():
         "apps.core.tasks.cleanup",
         "apps.intelligence.tasks.fail_stale_syncs",
         "apps.usage.tasks.settle_expired_reservations",
+        "apps.agent.tasks.recover_runs",
     ]
     assert setup_logging.receivers, "Celery would install handlers that skip redaction"
     assert logging.getLogger().handlers

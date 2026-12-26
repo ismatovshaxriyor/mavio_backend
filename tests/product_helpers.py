@@ -3,8 +3,10 @@
 import io
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 from PIL import Image
 
+from apps.agent.models import AgentRun
 from apps.core import files
 from apps.intelligence.models import (
     Audience,
@@ -87,6 +89,26 @@ def stored_document() -> str:
         return files.save("documents", ".txt", b"Some notes")
 
 
+def make_run(product, **fields) -> AgentRun:
+    """A stored run, without stages or a worker."""
+    now = timezone.now()
+    number = AgentRun.objects.filter(product=product).count() + 1
+    values = {
+        "operation": "analyze_product",
+        "title": f"Analyze {product.name}",
+        "trigger": "manual",
+        "status": "queued",
+        "number": number,
+        "ref": f"run_lk_{number:04d}",
+        "prompt_version": 1,
+        "queued_at": now,
+        "dispatched_at": now,
+    }
+    return AgentRun.objects.create(
+        workspace=product.workspace, product=product, **{**values, **fields}
+    )
+
+
 def fill_product(product) -> dict:
     """One object of every kind; returns the ids the routes of a product need."""
     source = make_source(
@@ -105,6 +127,7 @@ def fill_product(product) -> dict:
     )
     competitor = Competitor.objects.create(product=product, name="Beamer")
     goal = Goal.objects.create(product=product, **GOAL)
+    run = make_run(product, status="completed")
     return {
         "source_id": source.pk,
         "fact_id": fact.pk,
@@ -112,4 +135,5 @@ def fill_product(product) -> dict:
         "audience_id": audience.pk,
         "competitor_id": competitor.pk,
         "goal_id": goal.pk,
+        "run_id": run.pk,
     }

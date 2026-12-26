@@ -6,8 +6,9 @@ paid for through `apps.usage.services.metered`.
     run_tools(call, messages, tools)           -> one model step; the loop is the caller's
 """
 
+import logging
 from collections.abc import Iterator
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import dataclass, replace
 
 from django.conf import settings
@@ -17,6 +18,7 @@ from apps.ai import breaker, catalogue, router
 from apps.ai.adapters import base
 from apps.ai.errors import (
     AINotConfigured,
+    BadRequest,
     InvalidCredential,
     InvalidOutput,
     ModelNotFound,
@@ -37,6 +39,8 @@ from apps.ai.types import (
     UserMessage,
 )
 from apps.usage.services import Estimate, Spend, metered
+
+logger = logging.getLogger(__name__)
 
 # Tokens a provider adds around what we send, such as its tool instructions.
 _OVERHEAD = 2000
@@ -86,6 +90,7 @@ def _prices(model, request) -> dict[str, Price]:
     return prices
 
 
+@contextmanager
 def _paid(call, model, request):
     """The context in which one provider request is made and paid for."""
     spend = Spend(
@@ -102,7 +107,14 @@ def _paid(call, model, request):
     # A token is at least a byte, so the size bounds the count; about three bytes make one.
     upper = size + _OVERHEAD
     highest = sum(p.highest_cost(upper, request.max_output_tokens) for p in prices.values())
-    return metered(spend, Estimate(highest, size // 3), prices)
+    with metered(spend, Estimate(highest, size // 3), prices) as meter:
+        try:
+            yield meter
+        except BadRequest as error:
+            # It can mean an account problem (data retention, balance), which only an
+            # administrator can see and fix. Never the provider's words.
+            logger.error("AI model %s rejected a request (%s)", model.pk, error.code)
+            raise
 
 
 def _result(model, completion, **values) -> Result:

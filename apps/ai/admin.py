@@ -13,7 +13,7 @@ from django.utils.decorators import method_decorator
 from django.utils.html import format_html
 from django.views.decorators.debug import sensitive_post_parameters
 
-from apps.ai import services, tasks
+from apps.ai import breaker, services, tasks
 from apps.ai.endpoints import is_allowed_base_url
 from apps.ai.models import Adapter, AIModel, ModelRoute, ProviderCredential
 
@@ -77,6 +77,7 @@ class ProviderCredentialAdmin(admin.ModelAdmin):
         if key or "base_url" in form.changed_data:
             services.clear_check(obj)
         super().save_model(request, obj, form, change)
+        breaker.forget_credential(obj)
 
     @admin.display(description="Check result")
     def check_report(self, obj):
@@ -119,10 +120,16 @@ class AIModelAdmin(admin.ModelAdmin):
     list_select_related = ("credential",)
     actions = ("enable", "disable")
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        breaker.succeeded(obj.pk, obj.credential_id)
+
     @admin.action(description="Enable", permissions=["change"])
     def enable(self, request, queryset):
         priced = queryset.filter(input_price__isnull=False, output_price__isnull=False)
         skipped = queryset.count() - priced.count()
+        for model_pk, credential_pk in priced.values_list("pk", "credential_id"):
+            breaker.succeeded(model_pk, credential_pk)
         priced.update(enabled=True)
         if skipped:
             self.message_user(request, f"{skipped} without prices stay disabled.", messages.WARNING)

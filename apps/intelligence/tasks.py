@@ -1,12 +1,7 @@
-import logging
-
 from celery import shared_task
-from celery.exceptions import SoftTimeLimitExceeded
 
 from apps.intelligence import services, sync
 from apps.intelligence.models import KnowledgeSource, SourceStatus
-
-logger = logging.getLogger(__name__)
 
 
 # Parsing an untrusted document must end: the hard limit kills the process if need be.
@@ -21,14 +16,7 @@ def sync_source(source_id, sync_id):
     )
     if source is None:
         return
-    try:
-        result = sync.read(source["type"], source["url"], source["file"])
-    except SoftTimeLimitExceeded:
-        result = sync.Result(SourceStatus.FAILED, error_code="sync_timeout")
-    except Exception as error:
-        # The message can quote the content, so only the type is logged.
-        logger.error("Sync of source %s failed: %s", source_id, type(error).__name__)
-        result = sync.Result(SourceStatus.FAILED, error_code="sync_failed")
+    result = sync.read_safely(source_id, source["type"], source["url"], source["file"])
     services.apply_sync(source_id, sync_id, result)
 
 

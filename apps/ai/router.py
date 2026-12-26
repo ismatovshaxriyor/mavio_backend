@@ -70,6 +70,7 @@ def adapter_for(credential: ProviderCredential):
 
 
 def alert_invalid(credential: ProviderCredential, code: str) -> None:
+    breaker.trip(credential.pk)
     logger.error("AI credential %s was refused (%s): check it in the admin", credential.pk, code)
     ProviderCredential.objects.filter(pk=credential.pk).update(
         check_status=CheckStatus.FAILED,
@@ -79,6 +80,7 @@ def alert_invalid(credential: ProviderCredential, code: str) -> None:
 
 
 def alert_missing(model: AIModel, code: str) -> None:
+    breaker.trip(model.pk)
     logger.error("AI model %s was not found (%s): check its id in the admin", model.pk, code)
 
 
@@ -96,9 +98,12 @@ class Failover:
 
     def __iter__(self):
         for model in self.models:
-            if model.credential_id not in self._refused_credentials and not breaker.is_open(
-                model.pk
+            # Refused earlier, in this call or a recent one.
+            if model.credential_id in self._refused_credentials or breaker.is_open(
+                model.credential_id
             ):
+                self._refused_credentials.add(model.credential_id)
+            elif not breaker.is_open(model.pk):
                 yield model
 
     def failed(self, model: AIModel, error) -> None:

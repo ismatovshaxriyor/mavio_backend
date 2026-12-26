@@ -5,7 +5,24 @@ import logging
 import pytest
 from django.core.cache import cache
 
+from apps.ai import transport
+from apps.core import safe_http
 from apps.core.logs import JsonFormatter
+from tests import ai_fake, local_site
+from tests.agent_helpers import fill_site
+
+
+@pytest.fixture(autouse=True)
+def _no_real_provider(request):
+    """Nothing listens there. A test that loses its fake provider must not reach a real one, and
+    because this is patched first, undoing a later patch leads back here."""
+    if request.node.get_closest_marker("live"):
+        yield
+        return
+    with pytest.MonkeyPatch.context() as patch:
+        for adapter in transport.BASE_URLS:
+            patch.setitem(transport.BASE_URLS, adapter, "http://127.0.0.1:9")
+        yield
 
 
 @pytest.fixture(autouse=True)
@@ -46,3 +63,20 @@ def private_files(settings, tmp_path):
     }
     settings.STORAGES = {**settings.STORAGES, "private": private}
     return root
+
+
+@pytest.fixture
+def website(monkeypatch):
+    """The product website of the analysis tests, reachable as site.test."""
+    with local_site.serve() as site:
+        fill_site(site)
+        monkeypatch.setattr(safe_http, "DEFAULT_POLICY", site.policy())
+        yield site
+
+
+@pytest.fixture
+def provider(db, monkeypatch, settings):
+    """A fake AI provider that both model classes are routed to."""
+    with ai_fake.serve() as server:
+        ai_fake.connect("openai", server, monkeypatch, settings)
+        yield server

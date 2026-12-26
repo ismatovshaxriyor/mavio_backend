@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.ai",
     "apps.usage",
+    "apps.agent",
 ]
 
 MIDDLEWARE = [
@@ -121,6 +122,7 @@ CORS_ALLOW_HEADERS = (
     "authorization",
     "content-type",
     "idempotency-key",
+    "last-event-id",
     "x-csrftoken",
     "x-request-id",
 )
@@ -209,6 +211,12 @@ SPECTACULAR_SETTINGS = {
         "ModelAliasEnum": "apps.ai.models.Alias",
         "OperationEnum": "apps.usage.models.Operation",
         "UsageRecordStatusEnum": "apps.usage.models.UsageStatus",
+        "RunStatusEnum": "apps.agent.models.RunStatus",
+        "StageStatusEnum": "apps.agent.models.StageStatus",
+        "AgentStatusEnum": "apps.agent.models.AgentStatus",
+        "WeekdayEnum": "apps.agent.models.Weekday",
+        "MetricStatusEnum": "apps.agent.serializers.METRIC_STATUSES",
+        "ProductStatusEnum": "apps.products.models.ProductStatus",
     },
 }
 
@@ -225,6 +233,15 @@ AI_ALLOWED_LOCAL_BASE_URLS = [
     if url.strip()
 ]
 
+# A run whose worker has not been heard of for this long is taken as lost.
+AGENT_LEASE_SECONDS = 60
+# Live run events (server-sent events): how often the database is read, the longest silence, the
+# longest connection (the browser then reconnects) and the open streams one user may have.
+AGENT_STREAM_POLL_SECONDS = 1.0
+AGENT_STREAM_HEARTBEAT_SECONDS = 15.0
+AGENT_STREAM_SECONDS = 300.0
+AGENT_STREAMS_PER_USER = 6
+
 CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default=REDIS_URL)
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TASK_SERIALIZER = "json"
@@ -234,7 +251,10 @@ CELERY_TIMEZONE = "UTC"
 CELERY_ENABLE_UTC = True
 CELERY_TASK_QUEUES = [Queue("ai"), Queue("publish"), Queue("default")]
 CELERY_TASK_DEFAULT_QUEUE = "default"
-CELERY_TASK_ROUTES = {"apps.ai.tasks.*": {"queue": "ai"}}
+CELERY_TASK_ROUTES = {
+    "apps.ai.tasks.*": {"queue": "ai"},
+    "apps.agent.tasks.execute_run": {"queue": "ai"},
+}
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_BEAT_SCHEDULE = {
@@ -247,6 +267,7 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.usage.tasks.settle_expired_reservations",
         "schedule": crontab(minute="*/10"),
     },
+    "recover-agent-runs": {"task": "apps.agent.tasks.recover_runs", "schedule": 30.0},
 }
 
 LOG_LEVEL = env.str("LOG_LEVEL", default="INFO")
