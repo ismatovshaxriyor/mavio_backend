@@ -23,7 +23,7 @@ from apps.audit.services import record
 from apps.core import safe_http
 from apps.core.choices import content_language, language_name
 from apps.core.errors import APIError
-from apps.core.text import Figures, flat
+from apps.core.text import Figures, flat, to_latin
 from apps.intelligence import services as intelligence
 from apps.intelligence import sync
 from apps.intelligence.models import (
@@ -38,7 +38,7 @@ from apps.intelligence.models import (
     SourceStatus,
     SourceType,
 )
-from apps.intelligence.values import LIST_KEYS, MAX_ITEMS, new_items
+from apps.intelligence.values import LIST_KEYS, MAX_ITEMS, has_bare_amount, new_items
 from apps.products.models import Onboarding, OnboardingMode
 from apps.strategy.checks import sentences
 
@@ -70,12 +70,15 @@ _LABEL = re.compile(
 _HEADING_LENGTH, _HEADING_WORDS = 80, 3
 # A sentence that names a sum which is not the product's price.
 _NOT_A_PRICE = re.compile(r"deliver|shipping|yetkaz|доставк|orders? (?:over|above|from)\b")
+_INCLUDED = re.compile(r"includ|bilan|включ|вместе")
 # Bounded on purpose: a source can hold very long runs of digits.
 _PRICE = re.compile(
     r"(?:[$€]\s?\d(?:[ ,.]?\d){0,14}|(?<!\d)\d(?:[ ,.]?\d){0,14}(?:\s?(?:ming|mln|тыс\.?|k))?"
     r"\s?(?:so'm|сум|сўм|uzs|usd|\$|€|руб|dollars?))",
     re.IGNORECASE,
 )
+# A phone number as written in Uzbekistan; no price is grouped like this.
+_PHONE = re.compile(r"\+998[\d ()-]{9,14}|(?<!\d)\d{2}[ -]\d{3}[ -]\d{2}[ -]\d{2}(?!\d)")
 _READ = (SourceStatus.READY, SourceStatus.PARTIAL)
 _WEB = (SourceType.WEBSITE, SourceType.PAGE)
 
@@ -307,13 +310,26 @@ def _is_heading(line: str) -> bool:
 class _Checker:
     """Accepts an item only if its quote is in the text of the source it names."""
 
-    def __init__(self, sources):
+    def __init__(self, sources, language="", name=""):
+        # The digits of the product's own name ("Choyxona 24") claim nothing.
+        self.name = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)", re.IGNORECASE) if name else None
+        # An Uzbek value is written in Latin letters; its quote stays as the source has it.
+        self.uzbek = language == "uz"
         self.sources = sources
         self.pages = [[(url, flat(text)) for url, text in _pages(s)] for s in sources]
         self.figures = [Figures(source.text) for source in sources]
         self.private = [[self._private(text) for _, text in _pages(s)] for s in sources]
         self.withheld = 0  # left out because the text is marked
         self.dropped = 0
+        self.key = ""  # the fact that is being checked
+        self.left_out = set()  # the facts that lost something
+
+    def of(self, key) -> "_Checker":
+        self.key = str(key)
+        return self
+
+    def _lose(self):
+        self.left_out.add(self.key)
 
     @staticmethod
     def _private(text) -> list[tuple[int, int]]:
@@ -344,6 +360,25 @@ class _Checker:
                 return all(start >= end or start + len(wanted) <= begin for begin, end in spans)
         return True
 
+    def _covers(self, value: str, number: int) -> bool:
+        spoken = self.name.sub(" ", value) if self.name else value
+        return self.figures[number - 1].covers(spoken)
+
+    def _supported(self, value: str, number: int) -> str:
+        """The value if the source's figures bear it out. Of a list of prices the sound parts
+        are kept; a part of any other text could say something else than the whole."""
+        if _PHONE.search(value):
+            value = ""
+        elif self._covers(value, number):
+            return value
+        parts = [part.strip() for part in value.split(";")] if self.key == FactKey.PRICING else []
+        kept = [p for p in parts if p and self._covers(p, number)]
+        if len(parts) > 1 and kept:
+            self._lose()
+            self.dropped += 1
+            return "; ".join(kept)
+        return ""
+
     def check(self, value: str, number: int, quote: str, *, contains_value=False) -> dict | None:
         value = " ".join(value.replace("\x00", "").split())[:300]
         quote = " ".join(quote.split())
@@ -355,28 +390,31 @@ class _Checker:
             found = next((url for url, text in self.pages[number - 1] if wanted in text), None)
         if found is not None and not self.public(wanted, number):
             self.withheld += 1
+            self._lose()
             return None
         if found is not None:
             source = self.sources[number - 1]
             # A figure that is nowhere in the source was made up, however good the quote.
-            if self.figures[number - 1].covers(value) and (
-                not contains_value or flat(value) in wanted
-            ):
+            value = self._supported(value, number)
+            if value and (not contains_value or flat(value) in wanted):
                 return {
-                    "value": value,
+                    "value": to_latin(value) if self.uzbek and not contains_value else value,
                     "source_id": str(source.pk),
                     "quote": quote,
                     "evidence_url": found[:2000],
                 }
         self.dropped += 1
+        self._lose()
         return None
 
     def phrases(self, values, number: int) -> list[str]:
         """Short phrases without a quote of their own; their figures must be in the source."""
         found = _phrases(values)
-        kept = [value for value in found if self.figures[number - 1].covers(value)]
+        kept = [v for v in found if self._covers(v, number) and not _PHONE.search(v)]
         self.dropped += len(found) - len(kept)
-        return kept
+        if len(kept) < len(found):
+            self._lose()
+        return [to_latin(value) for value in kept] if self.uzbek else kept
 
     def items(self, items, limit, **kwargs) -> list[dict]:
         checked = (self.check(i.value, i.source, i.quote, **kwargs) for i in items[: limit * 2])
@@ -397,7 +435,7 @@ def _ask(context, task, schema, alias, max_output_tokens):
         [UserMessage(prompts.user(context.product.name, _excerpts(sources)))],
         system=prompts.system(task, language_name(language)),
     )
-    return result.data, _Checker(sources)
+    return result.data, _Checker(sources, language, context.product.name)
 
 
 def _found(checker, items: dict, noun: str) -> pipelines.Outcome:
@@ -407,7 +445,13 @@ def _found(checker, items: dict, noun: str) -> pipelines.Outcome:
         summary += f" {checker.dropped} could not be verified in the text and were left out."
     if checker.withheld:
         summary += f" {checker.withheld} left out: the text is marked as not for publication."
-    return pipelines.Outcome(summary, items)
+    amounts = [
+        str(key)
+        for key in (FactKey.PRICING,)
+        if any(has_bare_amount(i["value"]) for i in items.get(key, []))
+    ]
+    flags = {"left_out": sorted(checker.left_out), "check_amounts": amounts}
+    return pipelines.Outcome(summary, items, flags=flags)
 
 
 # Stages 2 to 4
@@ -418,37 +462,79 @@ def _priced(checker, item):
     result = checker.check(item.value, item.source, item.quote)
     if result and not Figures(result["quote"]).covers(result["value"]):
         checker.dropped += 1
+        checker._lose()
         return None
     return result
 
 
+def _distinct(values) -> list[str]:
+    """Each thing once: a value that only says again how a fuller one begins is left out."""
+    kept = list(dict.fromkeys(value.rstrip(" .;") for value in values))
+    plain = {value: flat(value) for value in kept}
+
+    def repeats(value) -> bool:
+        start = plain[value]
+        return any(
+            other != value
+            and (plain[other] == start and kept.index(other) < kept.index(value))
+            # More words after it, not more digits: "240" is not "240 000".
+            or re.match(rf"{re.escape(start)}(?=\W)(?!\W?\d)", plain[other]) is not None
+            for other in kept
+        )
+
+    return [value for value in kept if not repeats(value)]
+
+
 def _joined(items) -> str:
-    return "; ".join(dict.fromkeys(item["value"] for item in items))
+    return "; ".join(_distinct(item["value"] for item in items))
 
 
 def _disagreements(checker, reported, items) -> list[dict]:
     """What the model says the sources disagree on, each side verified. `items` is changed so
-    that it holds the chosen values only; returns the other values as they would replace them."""
+    that it holds the chosen values only; returns what the other source says instead. That is
+    never completed with values of other sources: accepting it must not make a list that no
+    source states."""
     others = []
     for entry in reported[:5]:
         key = FactKey(entry.key)
+        checker.of(key)
         verify = (
             _priced if key == FactKey.PRICING else lambda c, i: c.check(i.value, i.source, i.quote)
         )
         chosen, other = verify(checker, entry.chosen), verify(checker, entry.other)
         if not chosen or not other or flat(chosen["value"]) == flat(other["value"]):
             continue
-        kept = [
-            item
-            for item in items[key]
-            if flat(item["value"]) not in (flat(other["value"]), flat(chosen["value"]))
-        ]
+        sides = (flat(other["value"]), flat(chosen["value"]))
+        kept = [item for item in items[key] if flat(item["value"]) not in sides]
+        # One text that corrects itself disagrees with nobody: the newer value stands.
+        if (other["source_id"], other["evidence_url"]) == (
+            chosen["source_id"],
+            chosen["evidence_url"],
+        ):
+            items[key] = [chosen, *(kept if key == FactKey.PRICING else [])]
+            continue
+        # What else the other source itself states, unless the chosen value is from it too:
+        # then it may be the old part of one text.
+        same = [i for i in kept if i["source_id"] == other["source_id"]]
         if key != FactKey.PRICING:
-            kept = []
+            kept = same = []
+        elif other["source_id"] == chosen["source_id"]:
+            same = []
         # The chosen one first: the fact shows the quote of its first item.
         items[key] = [chosen, *kept]
-        others.append({**other, "key": key, "value": _joined([other, *kept])})
+        others.append({**other, "key": key, "value": _joined([other, *same])})
     return others
+
+
+def _split_delivery(items) -> list[dict]:
+    """Delivery terms are no price of the product: taken out of pricing and returned."""
+    terms = [
+        item
+        for item in items[FactKey.PRICING]
+        if _NOT_A_PRICE.search(flat(item["value"])) and not _INCLUDED.search(flat(item["value"]))
+    ]
+    items[FactKey.PRICING] = [item for item in items[FactKey.PRICING] if item not in terms]
+    return terms
 
 
 def _unreported_price(checker, items, rivals) -> list[dict]:
@@ -480,17 +566,18 @@ def _unreported_price(checker, items, rivals) -> list[dict]:
 def extract_information(context):
     data, checker = _ask(context, "information", prompts.Information, FAST, FAST_OUTPUT)
     items = {
-        FactKey.PRODUCT_SUMMARY: checker.one(data.summary),
-        FactKey.CATEGORY: checker.one(data.category),
-        FactKey.PRICING: checker.items(data.pricing, 10),
-        "competitors": checker.items(data.competitors, 10, contains_value=True),
+        FactKey.PRODUCT_SUMMARY: checker.of(FactKey.PRODUCT_SUMMARY).one(data.summary),
+        FactKey.CATEGORY: checker.of(FactKey.CATEGORY).one(data.category),
+        FactKey.PRICING: checker.of(FactKey.PRICING).items(data.pricing, 10),
+        "competitors": checker.of("competitors").items(data.competitors, 10, contains_value=True),
     }
+    terms = _split_delivery(items)
     others = _disagreements(checker, data.disagreements, items)
     if not any(other["key"] == FactKey.PRICING for other in others):
         rivals = context.product.competitors.values_list("name", flat=True)
         others += _unreported_price(checker, items, list(rivals))
     outcome = _found(checker, items, "Details")
-    outcome.result = {**items, "alternatives": others}
+    outcome.result |= {"alternatives": others, "delivery_terms": terms}
     return outcome
 
 
@@ -499,10 +586,14 @@ def identify_features(context):
     return _found(
         checker,
         {
-            FactKey.KEY_FEATURES: checker.items(data.features, 12),
-            FactKey.LIMITATIONS: checker.items(data.limitations, 12),
-            FactKey.DIFFERENTIATORS: checker.items(data.differentiators, 4),
-            FactKey.VALUE_PROPOSITION: checker.one(data.value_proposition),
+            FactKey.KEY_FEATURES: checker.of(FactKey.KEY_FEATURES).items(data.features, 12),
+            FactKey.LIMITATIONS: checker.of(FactKey.LIMITATIONS).items(data.limitations, 12),
+            FactKey.DIFFERENTIATORS: checker.of(FactKey.DIFFERENTIATORS).items(
+                data.differentiators, 4
+            ),
+            FactKey.VALUE_PROPOSITION: checker.of(FactKey.VALUE_PROPOSITION).one(
+                data.value_proposition
+            ),
         },
         "Features and benefits",
     )
@@ -516,6 +607,7 @@ def _phrases(values) -> list[str]:
 def identify_audience(context):
     data, checker = _ask(context, "audience", prompts.Audiences, REASONING, REASONING_OUTPUT)
     segments = []
+    checker.of("segments")
     for segment in data.segments[:3]:
         # The name is the suggestion itself; only its figures have to be in the source.
         item = checker.check(segment.name, segment.source, segment.quote)
@@ -548,11 +640,11 @@ def _write_facts(product, found, *, single) -> tuple[int, int]:
         if not items:
             continue
         if key in LIST_KEYS:
-            value = [item["value"] for item in items]
+            value = _distinct(item["value"] for item in items)
             if key == FactKey.LIMITATIONS and single:
                 value = _with_earlier(product, value)
         elif key in (FactKey.PRICING, FactKey.DIFFERENTIATORS):
-            value = "; ".join(item["value"] for item in items)
+            value = _joined(items)
         else:
             value = items[0]["value"]
         first = items[0]
@@ -654,6 +746,9 @@ def organise_knowledge(context):
     segments = context.results["identify_audience"]["segments"]
     single = bool(context.run.input.get("source_id"))
 
+    if terms := found.get("delivery_terms"):
+        found[FactKey.KEY_FEATURES] = [*found.get(FactKey.KEY_FEATURES, []), *terms]
+
     def apply(product):
         facts, disputed = _write_facts(product, found, single=single)
         competitors = _write_competitors(product, found.get("competitors", []))
@@ -666,7 +761,8 @@ def organise_knowledge(context):
             summary += f" Sources disagree on {disputed} value(s): see the conflicts."
         return summary
 
-    return pipelines.Outcome(apply=apply)
+    nothing = not any(found.get(key) for key in FactKey)
+    return pipelines.Outcome(apply=apply, flags={"nothing_found": nothing})
 
 
 pipelines.register(

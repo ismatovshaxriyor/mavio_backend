@@ -139,7 +139,7 @@ def revise_section(context):
         raise StageError("ai_invalid_output")
 
     notes = request_notes(blocks, verify, language)
-    notes += limitation_notes(checks.strings(value), blocks, language)
+    notes += limitation_notes(checks.strings(value), blocks, language, known)
 
     def apply(product):
         # A suggestion that was discarded meanwhile stays discarded.

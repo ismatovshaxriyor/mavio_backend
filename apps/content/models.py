@@ -1,0 +1,149 @@
+"""Posts and their versions. A version never changes (migration 0002): every edit makes a new
+one. Every write happens while the product row is locked."""
+
+from django.db import models
+from django.db.models import Q
+
+from apps.core.models import TimeStampedUUIDModel
+
+
+class PostType(models.TextChoices):
+    ANNOUNCEMENT = "announcement"
+    EDUCATIONAL = "educational"
+    FEATURE_SPOTLIGHT = "feature_spotlight"
+    FOUNDER_TIP = "founder_tip"
+    CUSTOMER_STORY = "customer_story"
+    PROMOTIONAL = "promotional"
+    COMMUNITY = "community"
+    CUSTOM = "custom"
+
+
+class Writer(models.TextChoices):
+    PERSON = "person"
+    MAVIO = "mavio"
+
+
+class VersionSource(models.TextChoices):
+    MANUAL = "manual"  # the first version, written by hand
+    EDIT = "edit"
+    GENERATED = "generated"
+    REVISION = "revision"  # an accepted suggestion
+    RESTORE = "restore"
+    DUPLICATE = "duplicate"
+    IMAGE = "image"
+
+
+class Content(TimeStampedUUIDModel):
+    product = models.ForeignKey("products.Product", models.CASCADE, related_name="content")
+    number = models.PositiveIntegerField()  # per product, shown as CNT-n
+    task = models.ForeignKey("tasks.Task", models.RESTRICT, null=True, related_name="posts")
+    plan = models.ForeignKey(
+        "strategy.WeeklyPlan", models.RESTRICT, null=True, related_name="posts"
+    )
+    pillar = models.CharField(max_length=100, blank=True)
+    post_type = models.CharField(max_length=20, choices=PostType, default=PostType.CUSTOM)
+    channel = models.CharField(max_length=8, default="telegram")
+    current_version = models.PositiveIntegerField(default=1)
+    author = models.CharField(max_length=6, choices=Writer)
+    created_by_name = models.CharField(max_length=150)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["product", "number"], name="content_number"),
+            models.CheckConstraint(condition=Q(channel="telegram"), name="content_channel"),
+        ]
+
+    def __str__(self):
+        return f"CNT-{self.number} of {self.product_id}"
+
+
+class ContentImage(TimeStampedUUIDModel):
+    """The stored bytes of one upload. Versions point at it; it never changes."""
+
+    content = models.ForeignKey(Content, models.CASCADE, related_name="images")
+    file = models.CharField(max_length=100)  # name in the private storage
+    sha256 = models.CharField(max_length=64)
+    content_type = models.CharField(max_length=20)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    size = models.PositiveIntegerField()
+
+    def __str__(self):
+        return self.file
+
+
+class ContentVersion(TimeStampedUUIDModel):
+    content = models.ForeignKey(Content, models.CASCADE, related_name="versions")
+    number = models.PositiveIntegerField()
+    title = models.CharField(max_length=200)  # a name for the list; never sent
+    body = models.TextField(blank=True)  # canonical Telegram HTML, see `telegram`
+    image = models.ForeignKey(ContentImage, models.RESTRICT, null=True, related_name="+")
+    language = models.CharField(max_length=5)
+    author = models.CharField(max_length=6, choices=Writer)
+    created_by_name = models.CharField(max_length=150)
+    source = models.CharField(max_length=10, choices=VersionSource)
+    based_on = models.PositiveIntegerField(null=True)  # a version number of the same post
+    run_id = models.UUIDField(null=True)
+    notes = models.JSONField(default=list)  # what the reviewer should check
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["content", "number"], name="content_version_number")
+        ]
+
+    def __str__(self):
+        return f"v{self.number} of {self.content_id}"
+
+
+class Acknowledgement(TimeStampedUUIDModel):
+    """A person saw one warning of one version. It never changes."""
+
+    version = models.ForeignKey(ContentVersion, models.CASCADE, related_name="acknowledgements")
+    key = models.CharField(max_length=80)  # names the warning and what it is about
+    by_name = models.CharField(max_length=150)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["version", "key"], name="content_acknowledged_once")
+        ]
+
+    def __str__(self):
+        return f"{self.key} of {self.version_id}"
+
+
+class SuggestionStatus(models.TextChoices):
+    PENDING = "pending"
+    READY = "ready"
+    ACCEPTED = "accepted"
+    DISCARDED = "discarded"
+
+
+class ContentSuggestion(TimeStampedUUIDModel):
+    """A text Mavio proposes. It changes nothing until a person accepts it."""
+
+    content = models.ForeignKey(Content, models.CASCADE, related_name="suggestions")
+    base_version = models.PositiveIntegerField()
+    instructions = models.CharField(max_length=1000)
+    status = models.CharField(
+        max_length=9, choices=SuggestionStatus, default=SuggestionStatus.PENDING
+    )
+    title = models.CharField(max_length=200, blank=True)
+    body = models.TextField(blank=True)
+    notes = models.JSONField(default=list)
+    run_id = models.UUIDField(null=True)
+
+    def __str__(self):
+        return f"suggestion for {self.content_id}"
+
+
+class ContentBrief(TimeStampedUUIDModel):
+    """What a generation was asked for, and the post it writes."""
+
+    product = models.ForeignKey("products.Product", models.CASCADE, related_name="+")
+    content = models.ForeignKey(Content, models.CASCADE, null=True, related_name="+")
+    config = models.JSONField()
+    requested_by_name = models.CharField(max_length=150)
+    run_id = models.UUIDField(null=True)
+
+    def __str__(self):
+        return f"brief of {self.product_id}"

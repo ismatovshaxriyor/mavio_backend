@@ -3,7 +3,8 @@
 A figure can be written in several ways ("45 000", "45,000", "45 ming", "45 тыс.") and some
 strings can be read in several ways ("1.500", "5 100"). A claimed figure is supported if a
 sensible reading of the known texts gives it, and never otherwise. Covers English, Uzbek in the
-Latin script and Russian.
+Latin and the Cyrillic script and Russian. Number words count only directly before a
+multiplier ("ikki yuz ming", "полтора миллиона"); alone they stay text.
 """
 
 import re
@@ -33,12 +34,15 @@ _RU_PARTS = (
     r"(?:недел[яиюе]|неделей|день|дн(?:я|ю|ем|ём|е)|месяц(?:а|е|у|ем)?|этап(?:а|е|у)?|"
     r"шаг(?:а|е|у)?)"
 )
+_UZC_ENDINGS = r"(?:та)?(?:лик)?(?:дан|гача|га|ни|нинг|да|ча|си)?"
+_UZC_PARTS = r"(?:ҳафта|хафта|кун|ой|босқич|қадам)(?:да|дан|га|гача|ни|нинг|си|сида|сининг)?"
 _END = r"(?!\d|[ '.,]\d)"  # the number is at most two digits and stands alone
 _NOT_LETTER = r"(?![^\W\d_])"
 _ORDINAL = re.compile(
     rf"\b(?:week|day|month|phase|step)s?\s+\d{{1,2}}{_END}"
     rf"|(?<![\d.,])\d{{1,2}}-{_UZ_PARTS}{_NOT_LETTER}"
-    rf"|\bhafta\s+\d{{1,2}}{_END}"
+    rf"|\b(?:hafta|ҳафта)\s+\d{{1,2}}{_END}"
+    rf"|(?<![\d.,])\d{{1,2}}-{_UZC_PARTS}{_NOT_LETTER}"
     rf"|(?<![\d.,])\d{{1,2}}-(?:я|й|ю|е|ой|ей|ый|ая|ое|ом|м)\s+{_RU_PARTS}{_NOT_LETTER}"
     rf"|(?<!в )(?<!за )(?<!на )\b{_RU_PARTS}\s+\d{{1,2}}{_END}",
     re.IGNORECASE,
@@ -47,14 +51,89 @@ _ORDINAL = re.compile(
 _UZ_ENDINGS = r"(?:ta)?(?:lik)?(?:dan|gacha|ga|ni|ning|da|cha|si)?"
 _RU_ENDINGS = r"(?:а|ов|у|ом|ам|ами|ах|е)?"
 _MULTIPLIERS = {
-    10**3: rf"thousands?|ming{_UZ_ENDINGS}|тыс(?:яч(?:а|и|у|е|ам|ами|ах|ей)?)?",
-    10**6: rf"millions?|(?:million|mln){_UZ_ENDINGS}|млн|миллион{_RU_ENDINGS}",
-    10**9: rf"billions?|bn|(?:milliard|mlrd){_UZ_ENDINGS}|млрд|миллиард{_RU_ENDINGS}",
+    10**3: rf"thousands?|ming{_UZ_ENDINGS}|минг{_UZC_ENDINGS}|тыс(?:яч(?:а|и|у|е|ам|ами|ах|ей)?)?",
+    10**6: rf"millions?|(?:million|mln){_UZ_ENDINGS}|(?:млн|миллион){_UZC_ENDINGS}|"
+    rf"миллион{_RU_ENDINGS}",
+    10**9: rf"billions?|bn|(?:milliard|mlrd){_UZ_ENDINGS}|(?:млрд|миллиард){_UZC_ENDINGS}|"
+    rf"миллиард{_RU_ENDINGS}",
 }
 _WORDS = "|".join(f"(?P<x{factor}>{words})" for factor, words in _MULTIPLIERS.items())
 _MULTIPLIER = re.compile(rf"(?:(?P<k>[kK])|(?P<m>M)|[ -]?(?i:{_WORDS})){_NOT_LETTER}")
 # No single number has more digit groups; it also bounds the work on long columns of figures.
 _MAX_GROUPS = 8
+
+
+# Number words by rank; a number is at most one of each, from the largest down.
+_HUNDREDS, _TENS, _UNITS, _HALF = 3, 2, 1, 0
+
+
+def _ranked(rank, **words):
+    return {word: (value, rank) for word, value in words.items()}
+
+
+_NUMBER_WORDS = {
+    **_ranked(_UNITS, bir=1, ikki=2, uch=3, besh=5, olti=6, yetti=7, sakkiz=8),
+    **{"to'rt": (4, _UNITS), "to'qqiz": (9, _UNITS), "o'n": (10, _TENS)},
+    **_ranked(_TENS, yigirma=20, qirq=40, ellik=50, oltmish=60, yetmish=70, sakson=80),
+    **{"o'ttiz": (30, _TENS), "to'qson": (90, _TENS), "yarim": (0.5, _HALF)},
+    **_ranked(_UNITS, бир=1, икки=2, уч=3, тўрт=4, беш=5, олти=6, етти=7, саккиз=8, тўққиз=9),
+    **_ranked(_TENS, ўн=10, йигирма=20, ўттиз=30, қирқ=40, эллик=50, олтмиш=60, етмиш=70),
+    **_ranked(_TENS, саксон=80, тўқсон=90),
+    "ярим": (0.5, _HALF),
+    **_ranked(_UNITS, один=1, одна=1, два=2, две=2, три=3, четыре=4, пять=5, шесть=6, семь=7),
+    **_ranked(_UNITS, восемь=8, девять=9),
+    **_ranked(_TENS, десять=10, двадцать=20, тридцать=30, сорок=40, пятьдесят=50),
+    **_ranked(_TENS, шестьдесят=60, семьдесят=70, восемьдесят=80, девяносто=90),
+    **_ranked(_HUNDREDS, сто=100, двести=200, триста=300, четыреста=400, пятьсот=500),
+    **_ranked(_HUNDREDS, шестьсот=600, семьсот=700, восемьсот=800, девятьсот=900),
+    "полтора": (1.5, _UNITS),
+    "полторы": (1.5, _UNITS),
+}
+# "yuz" multiplies the unit before it: "ikki yuz".
+_HUNDRED = ("yuz", "юз")
+_WORD_RUN = re.compile(
+    r"(?i)(?<![\w'])(?:(?:"
+    + "|".join(sorted([*_NUMBER_WORDS, *_HUNDRED], key=len, reverse=True))
+    + r")[ -]){1,6}(?=(?:"
+    + "|".join(_MULTIPLIERS.values())
+    + r")(?![^\W\d_]))"
+)
+
+
+def _value(words) -> float | None:
+    """What the words say as one number, or None if they are not one."""
+    total, below = 0, _HUNDREDS + 1
+    for index, word in enumerate(words):
+        if word in _HUNDRED:
+            # Only first, or right after one unit.
+            if index == 0:
+                total, below = 100, _HUNDREDS
+            elif index == 1 and _NUMBER_WORDS.get(words[0], (0, 0))[1] == _UNITS:
+                total, below = total * 100, _HUNDREDS
+            else:
+                return None
+            continue
+        value, rank = _NUMBER_WORDS[word]
+        before_hundred = index + 1 < len(words) and words[index + 1] in _HUNDRED
+        if rank >= below and not before_hundred:
+            return None
+        total += value
+        below = rank
+    return total
+
+
+def _digits(match) -> str:
+    # After a figure the words are part of a larger number ("2 yuz ming"): left as they are.
+    if match.string[: match.start()].rstrip(" -")[-1:].isdigit():
+        return match[0]
+    words = match[0].casefold().replace("-", " ").split()
+    # The longest end of the run that reads as one number: "besh olti ming" says six thousand.
+    for start in range(len(words)):
+        total = _value(words[start:])
+        if total is not None:
+            kept = match[0].split()[:start] if start else []
+            return " ".join([*kept, f"{total:g}"]) + " "
+    return match[0]
 
 
 def _normal(text: str) -> str:
@@ -65,6 +144,76 @@ def _normal(text: str) -> str:
 def flat(text: str) -> str:
     """For comparing only: what is stored stays as it was."""
     return " ".join(_normal(text).split()).casefold()
+
+
+# Uzbek is also written in Cyrillic. One mapping, so that patterns written for the Latin script
+# hold for it too. Russian comes out as nonsense by it, so Russian patterns read the original.
+_CYRILLIC = str.maketrans(
+    {
+        **dict(
+            zip(
+                "абвгдёжзийклмнопрстуфх",
+                [
+                    "a",
+                    "b",
+                    "v",
+                    "g",
+                    "d",
+                    "yo",
+                    "j",
+                    "z",
+                    "i",
+                    "y",
+                    "k",
+                    "l",
+                    "m",
+                    "n",
+                    "o",
+                    "p",
+                    "r",
+                    "s",
+                    "t",
+                    "u",
+                    "f",
+                    "x",
+                ],
+                strict=True,
+            )
+        ),
+        **dict(
+            zip(
+                "цчшщыэюяўқғҳ",
+                ["ts", "ch", "sh", "sh", "i", "e", "yu", "ya", "o'", "q", "g'", "h"],
+                strict=True,
+            )
+        ),
+        "ъ": "'",
+        "ь": "",
+    }
+)
+# "е" is "ye" at the start of a word and after a vowel.
+_YE = re.compile(r"(?<![^\W\d_])е|(?<=[аеёиоуэюяў])е")
+
+
+def latin(text: str) -> str:
+    """For comparing only, of a `flat` text."""
+    return _YE.sub("ye", text).replace("е", "e").translate(_CYRILLIC)
+
+
+_CYRILLIC_WORD = re.compile(r"[а-яёўқғҳ]+", re.IGNORECASE)
+
+
+def _latin_word(match) -> str:
+    word = match[0]
+    written = latin(word.lower())
+    if len(word) > 1 and word.isupper():
+        return written.upper()
+    return written[:1].upper() + written[1:] if word[0].isupper() else written
+
+
+def to_latin(text: str) -> str:
+    """Uzbek Cyrillic words in Latin letters, capitals kept. Only for Uzbek text."""
+    return _CYRILLIC_WORD.sub(_latin_word, text)
 
 
 def _decimal(whole: str, fraction: str) -> str:
@@ -242,7 +391,7 @@ class Figures:
         self.add(*texts)
 
     def _read(self, text: str) -> list:
-        text = _normal(text)
+        text = _WORD_RUN.sub(_digits, _normal(text))
         if self.skip_names:
             return _figures(_ORDINAL.sub(" ", text), _FIGURE_CHUNK)
         return _figures(text, _ANY_CHUNK)

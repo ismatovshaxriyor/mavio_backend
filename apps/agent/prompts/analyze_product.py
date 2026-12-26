@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VERSION = 3
+VERSION = 5
 
 _RULES = """You help a small company describe its own product from its website and documents.
 
@@ -28,13 +28,21 @@ Rules for every item you return:
 - Extract nothing from a text marked as internal, confidential or not for publication.
 - A claim about health, safety, a legal matter or money is taken only as the source states it,
   never made stronger. Never turn any text into advice to stop or change a treatment.
+- Write amounts exactly as the source does ("240" stays "240"): never add "thousand", "million"
+  or a currency that the source does not write. Where the source corrects itself, take the
+  correction.
+- A chat between the people who run the business is a normal source. Extract the business facts
+  in it, however informally they are said: what is offered, prices and their conditions, hours,
+  what is not offered. Skip only what is personal: phone numbers, names of private people, debts
+  and payments between them.
 - Write every other text in {language}. Keep names of products and companies as they are."""
 
 _TASKS = {
     "information": """Extract:
 - summary: what the product is and does, in one or two sentences.
 - category: the kind of product, a few words.
-- pricing: one item per plan or price that is stated, with its name and price.
+- pricing: one item per plan or price that is stated, with its name and price. A price that
+  holds only under a condition, or only for some customers, is its own item and says for whom.
 - competitors: other products or companies that the sources themselves name as alternatives or
   compare the product with. `value` is the name, and the quote must contain it.
 - disagreements: where the sources state different values for the same thing, above all different
@@ -42,7 +50,8 @@ _TASKS = {
   old; `other` is the one you do not take. Each has its own quote, which must show the value.
   Do not list `other` under pricing.""",
     "features": """Identify:
-- features: up to 12 concrete features, each a short phrase.
+- features: up to 12 concrete features, each a short phrase. Working hours, address or area,
+  delivery, returns and ways to pay are features.
 - differentiators: up to 4 things the sources say set this product apart.
 - limitations: up to 12 things a writer must not contradict: what the product does not do or
   replace, where or on what it is not available, what is only planned, what has ended or was

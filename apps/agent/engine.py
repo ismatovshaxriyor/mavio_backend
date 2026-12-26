@@ -125,6 +125,7 @@ def _complete_stage(context, stage, outcome) -> None:
         stage.status = StageStatus.COMPLETED
         stage.summary = summary[:300]
         stage.result = outcome.result
+        stage.flags = outcome.flags
         stage.finished_at = timezone.now()
         lifecycle.attribute_usage(run, stage)
         stage.save()

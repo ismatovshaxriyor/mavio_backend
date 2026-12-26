@@ -8,6 +8,8 @@ from django.utils import timezone
 from PIL import Image
 
 from apps.agent.models import AgentRun
+from apps.content import drafts as content_drafts
+from apps.content.models import ContentImage, ContentSuggestion
 from apps.core import files
 from apps.intelligence.models import (
     Audience,
@@ -163,7 +165,42 @@ def fill_product(product) -> dict:
         assignee_type="user",
         created_by_name="Owner",
     )
+    content = content_drafts.create(
+        product,
+        title="A post",
+        body="Read the changelog.",
+        language="en-US",
+        author="person",
+        created_by_name="Owner",
+        source="manual",
+    )
+    with files.discard_on_rollback():
+        stored = files.save("content", ".png", image_bytes((8, 8)))
+    image = ContentImage.objects.create(
+        content=content,
+        file=stored,
+        sha256="0" * 64,
+        content_type="image/png",
+        width=8,
+        height=8,
+        size=1,
+    )
+    content_drafts.add(
+        content,
+        content.versions.get(),
+        author="person",
+        created_by_name="Owner",
+        source="image",
+        image=image,
+    )
+    revision = ContentSuggestion.objects.create(
+        content=content, base_version=2, instructions="Shorter"
+    )
     return {
+        "content_id": content.pk,
+        "revision_id": revision.pk,
+        "number": 2,
+        "other_number": 1,
         "source_id": source.pk,
         "fact_id": fact.pk,
         "conflict_id": conflict.pk,

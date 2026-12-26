@@ -24,6 +24,10 @@ SCOPES = ("workspace_id", "product_id", "run_id")
 # {(method, route): a multipart body}, sent in addition to the plain request.
 BODIES: dict = {
     ("put", f"{P}/icon"): lambda: {"file": png_upload()},
+    ("post", f"{P}/content/<uuid:content_id>/image"): lambda: {
+        "version": 2,
+        "file": png_upload(),
+    },
     ("post", f"{P}/sources"): lambda: {"type": "document", "file": text_upload()},
 }
 PARAMETER = re.compile(r"<(?:\w+:)?(\w+)>")

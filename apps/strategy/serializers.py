@@ -157,6 +157,9 @@ class SuggestionSerializer(serializers.ModelSerializer):
 
 
 class StrategyVersionDetailSerializer(StrategyVersionSerializer):
+    missing_basics = serializers.SerializerMethodField(
+        help_text="Keys of basic facts that are not confirmed now, e.g. `pricing`."
+    )
     config = serializers.JSONField(help_text="What was asked of the generation; {} by hand.")
     sections = serializers.SerializerMethodField()
     missing_sections = serializers.SerializerMethodField()
@@ -172,6 +175,9 @@ class StrategyVersionDetailSerializer(StrategyVersionSerializer):
     @extend_schema_field(SuggestionSerializer(many=True))
     def get_open_suggestions(self, version):
         return SuggestionSerializer(selectors.open_suggestions(version), many=True).data
+
+    def get_missing_basics(self, version) -> list[str]:
+        return selectors.missing_basics(version.product)
 
 
 class WeekErrorSerializer(serializers.Serializer):
@@ -214,6 +220,7 @@ class StrategyReadinessItemSerializer(serializers.Serializer):
 
 class StrategyReadinessSerializer(serializers.Serializer):
     ready = serializers.BooleanField()
+    missing_basics = serializers.ListField(child=serializers.CharField())
     items = StrategyReadinessItemSerializer(many=True)
 
 

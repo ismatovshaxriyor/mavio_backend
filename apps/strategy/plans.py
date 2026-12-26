@@ -50,16 +50,16 @@ def week_of(product, version, requested: date | None) -> date:
     the next Monday on, that has no approved plan."""
     today = times.today(product)
     period = version.content["period"]
-    starts, ends = date.fromisoformat(period["starts_on"]), date.fromisoformat(period["ends_on"])
+    ends = date.fromisoformat(period["ends_on"])
     if requested is not None:
         if requested.weekday() != 0:
             raise ValidationError({"week_start": ["A week starts on a Monday."]})
         if requested + timedelta(days=6) < today:
             raise ValidationError({"week_start": ["This week is over."]})
-        if requested > ends or requested + timedelta(days=6) < starts:
+        if requested > ends or requested < plan_drafts.first_week(version):
             raise ValidationError({"week_start": ["Outside the period of the strategy."]})
         return requested
-    week = max(times.monday(today + timedelta(days=6)), times.monday(starts))
+    week = max(times.monday(today + timedelta(days=6)), plan_drafts.first_week(version))
     taken = set(
         WeeklyPlan.objects.filter(
             product=product, status__in=("active", "paused"), week_start__gte=week

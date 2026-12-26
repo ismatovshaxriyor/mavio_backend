@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.agent",
     "apps.strategy",
     "apps.tasks",
+    "apps.content",
 ]
 
 MIDDLEWARE = [

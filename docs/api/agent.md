@@ -102,6 +102,8 @@ Screens: 16, 17, 174 to 176. The run above plus:
       "finished_at": "2026-12-26T06:39:55.119649Z",
       "duration_ms": 34,
       "error": null,
+      "left_out": [],
+      "check_amounts": [],
       "usage": { "input_tokens": 0, "cache_read_tokens": 0, "cache_write_tokens": 0,
                  "output_tokens": 0, "cost": "0.000000" }
     }
@@ -116,6 +118,7 @@ Screens: 16, 17, 174 to 176. The run above plus:
   ],
   "usage": { "input_tokens": 27000, "cache_read_tokens": 0, "cache_write_tokens": 0,
              "output_tokens": 2100, "cost": "0.075000", "calls": 3 },
+  "nothing_found": false,
   "approval_note": "Everything proposed waits for your review. Nothing is published.",
   "last_event_id": 13
 }
@@ -124,6 +127,16 @@ Screens: 16, 17, 174 to 176. The run above plus:
 Stages of `analyze_product`, in order: `read_pages`, `extract_information`, `identify_features`,
 `identify_audience`, `organise_knowledge`. Stage `status`: `pending`, `running`, `completed`,
 `failed`, `skipped`. Show `label` and `summary`.
+
+- `nothing_found`: an analysis read text and found no fact in it. Say so and ask the person to add
+  details; the run is still `completed`.
+- `left_out`: keys of the facts from which something could not be verified and was left out
+  (`pricing`, `key_features` …, also `competitors` and `segments`). Translate them and say, for
+  example, "check the price".
+- `check_amounts`: keys of facts holding an amount under a thousand with no unit ("240"). It is
+  kept as written; ask the person whether thousands are meant.
+- `generate_content` has the stages `prepare_draft`, `write_draft`; `revise_content` has
+  `revise_post` (`content.md`).
 
 - A run of `generate_strategy` or `generate_weekly_plan` warns `section_left_empty` when a part
   could not be written from what is known (`strategy.md`, `weekly-plans.md`).

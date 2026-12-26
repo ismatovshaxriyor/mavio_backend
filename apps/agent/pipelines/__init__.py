@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 class Outcome:
     summary: str = ""
     result: dict | None = None  # kept for later stages; never shown
+    flags: dict = field(default_factory=dict)  # shown: fixed words only
     # Runs in the transaction that completes the stage, with the locked product.
     # May return the summary.
     apply: Callable | None = None

@@ -159,7 +159,7 @@ def propose_tasks(context):
     for task in proposed:
         written += [task["title"], task["description"], task["expected_output"]]
     notes = request_notes(blocks, verify, language)
-    notes += limitation_notes(written, blocks, language)
+    notes += limitation_notes(written, blocks, language, selectors.knowledge(product))
     if blocks["unconfirmed_limitations"]:
         notes.append(phrases.text(language, "limitations_unconfirmed"))
 

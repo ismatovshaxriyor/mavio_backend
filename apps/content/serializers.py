@@ -1,0 +1,208 @@
+from drf_spectacular.utils import extend_schema_field
+from rest_framework import serializers
+
+from apps.content import selectors, telegram
+from apps.content.models import PostType, SuggestionStatus, VersionSource, Writer
+from apps.core.choices import Language
+
+
+class ContentCreateSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=200)
+    body = serializers.CharField(
+        allow_blank=True, required=False, trim_whitespace=False, max_length=telegram.MAX_STORED
+    )
+    task_id = serializers.UUIDField(required=False)
+    plan_id = serializers.UUIDField(required=False)
+    pillar = serializers.CharField(max_length=100, allow_blank=True, required=False)
+    post_type = serializers.ChoiceField(choices=PostType.choices, required=False)
+
+
+class VersionRequestSerializer(serializers.Serializer):
+    version = serializers.IntegerField(min_value=1, help_text="The current version you see.")
+
+
+class ContentEditSerializer(VersionRequestSerializer):
+    title = serializers.CharField(max_length=200, required=False)
+    body = serializers.CharField(
+        allow_blank=True, required=False, trim_whitespace=False, max_length=telegram.MAX_STORED
+    )
+    remove_image = serializers.BooleanField(required=False)
+    pillar = serializers.CharField(max_length=100, allow_blank=True, required=False)
+    post_type = serializers.ChoiceField(choices=PostType.choices, required=False)
+
+
+class ContentImageSerializer(VersionRequestSerializer):
+    file = serializers.FileField()
+
+
+class RestoreSerializer(VersionRequestSerializer):
+    from_version = serializers.IntegerField(min_value=1)
+
+
+class AcknowledgeSerializer(serializers.Serializer):
+    key = serializers.CharField(max_length=80)
+
+
+class GenerateSerializer(serializers.Serializer):
+    topic = serializers.CharField(max_length=200, allow_blank=True, default="")
+    objective = serializers.CharField(max_length=300, allow_blank=True, default="")
+    instructions = serializers.CharField(max_length=1000, allow_blank=True, default="")
+    post_type = serializers.ChoiceField(choices=PostType.choices, default=PostType.CUSTOM)
+    pillar = serializers.CharField(max_length=100, allow_blank=True, default="")
+    task_id = serializers.UUIDField(required=False)
+    plan_id = serializers.UUIDField(required=False)
+    language = serializers.ChoiceField(choices=Language.choices, required=False)
+
+
+class ReviseContentSerializer(VersionRequestSerializer):
+    instructions = serializers.CharField(max_length=1000)
+
+
+class ContentFilterSerializer(serializers.Serializer):
+    author = serializers.ChoiceField(choices=Writer.choices, required=False)
+    plan_id = serializers.UUIDField(required=False)
+    task_id = serializers.UUIDField(required=False)
+    pillar = serializers.CharField(required=False)
+    post_type = serializers.ChoiceField(choices=PostType.choices, required=False)
+
+
+class ContentSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.SerializerMethodField()
+    title = serializers.CharField(required=False)
+    excerpt = serializers.SerializerMethodField()
+    channel = serializers.CharField(help_text="Always `telegram`.")
+    post_type = serializers.ChoiceField(choices=PostType.choices)
+    pillar = serializers.CharField(allow_blank=True)
+    task_id = serializers.UUIDField(allow_null=True)
+    plan_id = serializers.UUIDField(allow_null=True)
+    current_version = serializers.IntegerField()
+    author = serializers.ChoiceField(choices=Writer.choices)
+    author_name = serializers.CharField(source="created_by_name")
+    created_at = serializers.DateTimeField()
+    updated_at = serializers.DateTimeField()
+
+    def get_number(self, content) -> str:
+        return f"CNT-{content.number}"
+
+    def get_excerpt(self, content) -> str:
+        return telegram.read(getattr(content, "body", "") or "").text[:200]
+
+
+class ImageSerializer(serializers.Serializer):
+    width = serializers.IntegerField()
+    height = serializers.IntegerField()
+    size = serializers.IntegerField()
+    content_type = serializers.CharField()
+    sha256 = serializers.CharField()
+
+
+class PreviewSerializer(serializers.Serializer):
+    """Exactly what would be sent."""
+
+    html = serializers.CharField(allow_blank=True)
+    text = serializers.CharField(allow_blank=True)
+    length = serializers.IntegerField(help_text="UTF-16 units of `text`.")
+    limit = serializers.IntegerField()
+    links = serializers.ListField(child=serializers.CharField())
+
+
+class VersionSummarySerializer(serializers.Serializer):
+    number = serializers.IntegerField()
+    title = serializers.CharField()
+    source = serializers.ChoiceField(choices=VersionSource.choices)
+    based_on = serializers.IntegerField(allow_null=True)
+    author = serializers.ChoiceField(choices=Writer.choices)
+    author_name = serializers.CharField(source="created_by_name")
+    created_at = serializers.DateTimeField()
+
+
+class VersionSerializer(VersionSummarySerializer):
+    body = serializers.CharField(allow_blank=True)
+    preview = serializers.SerializerMethodField()
+    image = ImageSerializer(allow_null=True)
+    language = serializers.CharField()
+    content_hash = serializers.SerializerMethodField()
+    notes = serializers.ListField(child=serializers.CharField())
+    run_id = serializers.UUIDField(allow_null=True)
+
+    @extend_schema_field(PreviewSerializer)
+    def get_preview(self, version):
+        post = telegram.read(version.body)
+        return {
+            "html": post.html,
+            "text": post.text,
+            "length": post.length,
+            "limit": telegram.limit_for(version.image_id is not None),
+            "links": list(post.links),
+        }
+
+    def get_content_hash(self, version) -> str:
+        return selectors.content_hash(version)
+
+
+class ContentDetailSerializer(ContentSerializer):
+    version = serializers.SerializerMethodField()
+    open_suggestions = serializers.SerializerMethodField()
+
+    def get_excerpt(self, content) -> str:
+        version = selectors.version(content, content.current_version)
+        return telegram.read(version.body).text[:200]
+
+    @extend_schema_field(VersionSerializer)
+    def get_version(self, content):
+        return VersionSerializer(selectors.version(content, content.current_version)).data
+
+    def get_open_suggestions(self, content) -> list[str]:
+        waiting = (SuggestionStatus.PENDING, SuggestionStatus.READY)
+        return [
+            str(pk)
+            for pk in content.suggestions.filter(
+                status__in=waiting, base_version=content.current_version
+            )
+            .order_by("-created_at")
+            .values_list("pk", flat=True)
+        ]
+
+
+class IssueSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    code = serializers.CharField()
+    level = serializers.ChoiceField(choices=["blocking", "warning"])
+    topic = serializers.CharField(
+        allow_null=True,
+        help_text="Of `sensitive_topic`: health, money, promise, comparison or legal.",
+    )
+    detail = serializers.CharField(allow_blank=True)
+    acknowledged_by = serializers.CharField(allow_null=True)
+
+
+class ChecksSerializer(serializers.Serializer):
+    version = serializers.IntegerField()
+    blocking = serializers.IntegerField()
+    warnings_open = serializers.IntegerField()
+    items = IssueSerializer(many=True)
+
+
+class ComparisonSerializer(serializers.Serializer):
+    def get_fields(self):
+        return {
+            "from": VersionSerializer(),
+            "to": VersionSerializer(),
+            "title_changed": serializers.BooleanField(),
+            "body_changed": serializers.BooleanField(),
+            "image_changed": serializers.BooleanField(),
+            "diff": serializers.ListField(child=serializers.CharField()),
+        }
+
+
+class ContentSuggestionSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    status = serializers.ChoiceField(choices=SuggestionStatus.choices)
+    base_version = serializers.IntegerField()
+    instructions = serializers.CharField()
+    title = serializers.CharField(allow_blank=True)
+    body = serializers.CharField(allow_blank=True)
+    notes = serializers.ListField(child=serializers.CharField())
+    run_id = serializers.UUIDField(allow_null=True)
+    created_at = serializers.DateTimeField()

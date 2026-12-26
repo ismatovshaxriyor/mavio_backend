@@ -6,6 +6,7 @@ writes drafts (`apps.strategy.drafts`), and never one that a person has changed 
 """
 
 import json
+import re
 from datetime import date
 
 from pydantic import ConfigDict, ValidationError
@@ -14,6 +15,7 @@ from rest_framework import status
 from apps.agent import pipelines
 from apps.agent.errors import StageError, message
 from apps.agent.prompts import strategy as prompts
+from apps.agent.prompts.strategy import user as user_message
 from apps.ai import client as ai
 from apps.ai.errors import AIError
 from apps.ai.types import UserMessage
@@ -155,24 +157,66 @@ def verifier(blocks) -> checks.Verifier:
         for value in line.partition(": ")[2].split("; ")
         if value.casefold() not in stated
     ]
-    return checks.Verifier(allowed, unconfirmed)
+    verify = checks.Verifier(allowed, unconfirmed)
+    verify.allowed_text = blocks.get("confirmed_facts", "").casefold()
+    return verify
+
+
+# "1 oyda", "3 ойда", "за 2 недели": how long, not a claim.
+_DURATION = re.compile(
+    r"(?i)\s?(?:ta\s)?(?:daqiqa|soat|kun|hafta|oy|yil|кун|ҳафта|ой|йил|соат)"
+    r"(?:lik|da|dan|ga|gacha|ni|ning|лик|да|дан|га|гача)?(?![\w'])"
+    r"|\s?(?:minutes?|hours?|days?|weeks?|months?|years?|минут\w*|час\w*|день|дн\w+|недел\w+|"
+    r"месяц\w*|год\w*|лет)(?![\w'])"
+)
+_NEXT_WORDS = re.compile(r"(?:[ ](?!(?:va|and|и)\b)[^\W\d_][\w'ʻʼ’-]*){0,2}")
+
+
+def _with_words(text, figures) -> list[str]:
+    """Each figure with a few of the writer's words around it; durations are left out."""
+    found, at = [], 0
+    for figure in figures:
+        start = text.find(figure, at)
+        if start < 0:
+            found.append(figure)  # it was written in words
+            continue
+        at = end = start + len(figure)
+        if _DURATION.match(text, end):
+            continue
+        before = text[:start].split()
+        lead = f"{before[-1]} " if before and before[-1][:1].isupper() else ""
+        found.append(f"{lead}{figure}{_NEXT_WORDS.match(text, end)[0]}".strip())
+    return found
 
 
 def request_notes(blocks, verify, language) -> list[str]:
     """What the reviewer is told about figures of the request."""
     figures = [
-        figure
+        words
         for name in REQUEST_BLOCKS
-        for figure in verify.allowed.uncovered(blocks.get(name, ""))
+        for text in [blocks.get(name, "")]
+        for words in _with_words(text, verify.allowed.uncovered(text))
     ]
     if not figures:
         return []
-    shown = ", ".join(dict.fromkeys(figures))[:300]
+    shown = ", ".join(f"“{words}”" for words in dict.fromkeys(figures))[:300]
     return [phrases.text(language, "request_figures", figures=shown)]
 
 
-def limitation_notes(texts, blocks, language) -> list[str]:
-    found = checks.contradictions(texts, limitations_of(blocks), product=blocks["product"])
+def familiar_words(known) -> dict:
+    """What `checks.contradictions` takes as usual for this product."""
+    audience = known.get("audience")
+    familiar = []
+    if audience:
+        familiar = [audience.name, *audience.pain_points, *audience.desired_outcomes]
+        familiar += audience.buying_triggers
+    return {"confirmed": [value for _, value in known["confirmed"]], "familiar": familiar}
+
+
+def limitation_notes(texts, blocks, language, known) -> list[str]:
+    found = checks.contradictions(
+        texts, limitations_of(blocks), product=blocks["product"], **familiar_words(known)
+    )
     return [
         phrases.text(language, "check_limitation", sentence=s[:200], limitation=c[:200])
         for s, c in found[:MAX_FLAGS]
@@ -203,7 +247,18 @@ def _objecting_once(schema, problem):
     return Objecting, state
 
 
-def _ask(context, task, schema, alias, max_output_tokens, blocks, language, problem=None):
+def _ask(
+    context,
+    task,
+    schema,
+    alias,
+    max_output_tokens,
+    blocks,
+    language,
+    problem=None,
+    *,
+    wording=prompts,
+):
     """One paid request, and at most one repair. The model gets no tool and its answer is only
     data. With `problem`, see `_objecting_once`."""
     state = {"refused": None}
@@ -213,8 +268,8 @@ def _ask(context, task, schema, alias, max_output_tokens, blocks, language, prob
         result = ai.generate_structured(
             context.call(alias, max_output_tokens=max_output_tokens),
             schema,
-            [UserMessage(prompts.user(blocks))],
-            system=prompts.system(task, language_name(language)),
+            [UserMessage(user_message(blocks))],
+            system=wording.system(task, language_name(language)),
         )
     except (AIError, BudgetExceeded):
         # The repair failed or could not be paid for: the answer that was paid for is used.
@@ -399,7 +454,7 @@ def develop_direction(context):
     return pipelines.Outcome(result={"dropped": verify.dropped}, apply=apply, warnings=warnings)
 
 
-def _risks(content, data, verify, unconfirmed, *, blocks, language, dropped_before) -> dict:
+def _risks(content, data, verify, unconfirmed, *, blocks, known, language, dropped_before) -> dict:
     """What our code knows to be true comes first; the model's sentences follow."""
     assumptions, limits = [], [phrases.text(language, "no_baseline")]
     for item in content["objectives"]["items"] if content.get("objectives") else []:
@@ -423,11 +478,13 @@ def _risks(content, data, verify, unconfirmed, *, blocks, language, dropped_befo
     written = checks.strings(
         [content.get(name) or {} for name in ("direction", "pillars", "themes")]
     )
-    flags = limitation_notes([*written, *own, *risks], blocks, language)
-    notes = request_notes(blocks, verify, language) + flags
+    # What was left out goes first; what is only to be checked, after the model's own risks.
+    flags = limitation_notes([*written, *own, *risks], blocks, language, known)
+    left_out = request_notes(blocks, verify, language)
     if dropped_before or verify.dropped:
-        notes.insert(0, phrases.text(language, "left_out"))
-    risks = [*(note[:500] for note in notes), *risks]
+        left_out.insert(0, phrases.text(language, "left_out"))
+    risks = [*left_out, *risks[: 10 - len(left_out) - len(flags)], *flags]
+    risks = [risk[:500] for risk in risks]
     return {"assumptions": assumptions[:15], "tracking_limits": limits[:10], "risks": risks[:10]}
 
 
@@ -503,6 +560,7 @@ def prepare_recommendations(context):
             verify,
             unconfirmed,
             blocks=blocks,
+            known=selectors.knowledge(product, audience_id=brief.config["audience_id"]),
             language=_language(context, brief),
             dropped_before=dropped_before,
         )

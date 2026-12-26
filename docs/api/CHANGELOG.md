@@ -4,6 +4,23 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Posts (`content.md`): versions, Telegram preview, images, quality checks, generation and
+  revision. No approval or publishing yet.
+- Stages of a run have `left_out` and `check_amounts`: keys of facts (`pricing`, …, also
+  `competitors`, `segments`) from which something was left out, or whose amounts have no unit.
+- A fact has `check_amounts`; a run has `nothing_found`.
+- Posts that Mavio writes sound more spoken; the rules on facts are unchanged.
+- Content check `sensitive_topic` (warning) with `topic`; check items have `topic`.
+- A source that corrects itself raises no conflict; `uz` values are in Latin letters.
+- Readiness and a strategy version have `missing_basics`: keys of basic facts that are not
+  confirmed. It blocks nothing.
+- Uzbek in Cyrillic and number words before a multiplier ("икки юз минг") are recognised as
+  figures. Amounts are kept as the source writes them.
+- A figure of a request that was not used is shown with the words around it; durations are not
+  listed.
+- A new plan counts week 1 from the first week that the strategy starts in before Friday.
+- A second price that conflicts is shown as the other source states it, never completed with
+  prices of other sources. Delivery terms are proposed as features, not as pricing.
 - New fact key `limitations` (a list), proposed by the analysis and told to every generation, also
   unconfirmed. It is not part of readiness or the checklist.
 - Sources that state different values raise a conflict, also on a fact that is not confirmed yet.

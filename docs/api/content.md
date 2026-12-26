@@ -1,0 +1,151 @@
+# Content
+
+All paths are under `/api/v1`. `P` = `/products/{id}`, `C` = `P/content/{content_id}`. Sign-in,
+CSRF and `404` rules are those of `products.md`: a post of a product you have no access to does not
+exist. Writes under an archived product give `409 product_archived`.
+
+| Who | May |
+|---|---|
+| Any member with access to the product | read posts, versions, images, checks and suggestions |
+| `content.edit` (owner, admin, editor) | create, write, edit, upload, generate, revise, restore, duplicate |
+| `content.approve` (owner, admin) | acknowledge a warning |
+
+**Not built yet:** submitting, approval, scheduling and publishing. A post has no status. Nothing
+is approved or published.
+
+## The flow
+
+1. Write: `POST P/content`, or let Mavio write: `POST P/content/generate` returns a run (`agent.md`).
+2. Edit: `POST C/versions`. Every change makes a new version.
+3. Ask Mavio to revise: `POST C/revise`, read the suggestion, accept or discard it.
+4. Show the preview of the current version and its checks.
+
+## Posts
+
+`GET P/content` (newest change first, paginated; filters `author`, `plan_id`, `task_id`, `pillar`,
+`post_type`) and `GET C`.
+
+`POST P/content`: `title` (required, a name for the list, never sent), `body`, `task_id` (an open
+content or publishing task), `plan_id` (an approved plan; a task brings its own), `pillar`,
+`post_type`. Takes an `Idempotency-Key`.
+
+`post_type`: `announcement`, `educational`, `feature_spotlight`, `founder_tip`, `customer_story`,
+`promotional`, `community`, `custom`. `author`: `person` or `mavio` (who started the post).
+
+## Versions
+
+A version never changes. `POST C/versions` needs `version`, the number you see; if the post moved
+on, `409 version_conflict` (`details.current_version`). Send any of `title`, `body`,
+`remove_image`, `pillar`, `post_type`. A new version is made if the title, the text or the image
+changes; `pillar` and `post_type` belong to the post.
+
+- `GET C/versions`, `GET C/versions/{n}`, `GET C/versions/{n}/compare/{m}` (`title_changed`,
+  `body_changed`, `image_changed`, `diff` of the visible text).
+- `POST C/restore` `{version, from_version}`: the old text and image as a **new** version.
+- `POST C/duplicate`: a new post with a copy of the text and image, without task or plan.
+- `source`: `manual`, `edit`, `generated`, `revision`, `restore`, `duplicate`, `image`.
+- `notes`: what the reviewer should check, written by the server or Mavio. Editing the text by
+  hand clears them.
+
+## The text
+
+`body` is Telegram HTML: `<b> <i> <u> <s> <tg-spoiler> <a href> <code> <pre> <blockquote>`
+(`<strong>`, `<em>`, `<ins>`, `<strike>`, `<del>` are stored as the short names). Links start with
+`http://` or `https://`. A literal `<` is `&lt;`, `&` may be `&amp;`. Anything else is a
+`400 validation_error` on `body`. Line breaks are kept; spaces at both ends are trimmed.
+
+`preview` of a version is exactly what would be sent: `html` (with `parse_mode: "HTML"`), `text`
+(what the reader sees), `length`, `limit` and `links`. Never render `html` other than through your
+own allow-list of these tags.
+
+`length` counts **UTF-16 units** of the visible text, which is JavaScript's `string.length`: an
+emoji is 2 or more, tags count nothing. `limit` is 4096, or 1024 with an image (Bot API,
+`sendMessage.text` and `sendPhoto.caption`). A longer draft can be saved; it has the blocking
+check `too_long`.
+
+`content_hash` covers the channel, the HTML and the bytes of the image.
+
+## Images
+
+`POST C/image` (multipart `file`, `version`): PNG, JPEG or WebP, at most 10 MB, width + height at
+most 10000, the longer side at most 20 times the shorter, not animated. The server stores a clean
+copy made from the pixels (JPEG, or PNG if transparent); metadata is gone. Read it with
+`GET C/versions/{n}/image` (with the session cookie). `400 invalid_image`, `413 file_too_large`.
+
+## Checks
+
+`GET C/versions/{n}/checks`: computed now, from the facts as they are now.
+
+```json
+{"version": 2, "blocking": 1, "warnings_open": 1,
+ "items": [{"key": "unsupported_figure:3f0c…", "code": "unsupported_figure", "level": "blocking",
+            "detail": "It saves 40% of your time.", "acknowledged_by": null}]}
+```
+
+| Code | Level | Meaning |
+|---|---|---|
+| `empty` | blocking | no text and no image |
+| `too_long` | blocking | `detail` is `length/limit` |
+| `link_not_allowed` | blocking | not a public `http(s)` address on port 80 or 443 |
+| `placeholder` | blocking | `[link]`, `{{name}}`, `example.com` … |
+| `cure_claim`, `medicine_advice` | blocking | promises a cure, or advises giving up a treatment |
+| `unsupported_figure` | blocking | a price, percentage or count that no confirmed fact gives |
+| `unconfirmed_claim` | blocking | repeats a detail nobody has confirmed |
+| `unchecked_number` | warning | another number without support |
+| `sensitive_topic` | warning | read this closely; `topic` says why (below) |
+| `check_limitation` | warning | compare with the limitation named in `detail` |
+| `avoided_term` | warning | a term the brand avoids |
+| `missing_call_to_action` | warning | |
+| `link_text_differs` | warning | the text shows one address, the link goes to another |
+| `duplicate` | warning | very like a recent post (`detail`: its number) |
+
+`topic` is `null` except for `sensitive_topic`, at most one per topic: `health`, `money` (income,
+loans, investment), `promise` (guarantees, "100%", "the best"), `comparison` (other sellers, or a
+recorded competitor is named), `legal` (licences, certificates, approval). A `promise` or `legal`
+sentence that a confirmed fact states is not flagged. The words looked for are few, so a missing
+warning says nothing.
+
+`POST C/versions/{n}/checks/acknowledge` `{key}` records that a person saw a warning; it holds for
+that version only. `409 check_blocking` for a blocking item, `409 check_not_found` if it is gone.
+
+`cure_claim` and `medicine_advice` are looked for in Uzbek (Latin and Cyrillic), Russian and
+English. They go by word stems, so a harmless sentence can be blocked: rewording it helps.
+
+**What the checks cannot see:** a claim in other words than the patterns above, figures written in
+words without a multiplier, a contradiction of a limitation in other words, an invented customer or
+testimonial written by hand, text inside an image, and where a link really leads. **A post with no
+issue is not thereby true. A person has to read it, above all on health, money and law.**
+
+## Generation and revision
+
+`POST P/content/generate`: `topic`, `objective`, `instructions`, `post_type`, `pillar`, `task_id`,
+`plan_id`, `language` (default: the content language). `202` with a run. Stages: `prepare_draft`
+(an empty post exists from here on) and `write_draft`. If writing fails, the empty post stays; a
+retry writes into it. If a person wrote into it meanwhile, their text stays and the draft is a
+suggestion.
+
+`POST C/revise` `{version, instructions}` returns a suggestion (`202`): `pending`, then `ready`.
+`GET C/suggestions/{id}`; `…/accept` `{version}` makes a new version
+(`409 suggestion_outdated` if the text changed since it was asked for); `…/discard`.
+
+Mavio writes from confirmed facts. Figures of the instructions that no fact gives, quotations,
+cure claims, advice about medicine and web addresses are removed, after one attempt to have them
+rewritten; `notes` say so. The product's website is added as the link.
+
+## Errors
+
+| Status, code | When |
+|---|---|
+| `409 version_conflict` | the post changed; load it again |
+| `409 version_limit_reached`, `content_limit_reached` | 500 versions, 2000 posts |
+| `409 content_empty` | nothing to revise |
+| `409 suggestion_not_ready`, `suggestion_outdated` | see above |
+| `409 agent_paused`, `run_in_progress`, `429 throttled`, `503 ai_not_configured` | Mavio's work only; writing by hand is never blocked by these |
+
+## What to show the reviewer
+
+The preview with `length`/`limit`; the image; blocking items first, then open warnings; the
+version's `notes`; every entry of `links` in full. Say that nothing is approved or published.
+
+A tracked link will replace the product's link when tracking is built; until then the link in the
+text is the plain address and no clicks are counted.

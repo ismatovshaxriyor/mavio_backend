@@ -79,6 +79,11 @@ Screen: 35.
 | `brand_preferences` | optional: a tone is chosen |
 | `telegram_channel` | optional: `unavailable`, channels cannot be connected yet |
 
+`missing_basics` lists the basic facts of which none is confirmed: `product_summary`,
+`value_proposition`, `key_features`, `pricing`. It blocks nothing; show it as "add your price" and
+so on. A strategy version has the same field. Contact details and the address are not facts of
+their own and are not listed.
+
 ## `POST P/strategies/generate`
 
 Screen: 36. `content.edit`. Send `Idempotency-Key`. Every field is optional.

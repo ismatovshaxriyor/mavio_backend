@@ -150,7 +150,8 @@ def test_delete(setup, deliver, private_files):
     base = f"/api/v1/products/{product.pk}"
     with deliver():
         client.put(f"{base}/icon", {"file": png_upload()}, format="multipart")
-    assert len([p for p in private_files.rglob("*") if p.is_file()]) == 2
+    # The source document, the image of the post and the icon.
+    assert len([p for p in private_files.rglob("*") if p.is_file()]) == 3
     invitation = Invitation.objects.create(
         workspace=workspace, email="j@example.com", role="viewer", token_hash="x" * 64,
         expires_at="2030-01-01T00:00:00Z",

@@ -139,6 +139,8 @@ class RunStage(TimeStampedUUIDModel):
     summary = models.CharField(max_length=300, blank=True)  # written by our code
     # What later stages need. Can hold site text and model output: never leaves the server.
     result = models.JSONField(null=True)
+    # Fixed words our code chose for the person, such as fact keys: never model or source text.
+    flags = models.JSONField(default=dict)
     attempts = models.PositiveSmallIntegerField(default=0)
     started_at = models.DateTimeField(null=True)
     finished_at = models.DateTimeField(null=True)

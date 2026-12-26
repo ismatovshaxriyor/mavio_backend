@@ -140,22 +140,22 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 92 | Content Studio, list view | `P/content` | planned |
-| 93 | Content Studio, grid view | `P/content` | planned |
-| 94 | Content Studio, empty state | `P/content` | planned |
+| 92 | Content Studio, list view | `P/content` | ready (no status column, tabs, counters or publishing date yet) |
+| 93 | Content Studio, grid view | `P/content` | ready (as 92) |
+| 94 | Content Studio, empty state | `P/content` | ready |
 | 95 | Needs review queue | `P/content` | planned |
-| 96 | Create content: AI or manual | `P/content`, `P/content/generate` | planned |
-| 97 | Generate content configuration | `P/content/generate` | planned |
-| 98 | Content generation in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
-| 99 | Content generation failed, with recovery | `/runs/{id}`, `/runs/{id}/retry` | planned |
-| 100 | Editor: AI-generated draft | `P/content/{id}/versions`, `P/content/{id}/submit` | planned |
-| 101 | Editor: manual draft | `P/content`, `P/content/{id}/versions`, `P/content/{id}/submit` | planned |
-| 102 | Editor: inline AI revision | `P/content/{id}/revise` | planned |
-| 103 | Editor: revision comparison | `P/content/{id}/versions`, `P/content/{id}/revise` | planned |
-| 104 | Editor: Telegram preview | `P/content/{id}/versions` | planned |
-| 105 | Editor: brand and quality warnings | `P/content/{id}/checks` | planned |
-| 106 | Editor: version history | `P/content/{id}/versions`, `P/content/{id}/restore` | planned |
-| 107 | Editor: version comparison | `P/content/{id}/versions` | planned |
+| 96 | Create content: AI or manual | `P/content`, `P/content/generate` | ready |
+| 97 | Generate content configuration | `P/content/generate` | ready |
+| 98 | Content generation in progress | `/runs/{id}`, `/runs/{id}/events` | ready |
+| 99 | Content generation failed, with recovery | `/runs/{id}`, `/runs/{id}/retry` | ready |
+| 100 | Editor: AI-generated draft | `P/content/{id}/versions` | ready (no submit or publishing time yet) |
+| 101 | Editor: manual draft | `P/content`, `P/content/{id}/versions` | ready (no submit yet) |
+| 102 | Editor: inline AI revision | `P/content/{id}/revise` | ready (whole text, not a selection) |
+| 103 | Editor: revision comparison | `P/content/{id}/versions`, `P/content/{id}/revise` | ready |
+| 104 | Editor: Telegram preview | `P/content/{id}/versions` | ready |
+| 105 | Editor: brand and quality warnings | `P/content/{id}/checks` | ready (rule checks only, no AI recommendations) |
+| 106 | Editor: version history | `P/content/{id}/versions`, `P/content/{id}/restore` | ready |
+| 107 | Editor: version comparison | `P/content/{id}/versions` | ready (no approval status yet) |
 | 108 | Content review, awaiting approval | `P/content/{id}/approve`, `P/content/{id}/request-changes` | planned |
 | 109 | Content review: request changes | `P/content/{id}/request-changes` | planned |
 | 110 | Approve and schedule confirmation | `P/content/{id}/approve`, `P/content/{id}/schedule` | planned |
@@ -167,7 +167,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 116 | Publishing outcome uncertain | `P/publications/{id}/mark-published`, `P/publications/{id}/confirm-not-sent` | planned |
 | 117 | Content editor (dark) | `P/content/{id}/versions`, `P/content/{id}/submit` | planned |
 | 118 | Content Studio (dark) | `P/content` | planned |
-| 119 | Editor without a connected Telegram channel | `P/content/{id}/versions`, `P/integrations/telegram` | planned |
+| 119 | Editor without a connected Telegram channel | `P/content/{id}/versions`, `P/integrations/telegram` | ready (no Telegram connection to show yet) |
 
 ## Integrations, Telegram and tracking
 

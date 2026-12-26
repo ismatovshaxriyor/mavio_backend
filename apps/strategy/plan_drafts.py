@@ -17,10 +17,16 @@ from apps.strategy.models import Author, PlanStatus, WeeklyPlan
 MAVIO = "Mavio"
 
 
+def first_week(version) -> date:
+    """The Monday of week 1: the week the strategy starts in, or the next one if it starts in
+    that week's second half (Friday or later)."""
+    start = date.fromisoformat(version.content["period"]["starts_on"])
+    monday = start - timedelta(days=start.weekday())
+    return monday + timedelta(days=7) if start.weekday() >= 4 else monday
+
+
 def week_number(version, week_start) -> int:
-    """Of the strategy's period; its first week is 1."""
-    first = date.fromisoformat(version.content["period"]["starts_on"])
-    return (week_start - (first - timedelta(days=first.weekday()))).days // 7 + 1
+    return max(1, (week_start - first_week(version)).days // 7 + 1)
 
 
 def skeleton(version, week_start, language) -> dict:

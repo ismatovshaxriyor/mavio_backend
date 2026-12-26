@@ -23,6 +23,7 @@ API_APPS = (
     "agent",
     "strategy",
     "tasks",
+    "content",
 )
 
 urlpatterns = [

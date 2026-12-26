@@ -47,6 +47,25 @@ def audience_of(product, audience_id=None) -> Audience | None:
     return audiences.filter(kind=AudienceKind.PRIMARY).first()
 
 
+# Not required, but a post can hardly do without them.
+BASIC_FACTS = (
+    FactKey.PRODUCT_SUMMARY,
+    FactKey.VALUE_PROPOSITION,
+    FactKey.KEY_FEATURES,
+    FactKey.PRICING,
+)
+
+
+def missing_basics(product) -> list[str]:
+    """Keys of the basic facts of which none is confirmed. It informs and blocks nothing."""
+    confirmed = set(
+        Fact.objects.filter(product=product, status=ReviewStatus.CONFIRMED).values_list(
+            "key", flat=True
+        )
+    )
+    return [key.value for key in BASIC_FACTS if key not in confirmed]
+
+
 def readiness(product, *, goal_id=None, audience_id=None) -> dict:
     """Screen 35, from what is stored now."""
     facts = list(Fact.objects.filter(product=product).values_list("key", "status"))
@@ -94,7 +113,7 @@ def readiness(product, *, goal_id=None, audience_id=None) -> dict:
         {"key": "telegram_channel", "required": False, "status": "unavailable", "detail": None},
     ]
     ready = all(item["status"] == "ready" for item in items if item["required"])
-    return {"ready": ready, "items": items}
+    return {"ready": ready, "items": items, "missing_basics": missing_basics(product)}
 
 
 def _fact_text(fact) -> str:

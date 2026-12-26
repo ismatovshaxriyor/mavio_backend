@@ -9,6 +9,7 @@ from rest_framework import status
 from apps.agent.services import create_state, stop_runs
 from apps.audit.models import Action
 from apps.audit.services import record
+from apps.content import services as content
 from apps.core import files
 from apps.core.errors import APIError
 from apps.intelligence.services import cancel_syncs, stored_files
@@ -133,7 +134,7 @@ def delete_product(user, product_id, *, confirm_name, ip):
             "The name does not match the product name.",
             status.HTTP_400_BAD_REQUEST,
         )
-    names = [product.icon, *stored_files(product)]
+    names = [product.icon, *stored_files(product), *content.stored_files(product)]
     record(
         product.workspace,
         Action.PRODUCT_DELETED,

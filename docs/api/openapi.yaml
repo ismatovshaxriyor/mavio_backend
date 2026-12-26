@@ -2067,6 +2067,1144 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived, conflict_resolved, version_conflict
+  /api/v1/products/{product_id}/content:
+    get:
+      operationId: products_content_list
+      parameters:
+      - in: query
+        name: author
+        schema:
+          enum:
+          - person
+          - mavio
+          type: string
+          minLength: 1
+        description: |-
+          * `person` - Person
+          * `mavio` - Mavio
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: pillar
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: post_type
+        schema:
+          enum:
+          - announcement
+          - educational
+          - feature_spotlight
+          - founder_tip
+          - customer_story
+          - promotional
+          - community
+          - custom
+          type: string
+          minLength: 1
+        description: |-
+          * `announcement` - Announcement
+          * `educational` - Educational
+          * `feature_spotlight` - Feature Spotlight
+          * `founder_tip` - Founder Tip
+          * `customer_story` - Customer Story
+          * `promotional` - Promotional
+          * `community` - Community
+          * `custom` - Custom
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedContentList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+    post:
+      operationId: products_content_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, content_limit_reached, idempotency_conflict
+  /api/v1/products/{product_id}/content/{content_id}:
+    get:
+      operationId: products_content_retrieve
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/content/{content_id}/duplicate:
+    post:
+      operationId: products_content_duplicate_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, content_limit_reached, idempotency_conflict
+  /api/v1/products/{product_id}/content/{content_id}/image:
+    post:
+      operationId: products_content_image_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContentImageRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error, invalid_image
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, version_limit_reached
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: file_too_large
+  /api/v1/products/{product_id}/content/{content_id}/restore:
+    post:
+      operationId: products_content_restore_create
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestoreRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, version_limit_reached
+  /api/v1/products/{product_id}/content/{content_id}/revise:
+    post:
+      operationId: products_content_revise_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviseContentRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentSuggestion'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, content_empty, run_in_progress,
+            agent_paused, idempotency_conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured, service_unavailable
+  /api/v1/products/{product_id}/content/{content_id}/suggestions/{revision_id}:
+    get:
+      operationId: products_content_suggestions_retrieve
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: revision_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentSuggestion'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/content/{content_id}/suggestions/{revision_id}/accept:
+    post:
+      operationId: products_content_suggestions_accept_create
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: revision_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, version_limit_reached,
+            suggestion_not_ready, suggestion_outdated
+  /api/v1/products/{product_id}/content/{content_id}/suggestions/{revision_id}/discard:
+    post:
+      operationId: products_content_suggestions_discard_create
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: revision_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentSuggestion'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, suggestion_not_ready
+  /api/v1/products/{product_id}/content/{content_id}/versions:
+    get:
+      operationId: products_content_versions_list
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VersionSummary'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_content_versions_create
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentEditRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, version_limit_reached
+  /api/v1/products/{product_id}/content/{content_id}/versions/{number}:
+    get:
+      operationId: products_content_versions_retrieve
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/content/{content_id}/versions/{number}/checks:
+    get:
+      operationId: products_content_versions_checks_retrieve
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checks'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/content/{content_id}/versions/{number}/checks/acknowledge:
+    post:
+      operationId: products_content_versions_checks_acknowledge_create
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checks'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, check_not_found, check_blocking
+  /api/v1/products/{product_id}/content/{content_id}/versions/{number}/compare/{other_number}:
+    get:
+      operationId: products_content_versions_compare_retrieve
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: other_number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comparison'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/content/{content_id}/versions/{number}/image:
+    get:
+      operationId: products_content_versions_image_retrieve
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/content/generate:
+    post:
+      operationId: products_content_generate_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, content_limit_reached, run_in_progress, agent_paused,
+            idempotency_conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured, service_unavailable
   /api/v1/products/{product_id}/facts:
     get:
       operationId: products_facts_list
@@ -7861,6 +8999,15 @@ components:
           maxLength: 128
       required:
       - token
+    AcknowledgeRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+          maxLength: 80
+      required:
+      - key
     ActionEnum:
       enum:
       - workspace.created
@@ -8634,6 +9781,48 @@ components:
         * `needs_review` - needs_review
         * `outdated` - outdated
         * `missing` - missing
+    Checks:
+      type: object
+      properties:
+        version:
+          type: integer
+        blocking:
+          type: integer
+        warnings_open:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+      required:
+      - blocking
+      - items
+      - version
+      - warnings_open
+    Comparison:
+      type: object
+      properties:
+        from:
+          $ref: '#/components/schemas/Version'
+        to:
+          $ref: '#/components/schemas/Version'
+        title_changed:
+          type: boolean
+        body_changed:
+          type: boolean
+        image_changed:
+          type: boolean
+        diff:
+          type: array
+          items:
+            type: string
+      required:
+      - body_changed
+      - diff
+      - from
+      - image_changed
+      - title_changed
+      - to
     Competitor:
       type: object
       properties:
@@ -8783,6 +9972,223 @@ components:
       description: |-
         * `open` - Open
         * `resolved` - Resolved
+    Content:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          readOnly: true
+        title:
+          type: string
+        excerpt:
+          type: string
+          readOnly: true
+        channel:
+          type: string
+          description: Always `telegram`.
+        post_type:
+          $ref: '#/components/schemas/PostTypeEnum'
+        pillar:
+          type: string
+        task_id:
+          type: string
+          format: uuid
+          nullable: true
+        plan_id:
+          type: string
+          format: uuid
+          nullable: true
+        current_version:
+          type: integer
+        author:
+          $ref: '#/components/schemas/StrategyAuthorEnum'
+        author_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - author
+      - author_name
+      - channel
+      - created_at
+      - current_version
+      - excerpt
+      - id
+      - number
+      - pillar
+      - plan_id
+      - post_type
+      - task_id
+      - updated_at
+    ContentCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 20000
+        task_id:
+          type: string
+          format: uuid
+        plan_id:
+          type: string
+          format: uuid
+        pillar:
+          type: string
+          maxLength: 100
+        post_type:
+          $ref: '#/components/schemas/PostTypeEnum'
+      required:
+      - title
+    ContentDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          readOnly: true
+        title:
+          type: string
+        excerpt:
+          type: string
+          readOnly: true
+        channel:
+          type: string
+          description: Always `telegram`.
+        post_type:
+          $ref: '#/components/schemas/PostTypeEnum'
+        pillar:
+          type: string
+        task_id:
+          type: string
+          format: uuid
+          nullable: true
+        plan_id:
+          type: string
+          format: uuid
+          nullable: true
+        current_version:
+          type: integer
+        author:
+          $ref: '#/components/schemas/StrategyAuthorEnum'
+        author_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        version:
+          allOf:
+          - $ref: '#/components/schemas/Version'
+          readOnly: true
+        open_suggestions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - author
+      - author_name
+      - channel
+      - created_at
+      - current_version
+      - excerpt
+      - id
+      - number
+      - open_suggestions
+      - pillar
+      - plan_id
+      - post_type
+      - task_id
+      - updated_at
+      - version
+    ContentEditRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 20000
+        remove_image:
+          type: boolean
+        pillar:
+          type: string
+          maxLength: 100
+        post_type:
+          $ref: '#/components/schemas/PostTypeEnum'
+      required:
+      - version
+    ContentImageRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+      - version
+    ContentSuggestion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/SuggestionStatusEnum'
+        base_version:
+          type: integer
+        instructions:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        notes:
+          type: array
+          items:
+            type: string
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - base_version
+      - body
+      - created_at
+      - id
+      - instructions
+      - notes
+      - run_id
+      - status
+      - title
     Control:
       type: object
       properties:
@@ -8992,6 +10398,11 @@ components:
         has_open_conflict:
           type: boolean
           readOnly: true
+        check_amounts:
+          type: boolean
+          readOnly: true
+          description: An unconfirmed price with an amount under a thousand and no
+            unit.
         version:
           type: integer
           maximum: 2147483647
@@ -9005,6 +10416,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - check_amounts
       - created_at
       - has_open_conflict
       - id
@@ -9060,6 +10472,37 @@ components:
         * `differentiators` - Differentiators
         * `limitations` - Limitations
         * `other` - Other
+    GenerateRequest:
+      type: object
+      properties:
+        topic:
+          type: string
+          default: ''
+          maxLength: 200
+        objective:
+          type: string
+          default: ''
+          maxLength: 300
+        instructions:
+          type: string
+          default: ''
+          maxLength: 1000
+        post_type:
+          allOf:
+          - $ref: '#/components/schemas/PostTypeEnum'
+          default: custom
+        pillar:
+          type: string
+          default: ''
+          maxLength: 100
+        task_id:
+          type: string
+          format: uuid
+        plan_id:
+          type: string
+          format: uuid
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
     Goal:
       type: object
       properties:
@@ -9141,6 +10584,25 @@ components:
           format: binary
       required:
       - file
+    Image:
+      type: object
+      properties:
+        width:
+          type: integer
+        height:
+          type: integer
+        size:
+          type: integer
+        content_type:
+          type: string
+        sha256:
+          type: string
+      required:
+      - content_type
+      - height
+      - sha256
+      - size
+      - width
     Invitation:
       type: object
       properties:
@@ -9201,6 +10663,32 @@ components:
       required:
       - email
       - role
+    Issue:
+      type: object
+      properties:
+        key:
+          type: string
+        code:
+          type: string
+        level:
+          $ref: '#/components/schemas/LevelEnum'
+        topic:
+          type: string
+          nullable: true
+          description: 'Of `sensitive_topic`: health, money, promise, comparison or
+            legal.'
+        detail:
+          type: string
+        acknowledged_by:
+          type: string
+          nullable: true
+      required:
+      - acknowledged_by
+      - code
+      - detail
+      - key
+      - level
+      - topic
     KpiEnum:
       enum:
       - tracked_clicks
@@ -9221,6 +10709,14 @@ components:
         * `uz` - Uzbek (Latin)
         * `ru` - Russian
         * `en-US` - English (US)
+    LevelEnum:
+      enum:
+      - blocking
+      - warning
+      type: string
+      description: |-
+        * `blocking` - blocking
+        * `warning` - warning
     LoginRequest:
       type: object
       properties:
@@ -9676,6 +11172,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Conflict'
+    PaginatedContentList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Content'
     PaginatedFactList:
       type: object
       required:
@@ -10295,6 +11810,26 @@ components:
       required:
       - id
       - number
+    PostTypeEnum:
+      enum:
+      - announcement
+      - educational
+      - feature_spotlight
+      - founder_tip
+      - customer_story
+      - promotional
+      - community
+      - custom
+      type: string
+      description: |-
+        * `announcement` - Announcement
+        * `educational` - Educational
+        * `feature_spotlight` - Feature Spotlight
+        * `founder_tip` - Founder Tip
+        * `customer_story` - Customer Story
+        * `promotional` - Promotional
+        * `community` - Community
+        * `custom` - Custom
     Preference:
       type: object
       properties:
@@ -10337,6 +11872,29 @@ components:
             $ref: '#/components/schemas/PreferenceRequest'
       required:
       - preferences
+    Preview:
+      type: object
+      description: Exactly what would be sent.
+      properties:
+        html:
+          type: string
+        text:
+          type: string
+        length:
+          type: integer
+          description: UTF-16 units of `text`.
+        limit:
+          type: integer
+        links:
+          type: array
+          items:
+            type: string
+      required:
+      - html
+      - length
+      - limit
+      - links
+      - text
     PriorityEnum:
       enum:
       - high
@@ -10612,6 +12170,19 @@ components:
       description: |-
         * `keep` - Keep
         * `accept` - Accept
+    RestoreRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+        from_version:
+          type: integer
+          minimum: 1
+      required:
+      - from_version
+      - version
     ReviewStatusEnum:
       enum:
       - needs_review
@@ -10620,6 +12191,20 @@ components:
       description: |-
         * `needs_review` - Needs Review
         * `confirmed` - Confirmed
+    ReviseContentRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+        instructions:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - instructions
+      - version
     ReviseRequest:
       type: object
       properties:
@@ -10786,6 +12371,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Warning'
+        nothing_found:
+          type: boolean
+          readOnly: true
+          description: An analysis read text and found no fact in it.
         usage:
           allOf:
           - $ref: '#/components/schemas/RunUsage'
@@ -10805,6 +12394,7 @@ components:
       - error
       - id
       - last_event_id
+      - nothing_found
       - number
       - operation
       - product_id
@@ -11100,6 +12690,24 @@ components:
       - type
       - updated_at
       - url
+    SourceEnum:
+      enum:
+      - manual
+      - edit
+      - generated
+      - revision
+      - restore
+      - duplicate
+      - image
+      type: string
+      description: |-
+        * `manual` - Manual
+        * `edit` - Edit
+        * `generated` - Generated
+        * `revision` - Revision
+        * `restore` - Restore
+        * `duplicate` - Duplicate
+        * `image` - Image
     SourcePage:
       type: object
       properties:
@@ -11188,12 +12796,28 @@ components:
           type: object
           additionalProperties: {}
           readOnly: true
+        left_out:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Keys of the facts from which something could not be verified
+            and was left out.
+        check_amounts:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Keys of the facts with an amount under a thousand and no unit,
+            to be checked.
       required:
       - attempts
+      - check_amounts
       - duration_ms
       - error
       - finished_at
       - label
+      - left_out
       - name
       - position
       - started_at
@@ -11314,6 +12938,12 @@ components:
           type: integer
           default: 0
           description: Approved weekly plans made from it.
+        missing_basics:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Keys of basic facts that are not confirmed now, e.g. `pricing`.
         config:
           description: What was asked of the generation; {} by hand.
         sections:
@@ -11595,6 +13225,7 @@ components:
       - created_at
       - ends_on
       - id
+      - missing_basics
       - missing_sections
       - number
       - open_suggestions
@@ -11737,12 +13368,17 @@ components:
       properties:
         ready:
           type: boolean
+        missing_basics:
+          type: array
+          items:
+            type: string
         items:
           type: array
           items:
             $ref: '#/components/schemas/StrategyReadinessItem'
       required:
       - items
+      - missing_basics
       - ready
     StrategyReadinessItem:
       type: object
@@ -11948,6 +13584,12 @@ components:
           type: integer
           default: 0
           description: Approved weekly plans made from it.
+        missing_basics:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Keys of basic facts that are not confirmed now, e.g. `pricing`.
         config:
           description: What was asked of the generation; {} by hand.
         sections:
@@ -12225,6 +13867,7 @@ components:
       - created_at
       - ends_on
       - id
+      - missing_basics
       - missing_sections
       - number
       - open_suggestions
@@ -12917,6 +14560,63 @@ components:
         * `recorded` - Recorded
         * `partial` - Partial
         * `estimated` - Estimated
+    Version:
+      type: object
+      properties:
+        number:
+          type: integer
+        title:
+          type: string
+        source:
+          $ref: '#/components/schemas/SourceEnum'
+        based_on:
+          type: integer
+          nullable: true
+        author:
+          $ref: '#/components/schemas/StrategyAuthorEnum'
+        author_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        body:
+          type: string
+        preview:
+          allOf:
+          - $ref: '#/components/schemas/Preview'
+          readOnly: true
+        image:
+          allOf:
+          - $ref: '#/components/schemas/Image'
+          nullable: true
+        language:
+          type: string
+        content_hash:
+          type: string
+          readOnly: true
+        notes:
+          type: array
+          items:
+            type: string
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - author
+      - author_name
+      - based_on
+      - body
+      - content_hash
+      - created_at
+      - image
+      - language
+      - notes
+      - number
+      - preview
+      - run_id
+      - source
+      - title
     VersionRequest:
       type: object
       properties:
@@ -12925,6 +14625,42 @@ components:
           minimum: 1
       required:
       - version
+    VersionRequestRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+      required:
+      - version
+    VersionSummary:
+      type: object
+      properties:
+        number:
+          type: integer
+        title:
+          type: string
+        source:
+          $ref: '#/components/schemas/SourceEnum'
+        based_on:
+          type: integer
+          nullable: true
+        author:
+          $ref: '#/components/schemas/StrategyAuthorEnum'
+        author_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - author
+      - author_name
+      - based_on
+      - created_at
+      - number
+      - source
+      - title
     Warning:
       type: object
       properties:

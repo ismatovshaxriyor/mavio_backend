@@ -1,10 +1,19 @@
 """The shape of a fact's value, shared by the API and by detected values."""
 
+import re
+
 from rest_framework.exceptions import ValidationError
 
 from apps.core.text import flat
 from apps.intelligence.models import FactKey
 
+# An amount under a thousand with nothing that says what it counts: "240 ga" may mean 240 000.
+_BARE_AMOUNT = re.compile(
+    r"(?<![\d$€.,])(?<![\d][ ])\d{2,3}(?![\d.,]?\d)(?![ ]?\d{3})(?![ ]?(?:%|\$|€|so'm|сум|сўм|"
+    r"uzs|usd|руб|dollar|ming|mln|million|минг|млн|миллион|тыс|k\b|ta\b|та\b|oy|ой|kun|кун|"
+    r"yosh|ёш|soat|соат|month|day|год|лет|мес|дн|час))",
+    re.IGNORECASE,
+)
 MAX_TEXT = 5000
 MAX_ITEMS = 50
 MAX_ITEM = 300
@@ -61,3 +70,8 @@ def new_items(fact, items) -> list[str]:
     known = {flat(item) for item in fact.value}
     known |= {flat(item) for value in refused for item in value}
     return [item for item in items if flat(item) not in known]
+
+
+def has_bare_amount(text: str) -> bool:
+    """Whether `text` holds an amount that may be shorthand for thousands."""
+    return bool(_BARE_AMOUNT.search(text))

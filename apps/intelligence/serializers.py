@@ -19,6 +19,7 @@ from apps.intelligence.models import (
     Tone,
 )
 from apps.intelligence.services import MAX_NOTE
+from apps.intelligence.values import has_bare_amount
 from apps.products.serializers import WebURLField
 from apps.reports.serializers import GoalSerializer
 
@@ -104,6 +105,9 @@ class FactSerializer(serializers.ModelSerializer):
         source="confirmed_by.full_name", default=None, allow_null=True
     )
     has_open_conflict = serializers.SerializerMethodField()
+    check_amounts = serializers.SerializerMethodField(
+        help_text="An unconfirmed price with an amount under a thousand and no unit."
+    )
 
     class Meta:
         model = Fact
@@ -120,6 +124,7 @@ class FactSerializer(serializers.ModelSerializer):
             "confirmed_by",
             "confirmed_at",
             "has_open_conflict",
+            "check_amounts",
             "version",
             "created_at",
             "updated_at",
@@ -141,6 +146,13 @@ class FactSerializer(serializers.ModelSerializer):
         if source is None:
             return None
         return {"id": str(source.pk), "label": source.label, "status": source.status}
+
+    def get_check_amounts(self, fact) -> bool:
+        return (
+            fact.key == FactKey.PRICING
+            and fact.status != ReviewStatus.CONFIRMED
+            and has_bare_amount(str(fact.value))
+        )
 
     def get_has_open_conflict(self, fact) -> bool:
         return fact.has_open_conflict

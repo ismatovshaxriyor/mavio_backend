@@ -7,7 +7,7 @@ import pytest
 from apps.agent.pipelines import analyze_product
 from apps.core.text import flat
 from apps.intelligence.models import Fact, FactConflict, KnowledgeSource
-from apps.strategy import checks
+from apps.strategy import checks, plan_drafts
 from apps.strategy.models import StrategyVersion, WeeklyPlan
 from tests.agent_helpers import (
     analyze,
@@ -426,3 +426,107 @@ def test_a_sum_that_is_plainly_no_price_raises_nothing(provider, deliver, other)
     make_source(product, text=other)
     run_analysis(client, product, provider, deliver)
     assert not FactConflict.objects.exists()
+
+
+# After the live run
+
+VALUE = (
+    "QandNazorat C qand oʻlchovlarini ilovada qayd etish va shifokorga koʻrsatishni osonlashtiradi."
+)
+BUNDLE = (
+    "Toshkentdagi Android foydalanuvchilariga narx va tarkibni birga koʻrsating: glyukometr, "
+    "50 ta test-tasma va ilovaga 3 oylik kirish."
+)
+
+
+@pytest.mark.parametrize(
+    ("limitation", "sentence"),
+    [
+        ("Ilova shifokor oʻrnini bosmaydi.", VALUE),
+        ("Ilova faqat Android’da ishlaydi.", BUNDLE),
+        ("Ilova shifokor oʻrnini bosmaydi.", "Ilovada shifokor uchun hisobot bor."),
+    ],
+)
+def test_the_usual_words_of_a_product_raise_no_note(limitation, sentence):
+    assert (
+        checks.contradictions(
+            [sentence],
+            [limitation],
+            product="QandNazorat",
+            confirmed=[VALUE],
+            familiar=["Qandli diabet bilan yashovchilar ilovadan foydalanadi"],
+        )
+        == []
+    )
+
+
+@pytest.mark.parametrize(
+    ("limitation", "sentence"),
+    [
+        ("Ilova faqat Android’da ishlaydi.", "Ishlaydi iPhone'da."),
+        ("Android only", "Now also for your iPad."),
+        ("Does not treat diabetes", "Our app treats diabetes."),
+    ],
+)
+def test_a_real_contradiction_is_still_noted(limitation, sentence):
+    found = checks.contradictions(
+        [sentence], [limitation], confirmed=["A diary app for people with diabetes"]
+    )
+    assert found == [(sentence, limitation)]
+
+
+def test_a_mixed_list_of_prices_is_never_offered(provider, deliver):
+    _, client, product = world()
+    new = "Toplam narxi 489 000 so'm. Ilova oyiga 39 000 so'm."
+    old = "Toplam narxi 350 000 so'm. Ilova oyiga 25 000 so'm."
+    make_source(product, text=new)
+    make_source(product, text=old)
+    kit = item("Toplam: 489 000 so'm", "Toplam narxi 489 000 so'm")
+    app = item("Ilova: oyiga 39 000 so'm", "Ilova oyiga 39 000 so'm")
+    pair = {
+        "key": "pricing",
+        "chosen": kit,
+        "other": item("Toplam: 350 000 so'm", "Toplam narxi 350 000 so'm", 2),
+    }
+    provider.queue(
+        answer(information(summary=None, competitors=[], pricing=[kit, app], disagreements=[pair])),
+        answer(features(features=[])),
+        answer(audiences(quote="Ilova oyiga 39 000")),
+    )
+    analyze(client, product, deliver)
+    assert fact(product, "pricing").value == "Toplam: 489 000 so'm; Ilova: oyiga 39 000 so'm"
+    conflict = FactConflict.objects.get()
+    assert conflict.detected_value == "Toplam: 350 000 so'm"
+
+
+def test_delivery_terms_are_no_price_and_values_join_cleanly(provider, deliver):
+    _, client, product = world()
+    delivery = "Toshkentda 200 000 so'mdan yuqori buyurtmalarga yetkazib berish bepul"
+    price = "Toplam narxi 489 000 so'm"
+    one, two = "Natija qog'ozsiz saqlanadi", "Yoqmagan bo'lsa qaytariladi"
+    make_source(product, text=f"{price}. {delivery}. {one}. {two}.")
+    provider.queue(
+        answer(
+            information(
+                summary=None,
+                competitors=[],
+                pricing=[item("489 000 so'm", price), item(delivery, delivery)],
+            )
+        ),
+        answer(features(features=[], differentiators=[item(f"{one}.", one), item(f"{two}.", two)])),
+        answer(audiences(quote=price)),
+    )
+    analyze(client, product, deliver)
+    assert fact(product, "pricing").value == "489 000 so'm"
+    assert fact(product, "key_features").value == [delivery]
+    assert fact(product, "differentiators").value == f"{one}; {two}"
+
+
+@pytest.mark.parametrize(
+    ("start", "first"),
+    [("2027-01-04", "2027-01-04"), ("2027-01-07", "2027-01-04"), ("2027-01-09", "2027-01-11")],
+)
+def test_week_one_is_the_first_week_with_most_of_its_days(start, first):
+    version = StrategyVersion(content={"period": {"starts_on": start}})
+    assert plan_drafts.first_week(version).isoformat() == first
+    assert plan_drafts.week_number(version, plan_drafts.first_week(version)) == 1

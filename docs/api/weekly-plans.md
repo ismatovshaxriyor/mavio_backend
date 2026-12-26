@@ -63,7 +63,7 @@ Screen 45. Send `Idempotency-Key`. All fields are optional:
 
 | Field | Meaning |
 |---|---|
-| `week_start` | a Monday, not past, inside the strategy's period. Default: from this Monday, or the next one, the first week of the strategy without an approved plan |
+| `week_start` | a Monday, not past, inside the strategy's period. Week 1 is the week the strategy starts in, or the next one if it starts on a Friday or later (those few days are not planned). Default: from this Monday, or the next one, the first week of the strategy without an approved plan |
 | `activity` | `light` (2 posts and research), `standard` (default: 3 posts and review), `focused` (5 activities) |
 | `focus` | up to 300 characters |
 | `instructions` | up to 1000 characters |

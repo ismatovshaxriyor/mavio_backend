@@ -4,7 +4,7 @@ unconfirmed value presented as a fact."""
 import re
 import unicodedata
 
-from apps.core.text import Figures, flat
+from apps.core.text import Figures, flat, latin
 
 _BOUNDARY = re.compile(r"(?<=[.!?])\s+|\n+")
 # Their full stop does not end a sentence: "45 тыс. so'm" must stay with its figure.
@@ -49,8 +49,11 @@ def quantities(text: str) -> list[str]:
 # Whether a sentence itself says that something is not so, not yet or no longer.
 _DENIES = re.compile(
     r"\b(?:not|no|never|without|only|planned|yet|soon|ended|cannot|cancel\w*|emas|faqat|"
-    r"не|нет|без|только|пока|ни)\b|n't\b|yo'q|\breja|\bbekor|\btuga(?:di|gan)|"
-    r"(?<=\w\w)(?:maydi|maydigan|maymiz|mayman|masdan|magan|masligi)\b|"
+    r"не|нет|без|только|пока|ни)\b|n't\b|yo'q|\breja|\bbekor|\btuga(?:di|gan)|\bemaslig|"
+    r"(?<=\w\w)(?:maydi|maydigan|maymiz|mayman|masdan|magan|maslig|maslik|mang|mangiz)\w{0,6}\b|"
+    # What says that results differ, or that a thing is one person's own.
+    r"\bturlicha\b|\bhar xil\b|\bhar kimda\b|\bshaxsiy natija|\bvar(?:y|ies)\b|"
+    r"\bу каждого\b|\bпо-разному\b|"
     r"\b(?:планир|отмен|заверш)"
 )
 _WORD = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*")
@@ -76,21 +79,62 @@ def _stems(text: str, ignored=frozenset()) -> tuple[set[str], set[str]]:
     return stems, names
 
 
-def contradictions(texts, limitations, *, product="") -> list[tuple[str, str]]:
+_PLATFORM = re.compile(r"\b(android|iphone|ipad|ios|macos|windows|linux)")
+_APPLE = frozenset({"iphone", "ipad", "ios"})
+_ONLY = re.compile(r"\b(?:only|faqat|только)\b")
+# Of the words of a sentence, how many in one confirmed value make it a restatement of it.
+_RESTATES = 0.7
+
+
+def _platforms(words: str) -> set[str]:
+    return {"ios" if name in _APPLE else name for name in _PLATFORM.findall(words)}
+
+
+def _only_platforms(limitation: str) -> set[str]:
+    """What "works only on ..." allows."""
+    clauses = re.split(r"[,;.]", flat(limitation))
+    return {
+        name
+        for clause in clauses
+        if _ONLY.search(clause) or _ONLY.search(latin(clause))
+        for name in _platforms(clause)
+    }
+
+
+def contradictions(
+    texts, limitations, *, product="", confirmed=(), familiar=()
+) -> list[tuple[str, str]]:
     """(sentence, limitation) pairs a person should look at: the sentence speaks of what the
     limitation speaks of and denies nothing. A contradiction in other words is not found, and a
-    pair found need not be one, so nothing is removed because of it."""
+    pair found need not be one, so nothing is removed because of it.
+
+    Words that the product, its confirmed facts (`confirmed`) and its audience (`familiar`) use
+    themselves tell nothing on their own, and a sentence that restates a confirmed fact is not
+    flagged. "Only on Android" is compared by platform, not by words."""
     ignored = _stems(product)[0]
-    told = [(limitation, *_stems(limitation, ignored)) for limitation in limitations]
+    usual = ignored.union(*(_stems(text)[0] for text in (*confirmed, *familiar)))
+    facts = [_stems(value, ignored)[0] for value in confirmed]
+    told = [
+        (limitation, _only_platforms(limitation), *_stems(limitation, ignored))
+        for limitation in limitations
+    ]
     found = []
     for text in texts:
         for sentence in sentences(text):
-            if _DENIES.search(flat(sentence)):
+            words = flat(sentence)
+            if _DENIES.search(words) or _DENIES.search(latin(words)):
                 continue
             stems, names = _stems(sentence, ignored)
-            for limitation, others, other_names in told:
-                shared = stems & others
-                if len(shared) >= 2 or shared & (names | other_names):
+            if stems and any(len(stems & fact) >= _RESTATES * len(stems) for fact in facts):
+                continue
+            for limitation, allowed, others, other_names in told:
+                if allowed:
+                    hit = bool(_platforms(words) - allowed)
+                else:
+                    shared = stems & others
+                    telling = shared - usual
+                    hit = bool(telling and (len(shared) >= 2 or telling & (names | other_names)))
+                if hit:
                     found.append((sentence.strip(), limitation))
                     break
     return list(dict.fromkeys(found))
@@ -113,7 +157,14 @@ class Verifier:
     def __init__(self, allowed: Figures, unconfirmed=()):
         self.allowed = allowed
         self.claims = [flat(v) for v in unconfirmed if len(flat(v)) >= _MIN_CLAIM]
+        self.allowed_text = ""  # what a quotation may be taken from, casefolded
         self.dropped = 0
+
+    def copy(self) -> "Verifier":
+        """The same rules with its own count, for a dry run."""
+        other = Verifier(self.allowed)
+        other.claims, other.allowed_text = self.claims, self.allowed_text
+        return other
 
     def _sound(self, sentence: str) -> bool:
         words = flat(sentence)

@@ -64,6 +64,12 @@ class StageSerializer(serializers.Serializer):
     duration_ms = serializers.SerializerMethodField()
     error = serializers.SerializerMethodField()
     usage = serializers.SerializerMethodField()
+    left_out = serializers.SerializerMethodField(
+        help_text="Keys of the facts from which something could not be verified and was left out."
+    )
+    check_amounts = serializers.SerializerMethodField(
+        help_text="Keys of the facts with an amount under a thousand and no unit, to be checked."
+    )
 
     def get_duration_ms(self, stage) -> int | None:
         return _duration(stage.started_at, stage.finished_at)
@@ -73,6 +79,12 @@ class StageSerializer(serializers.Serializer):
         if error:
             error["retryable"] = stage.retryable
         return error
+
+    def get_left_out(self, stage) -> list[str]:
+        return stage.flags.get("left_out", [])
+
+    def get_check_amounts(self, stage) -> list[str]:
+        return stage.flags.get("check_amounts", [])
 
     def get_usage(self, stage) -> dict:
         return TokenUsageSerializer(stage).data
@@ -156,6 +168,9 @@ class WarningSerializer(serializers.Serializer):
 
 class RunDetailSerializer(RunSerializer):
     stages = StageSerializer(many=True)
+    nothing_found = serializers.SerializerMethodField(
+        help_text="An analysis read text and found no fact in it."
+    )
     warnings = WarningSerializer(many=True)
     usage = serializers.SerializerMethodField()
     approval_note = serializers.SerializerMethodField()
@@ -166,10 +181,14 @@ class RunDetailSerializer(RunSerializer):
             *RunSerializer.Meta.fields,
             "stages",
             "warnings",
+            "nothing_found",
             "usage",
             "approval_note",
             "last_event_id",
         ]
+
+    def get_nothing_found(self, run) -> bool:
+        return any(stage.flags.get("nothing_found") for stage in run.stages.all())
 
     def get_usage(self, run) -> RunUsageSerializer:
         from apps.agent.selectors import run_usage

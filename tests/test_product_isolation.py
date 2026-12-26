@@ -29,12 +29,17 @@ OBJECT_IDS = (
     "suggestion_id",
     "plan_id",
     "task_id",
+    "content_id",
+    "revision_id",
 )
 
 V = f"{P}/strategies/versions/<uuid:version_id>"
 G = f"{V}/suggestions/<uuid:suggestion_id>"
 W = f"{P}/weekly-plans/<uuid:plan_id>"
 T = f"{P}/tasks/<uuid:task_id>"
+
+C = f"{P}/content/<uuid:content_id>"
+CS = f"{C}/suggestions/<uuid:revision_id>"
 
 # A valid body for every write under a product, so that validation never answers first.
 WRITES = {
@@ -103,6 +108,16 @@ WRITES = {
     ("post", f"{T}/fail"): {"version": 1},
     ("post", f"{T}/retry"): {"version": 1},
     ("post", f"{T}/cancel"): {"version": 1, "scope": "task"},
+    ("post", f"{P}/content"): {"title": "A post"},
+    ("post", f"{P}/content/generate"): {},
+    ("post", f"{C}/versions"): {"version": 2, "title": "y"},
+    ("post", f"{C}/versions/<int:number>/checks/acknowledge"): {"key": "x"},
+    ("post", f"{C}/image"): lambda: {"version": 2, "file": png_upload()},
+    ("post", f"{C}/restore"): {"version": 2, "from_version": 1},
+    ("post", f"{C}/duplicate"): None,
+    ("post", f"{C}/revise"): {"version": 2, "instructions": "Shorter"},
+    ("post", f"{CS}/accept"): {"version": 2},
+    ("post", f"{CS}/discard"): None,
 }
 ALLOWED_WHEN_ARCHIVED = {("delete", P), ("post", f"{P}/archive"), ("post", f"{P}/restore")}
 
