@@ -344,10 +344,11 @@ Screen: 181. `PUT` needs `product.manage` and takes every field:
   "content_language": "",
   "planning_day": "monday",
   "planning_time": "08:00",
-  "report_day": "thursday",
-  "report_time": "08:20",
+  "report_day": "monday",
+  "report_time": "09:00",
   "auto_weekly_report": false,
   "auto_content_drafts": false,
+  "auto_weekly_plan": false,
   "notify_recommendations": false
 }
 ```
@@ -361,8 +362,22 @@ The response adds `effective_content_language`.
   `operation` `weekly_report`, `trigger` `scheduled` and `requested_by` null.
   `notify_recommendations`: notify of its recommendations.
 - `report_day`, `report_time`: when the automatic weekly report of the finished week is made.
-- `planning_day`, `planning_time` and `auto_content_drafts` are saved for later: nothing is
-  planned or drafted by itself yet. Say so in the UI.
+- `auto_weekly_plan` (may be left out of `PUT`: it stays): at the latest `planning_day`,
+  `planning_time`, a draft plan is asked for the current week, or for the coming one when the
+  current week is nearly over (Friday or later) or has a plan already. A person approves it as
+  any draft. It needs an active strategy. Switching it on acts for the latest planning moment
+  at once.
+- `auto_content_drafts`: a writing task of Mavio in an active plan is drafted 48 hours before
+  its time (else its deadline), if nobody has done anything with it: never a task that is
+  overdue, blocked, closed or has a post. One at a time and at most 5 a day for a product.
+
+Both start runs with `trigger` `scheduled` and `requested_by` null, spend the AI budget, and are
+stopped by pause (drafts wait and are made after resume, if still due) and by the budget.
+`automation` of `GET` lists the last 10: `{kind: weekly_plan|content_draft, week_start, task_id,
+run_id, reason, at}`. With no `run_id`, `reason` says why nothing started: `week_planned`,
+`strategy_not_active`, `outside_strategy_period`, `agent_paused`, `ai_budget_exceeded`,
+`ai_not_configured`, `run_in_progress`, `content_limit_reached`. A planning moment and a task are
+each tried once; a person can still do it by hand. How a started run ended is in the run.
 - The other fields of screen 181 live elsewhere: tone in `P/brand`, time zone on the product, budget
   cap in `W/budget`.
 

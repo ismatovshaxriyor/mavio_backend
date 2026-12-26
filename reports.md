@@ -86,7 +86,7 @@ Making a week again adds a `version`; earlier ones stay. It is made at once, wit
 the product existed. `409 report_limit_reached` (50 versions), `429 throttled` (30 an hour).
 
 Mavio also makes it by itself on the product's `report_day` at `report_time` (agent preferences;
-Thursday 08:20 by default) of the following week, in the product's time zone
+Monday 09:00 by default) of the following week, in the product's time zone
 (`created_by_name`: `Mavio`), with a notification (`target_type`: `weekly_report`). After an
 outage it makes up to 4 missed weeks. A paused agent or a spent budget does not stop this; an
 archived product gets none.

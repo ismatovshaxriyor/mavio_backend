@@ -244,7 +244,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 178 | Resume agent with overdue actions | `P/agent/resume-preview`, `P/agent/resume`, `P/publications/{id}/retry` | ready (posts only; handle each with the publication and content calls) |
 | 179 | Workspace agent activity | `W/agent-activity` (pending approvals count strategy drafts) | ready |
 | 180 | Agent controls: assisted autonomy | `GET P/agent/controls` | ready |
-| 181 | Agent preferences | `GET`/`PUT P/agent/preferences` (schedules and switches have no effect yet) | ready (content drafts are not prepared automatically; the planning day and time have no effect) |
+| 181 | Agent preferences | `GET`/`PUT P/agent/preferences` (schedules and switches have no effect yet) | ready |
 
 ## Product settings
 

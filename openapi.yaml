@@ -13001,13 +13001,21 @@ components:
           type: boolean
         auto_content_drafts:
           type: boolean
+        auto_weekly_plan:
+          type: boolean
+          description: 'Left out: it stays as it is.'
         notify_recommendations:
           type: boolean
+        automation:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduledAttempt'
         effective_content_language:
           $ref: '#/components/schemas/LanguageEnum'
       required:
       - auto_content_drafts
       - auto_weekly_report
+      - automation
       - content_language
       - effective_content_language
       - notify_recommendations
@@ -13042,6 +13050,9 @@ components:
           type: boolean
         auto_content_drafts:
           type: boolean
+        auto_weekly_plan:
+          type: boolean
+          description: 'Left out: it stays as it is.'
         notify_recommendations:
           type: boolean
       required:
@@ -18510,6 +18521,45 @@ components:
       required:
       - scheduled_at
       - version
+    ScheduledAttempt:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ScheduledAttemptKindEnum'
+        week_start:
+          type: string
+          format: date
+          nullable: true
+        task_id:
+          type: string
+          format: uuid
+          nullable: true
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+          description: Why nothing was started.
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - kind
+      - reason
+      - run_id
+      - task_id
+      - week_start
+    ScheduledAttemptKindEnum:
+      enum:
+      - weekly_plan
+      - content_draft
+      type: string
+      description: |-
+        * `weekly_plan` - Plan
+        * `content_draft` - Draft
     SearchResults:
       type: object
       properties:

@@ -4,6 +4,8 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Agent preferences: new switch `auto_weekly_plan`, `auto_content_drafts` now works, and `GET`
+  has `automation` (`agent.md`). The automatic report's default is Monday 09:00.
 - Home screens (`overview.md`): `P/overview`, `W/overview`. Products have `pending_approvals`
   and `telegram_status`. Task details have `run` and `posts`; cancelling a task stops its run;
   retrying a writing run puts its task back in progress. `P/weekly-reports?week_start=`.
