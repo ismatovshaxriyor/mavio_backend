@@ -4,6 +4,18 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Products: list, create, update, archive, restore, delete and icon; onboarding state and finish;
+  marketing goals (`products.md`).
+- Product Intelligence: knowledge sources (website, page, document, note), facts, conflicts,
+  audiences, competitors, brand guidelines and the overview (`intelligence.md`).
+- New permission `product.manage` (owner and admin) in `membership.permissions`.
+- New audit actions for products, sources, facts, conflicts, onboarding, goals and brand. Entries of
+  a deleted product are shown only to members with access to all products.
+- New error codes `product_archived`, `file_too_large`; `Idempotency-Key` on creating products and
+  sources. First `multipart/form-data` requests.
+- Reading sources is limited to 30 per hour per product and 60 per hour per user.
+- Changing or removing a product icon is recorded as `product.updated`.
+
 - Foundation: error format, session and CSRF conventions, cursor pagination, request id.
 - Screen-to-endpoint map in `screens.md`.
 - Accounts: CSRF endpoint, register, sign-in, sign-out, email verification, password reset, profile,

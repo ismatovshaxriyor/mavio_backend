@@ -1,62 +1,63 @@
 # Screens and endpoints
 
-Status `ready`: the endpoints exist and are described in the module files. Status `planned`: not
-available yet, and the paths may still change.
+Status `ready`: the endpoints exist and are described in the module files; a note in brackets names
+what on the screen is not available. Status `planned`: the screen cannot be built yet, and paths that
+do not exist may still change.
 
 All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 ## Overview and products
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 01 | Overview, active product (light) | `P/overview`, `P/agent/pause` | planned |
 | 02 | Overview, active product (dark) | `P/overview`, `P/agent/pause` | planned |
-| 03 | Overview, first-time workspace | `W/overview`, `W/products` | planned |
+| 03 | Overview, first-time workspace | `W/overview`, `W/products` (the product list and creation work) | planned |
 | 04 | Overview, waiting for approval | `P/overview` | planned |
 | 05 | Overview, paused and failed | `P/overview`, `P/agent/resume` | planned |
 | 06 | Overview, collapsed sidebar | `P/overview` | planned |
-| 07 | Workspace overview, multiple products | `W/overview`, `W/products` | planned |
-| 08 | All products, grid view | `W/products` | planned |
-| 09 | All products, list view | `W/products` | planned |
-| 10 | Product switcher, expanded | `W/products` | planned |
-| 11 | Product switcher, search | `W/products` | planned |
-| 12 | Workspace overview, no products | `W/overview`, `W/products` | planned |
-| 13 | Archive product dialog | `P/archive` | planned |
+| 07 | Workspace overview, multiple products | `W/overview`, `GET W/products` (works) | planned |
+| 08 | All products, grid view | `GET W/products`, `P/archive`, `P/restore` work; agent status, approvals and Telegram do not exist yet | planned |
+| 09 | All products, list view | `GET W/products`, `P/archive`, `P/restore` work; agent status, approvals and Telegram do not exist yet | planned |
+| 10 | Product switcher, expanded | `GET W/products?q=` works; agent status does not exist yet | planned |
+| 11 | Product switcher, search | `GET W/products?q=` works; agent status does not exist yet | planned |
+| 12 | Workspace overview, no products | `W/overview`, `GET W/products` (works) | planned |
+| 13 | Archive product dialog | `POST P/archive` (there are no scheduled posts yet) | ready |
 
 ## Onboarding
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 14 | Onboarding 1: create product from website | `W/products`, `P/onboarding` | planned |
-| 15 | Onboarding 1: create product manually | `W/products`, `P/onboarding` | planned |
+| 14 | Onboarding 1: create product from website | `POST W/products`, `PUT P/icon`, `P/onboarding`, `POST P/sources` work; "Analyze product" needs the agent | planned |
+| 15 | Onboarding 1: create product manually | `POST W/products`, `GET`/`PATCH P/onboarding`, `PUT P/icon`, `POST P/facts` (main features) | ready |
 | 16 | Onboarding 2: AI analysis in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
 | 17 | Onboarding 2: AI analysis partially failed | `/runs/{id}`, `/runs/{id}/retry`, `P/onboarding` | planned |
-| 18 | Onboarding 3: review intelligence | `P/onboarding`, `P/facts`, `P/facts/{id}/confirm` | planned |
-| 19 | Onboarding 4: audience and positioning | `P/onboarding`, `P/audiences` | planned |
-| 20 | Onboarding 5: marketing goals | `P/onboarding`, `P/goals` | planned |
-| 21 | Onboarding 6: brand preferences | `P/onboarding`, `P/brand` | planned |
-| 22 | Onboarding 7: review and finish | `P/onboarding`, `P/onboarding/finish` | planned |
-| 23 | Onboarding setup completed | `P/onboarding/finish`, `P/overview` | planned |
-| 24 | Onboarding 3: review intelligence (dark) | `P/onboarding`, `P/facts`, `P/facts/{id}/confirm` | planned |
+| 18 | Onboarding 3: review intelligence | `GET P/onboarding`, `GET`/`POST`/`PATCH P/facts`, `POST P/facts/{id}/confirm` ("Reset to source" is not available; suggestions arrive with the agent) | ready |
+| 19 | Onboarding 4: audience and positioning | `P/audiences`, `P/competitors`, `P/facts` (differentiators), `GET P/onboarding` (no suggestions yet) | ready |
+| 20 | Onboarding 5: marketing goals | `P/goals`, `GET`/`PATCH P/onboarding` (Telegram views, reactions and subscribers cannot be measured) | ready |
+| 21 | Onboarding 6: brand preferences | `GET`/`PUT P/brand`, `P/onboarding` (no sample post yet; Telegram is connected later) | ready |
+| 22 | Onboarding 7: review and finish | `GET P`, `GET P/onboarding`, `GET P/intelligence`, `POST P/onboarding/finish` | ready |
+| 23 | Onboarding setup completed | `POST P/onboarding/finish`, `P/overview`; finishing and `GET P/intelligence` work | planned |
+| 24 | Onboarding 3: review intelligence (dark) | `GET P/onboarding`, `GET`/`POST`/`PATCH P/facts`, `POST P/facts/{id}/confirm` ("Reset to source" is not available; suggestions arrive with the agent) | ready |
 
 ## Product Intelligence
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 25 | Product Intelligence overview | `P/sources`, `P/facts`, `P/conflicts` | planned |
-| 26 | Knowledge base, populated | `P/sources`, `P/facts` | planned |
-| 27 | Knowledge base, empty | `P/sources` | planned |
-| 28 | Add knowledge source dialog | `P/sources` | planned |
-| 29 | Source details drawer | `P/sources`, `P/sources/{id}/resync`, `P/facts` | planned |
-| 30 | Conflict review dialog | `P/conflicts`, `P/conflicts/{id}/resolve` | planned |
-| 31 | Audience | `P/audiences` | planned |
-| 32 | Competitors | `P/competitors` | planned |
-| 33 | Brand guidelines | `P/brand` | planned |
-| 34 | Knowledge base (dark) | `P/sources`, `P/facts` | planned |
+| 25 | Product Intelligence overview | `GET P/intelligence`, `P/facts`, `P/conflicts`, `POST P/sources/{id}/resync` (re-reads text; extracting facts from it needs the agent) | ready |
+| 26 | Knowledge base, populated | `GET P/sources`, `P/sources/{id}/resync`, `DELETE P/sources/{id}` | ready |
+| 27 | Knowledge base, empty | `GET P/sources` | ready |
+| 28 | Add knowledge source dialog | `POST P/sources` | ready |
+| 29 | Source details drawer | `GET P/sources/{id}`, `POST P/sources/{id}/resync`, `DELETE P/sources/{id}` | ready |
+| 30 | Conflict review dialog | `GET P/conflicts`, `POST P/conflicts/{id}/resolve` (conflicts appear once website analysis exists) | ready |
+| 31 | Audience | `GET`/`POST`/`PATCH`/`DELETE P/audiences` (no suggestions yet) | ready |
+| 32 | Competitors | `P/competitors` | ready |
+| 33 | Brand guidelines | `GET`/`PUT P/brand` (no sample draft yet) | ready |
+| 34 | Knowledge base (dark) | `GET P/sources`, `P/sources/{id}/resync`, `DELETE P/sources/{id}` | ready |
 
 ## Strategy and weekly plans
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 35 | Strategy, empty state | `P/strategies` | planned |
 | 36 | Generate strategy configuration dialog | `P/strategies/generate` | planned |
@@ -80,7 +81,7 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 ## Ask Mavio
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 54 | New conversation | `P/conversations`, `P/conversations/{id}/messages` | planned |
 | 55 | Active conversation | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | planned |
@@ -103,7 +104,7 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 ## Tasks and calendar
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 72 | Tasks, list view | `P/tasks` | planned |
 | 73 | Tasks, board view | `P/tasks` | planned |
@@ -128,7 +129,7 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 ## Content Studio and publishing
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 92 | Content Studio, list view | `P/content` | planned |
 | 93 | Content Studio, grid view | `P/content` | planned |
@@ -161,7 +162,7 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 ## Integrations, Telegram and tracking
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 120 | Integrations overview | `P/integrations/telegram`, `P/tracking` | planned |
 | 121 | Integrations, no connected channels | `P/integrations/telegram` | planned |
@@ -193,7 +194,7 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 ## Reports and goals
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 147 | Performance overview | `P/reports/overview` | planned |
 | 148 | Performance overview (dark) | `P/reports/overview` | planned |
@@ -204,9 +205,9 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 | 153 | Content performance details | `P/reports/content` | planned |
 | 154 | Tracked links performance | `P/links`, `P/reports/content` | planned |
 | 155 | Content performance, tracking unavailable | `P/reports/content`, `P/tracking` | planned |
-| 156 | Marketing goal progress | `P/goals` | planned |
+| 156 | Marketing goal progress | `P/goals` works; progress needs tracking and reports | planned |
 | 157 | Manual KPI update | `P/goals/{id}/kpi-entries` | planned |
-| 158 | Goal measurement unavailable | `P/goals` | planned |
+| 158 | Goal measurement unavailable | `P/goals` works; measurement does not exist yet | planned |
 | 159 | Execution performance | `P/reports/execution` | planned |
 | 160 | Execution problems and bottlenecks | `P/reports/execution` | planned |
 | 161 | Weekly reports list and history | `P/weekly-reports` | planned |
@@ -223,7 +224,7 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 ## Agent activity and controls
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 172 | Agent activity overview | `P/agent`, `P/runs` | planned |
 | 173 | Agent activity overview (dark) | `P/agent`, `P/runs` | planned |
@@ -238,20 +239,20 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 ## Product settings
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 182 | Product settings, general | `P` | planned |
-| 183 | Product danger zone | `P/archive`, `P/restore`, `DELETE P` | planned |
-| 184 | Delete product confirmation | `DELETE P` | planned |
+| 182 | Product settings, general | `GET`/`PATCH P`, `PUT`/`DELETE P/icon` (the language is a workspace setting) | ready |
+| 183 | Product danger zone | `POST P/archive`, `POST P/restore`, `DELETE P` | ready |
+| 184 | Delete product confirmation | `DELETE P` | ready |
 
 ## Workspace, members, AI usage, billing, notifications and audit
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 185 | Workspace settings, general | `GET W`, `PATCH W`, `POST W/transfer-ownership` | ready |
 | 186 | Workspace members overview | `GET W/members`, `GET W/invitations` | ready |
-| 187 | Invite member | `POST W/invitations` (product picker needs `W/products`, planned) | ready |
-| 188 | Member product access permissions | `GET W/members/{id}`, `PATCH W/members/{id}` (product picker needs `W/products`, planned) | ready |
+| 187 | Invite member | `POST W/invitations`, `GET W/products` (product picker) | ready |
+| 188 | Member product access permissions | `GET W/members/{id}`, `PATCH W/members/{id}`, `GET W/products` (product picker) | ready |
 | 189 | Pending invitations | `GET W/invitations`, `POST W/invitations/{id}/resend`, `POST W/invitations/{id}/revoke` | ready |
 | 190 | Role change or removal confirmation | `PATCH W/members/{id}`, `DELETE W/members/{id}` | ready |
 | 191 | AI usage, workspace overview | `W/usage` | planned |
@@ -267,7 +268,7 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 ## Authentication and account
 
-| # | Screen | Planned endpoints | Status |
+| # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 200 | Sign in | `GET /auth/csrf`, `POST /auth/login` | ready |
 | 201 | Create account | `POST /auth/register` | ready |

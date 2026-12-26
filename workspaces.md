@@ -13,7 +13,7 @@ a **verified** email, otherwise `401 not_authenticated` or `403 email_not_verifi
 |---|:-:|:-:|:-:|:-:|
 | `workspace.view` | ✓ | ✓ | ✓ | ✓ |
 | `content.edit` | ✓ | ✓ | ✓ | |
-| `workspace.manage`, `members.manage`, `audit.view` | ✓ | ✓ | | |
+| `workspace.manage`, `members.manage`, `audit.view`, `product.manage` | ✓ | ✓ | | |
 | `content.approve`, `strategy.approve`, `integrations.manage`, `agent.pause` | ✓ | ✓ | | |
 | `budget.manage`, `product.delete`, `ownership.transfer` | ✓ | | | |
 
@@ -31,8 +31,8 @@ Rules for managing people:
 - When a member is removed, leaves, or gets a role without `members.manage`, the pending
   invitations they sent are revoked. An ownership transfer keeps them.
 
-Product names come inside these responses. The list of products to choose from (screens 187, 188)
-arrives with the products module; until then use `all_products`.
+Product names come inside these responses. For the product picker of screens 187 and 188, list the
+products with `GET W/products` (`products.md`): it returns the ones you may grant.
 
 ## The workspace object
 
@@ -55,7 +55,7 @@ arrives with the products module; until then use `all_products`.
     "permissions": [
       "agent.pause", "audit.view", "budget.manage", "content.approve", "content.edit",
       "integrations.manage", "members.manage", "ownership.transfer", "product.delete",
-      "strategy.approve", "workspace.manage", "workspace.view"
+      "product.manage", "strategy.approve", "workspace.manage", "workspace.view"
     ]
   }
 }

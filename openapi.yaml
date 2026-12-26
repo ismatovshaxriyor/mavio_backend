@@ -733,6 +733,2387 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: csrf_failed
+  /api/v1/products/{product_id}:
+    get:
+      operationId: products_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_partial_update
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProductWriteRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+    delete:
+      operationId: products_destroy
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error, confirm_name_mismatch
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/archive:
+    post:
+      operationId: products_archive_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/audiences:
+    get:
+      operationId: products_audiences_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - audiences
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAudienceList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_audiences_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - audiences
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AudienceWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audience'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, primary_audience_exists, audience_limit_reached
+  /api/v1/products/{product_id}/audiences/{audience_id}:
+    get:
+      operationId: products_audiences_retrieve
+      parameters:
+      - in: path
+        name: audience_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - audiences
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audience'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_audiences_partial_update
+      parameters:
+      - in: path
+        name: audience_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - audiences
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAudienceWriteRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audience'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, primary_audience_exists
+    delete:
+      operationId: products_audiences_destroy
+      parameters:
+      - in: path
+        name: audience_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - audiences
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/brand:
+    get:
+      operationId: products_brand_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - brand
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    put:
+      operationId: products_brand_update
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - brand
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrandWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/competitors:
+    get:
+      operationId: products_competitors_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - competitors
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCompetitorList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_competitors_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - competitors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitorWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Competitor'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, competitor_limit_reached
+  /api/v1/products/{product_id}/competitors/{competitor_id}:
+    get:
+      operationId: products_competitors_retrieve
+      parameters:
+      - in: path
+        name: competitor_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - competitors
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Competitor'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_competitors_partial_update
+      parameters:
+      - in: path
+        name: competitor_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - competitors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCompetitorWriteRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Competitor'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+    delete:
+      operationId: products_competitors_destroy
+      parameters:
+      - in: path
+        name: competitor_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - competitors
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/conflicts:
+    get:
+      operationId: products_conflicts_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: status
+        schema:
+          enum:
+          - open
+          - resolved
+          type: string
+          minLength: 1
+        description: |-
+          * `open` - Open
+          * `resolved` - Resolved
+      tags:
+      - conflicts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedConflictList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+  /api/v1/products/{product_id}/conflicts/{conflict_id}/resolve:
+    post:
+      operationId: products_conflicts_resolve_create
+      parameters:
+      - in: path
+        name: conflict_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - conflicts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConflictResolveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conflict'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, conflict_resolved, version_conflict
+  /api/v1/products/{product_id}/facts:
+    get:
+      operationId: products_facts_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: key
+        schema:
+          enum:
+          - product_summary
+          - value_proposition
+          - key_features
+          - category
+          - pricing
+          - differentiators
+          - other
+          type: string
+          minLength: 1
+        description: |-
+          * `product_summary` - Product summary
+          * `value_proposition` - Value proposition
+          * `key_features` - Key features
+          * `category` - Category
+          * `pricing` - Pricing
+          * `differentiators` - Differentiators
+          * `other` - Other
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: status
+        schema:
+          enum:
+          - needs_review
+          - confirmed
+          type: string
+          minLength: 1
+        description: |-
+          * `needs_review` - Needs Review
+          * `confirmed` - Confirmed
+      tags:
+      - facts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFactList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+    post:
+      operationId: products_facts_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - facts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FactCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fact'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, fact_exists, fact_limit_reached
+  /api/v1/products/{product_id}/facts/{fact_id}:
+    get:
+      operationId: products_facts_retrieve
+      parameters:
+      - in: path
+        name: fact_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - facts
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fact'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_facts_partial_update
+      parameters:
+      - in: path
+        name: fact_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - facts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFactUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fact'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict
+    delete:
+      operationId: products_facts_destroy
+      parameters:
+      - in: path
+        name: fact_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - facts
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/facts/{fact_id}/confirm:
+    post:
+      operationId: products_facts_confirm_create
+      parameters:
+      - in: path
+        name: fact_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - facts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FactConfirmRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fact'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict
+  /api/v1/products/{product_id}/goals:
+    get:
+      operationId: products_goals_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - goals
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGoalList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_goals_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - goals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoalWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Goal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, goal_limit_reached
+  /api/v1/products/{product_id}/goals/{goal_id}:
+    get:
+      operationId: products_goals_retrieve
+      parameters:
+      - in: path
+        name: goal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - goals
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Goal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_goals_partial_update
+      parameters:
+      - in: path
+        name: goal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - goals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGoalWriteRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Goal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+    delete:
+      operationId: products_goals_destroy
+      parameters:
+      - in: path
+        name: goal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - goals
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/icon:
+    get:
+      operationId: products_icon_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    put:
+      operationId: products_icon_update
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IconRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error, invalid_image
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: file_too_large
+    delete:
+      operationId: products_icon_destroy
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/intelligence:
+    get:
+      operationId: products_intelligence_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - intelligence
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/onboarding:
+    get:
+      operationId: products_onboarding_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Onboarding'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_onboarding_partial_update
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOnboardingWriteRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Onboarding'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/onboarding/finish:
+    post:
+      operationId: products_onboarding_finish_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - onboarding
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Onboarding'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, onboarding_incomplete
+  /api/v1/products/{product_id}/restore:
+    post:
+      operationId: products_restore_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/sources:
+    get:
+      operationId: products_sources_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+      - in: query
+        name: status
+        schema:
+          enum:
+          - processing
+          - ready
+          - partial
+          - outdated
+          - failed
+          type: string
+          minLength: 1
+        description: |-
+          * `processing` - Processing
+          * `ready` - Ready
+          * `partial` - Partial
+          * `outdated` - Outdated
+          * `failed` - Failed
+      - in: query
+        name: type
+        schema:
+          enum:
+          - website
+          - page
+          - document
+          - note
+          type: string
+          minLength: 1
+        description: |-
+          * `website` - Website
+          * `page` - Page
+          * `document` - Document
+          * `note` - Note
+      tags:
+      - sources
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSourceList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+    post:
+      operationId: products_sources_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sources
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SourceCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SourceCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error, unsupported_file
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, source_limit_reached, idempotency_conflict
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: file_too_large
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: service_unavailable
+  /api/v1/products/{product_id}/sources/{source_id}:
+    get:
+      operationId: products_sources_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: source_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sources
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_sources_partial_update
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: source_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sources
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSourceUpdateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+    delete:
+      operationId: products_sources_destroy
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: source_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sources
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/sources/{source_id}/file:
+    get:
+      operationId: products_sources_file_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: source_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sources
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/sources/{source_id}/resync:
+    post:
+      operationId: products_sources_resync_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: source_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sources
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, sync_in_progress, not_syncable
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: service_unavailable
   /api/v1/workspaces:
     get:
       operationId: workspaces_list
@@ -929,6 +3310,18 @@ paths:
           - member.removed
           - member.left
           - ownership.transferred
+          - product.created
+          - product.updated
+          - product.archived
+          - product.restored
+          - product.deleted
+          - source.added
+          - source.removed
+          - fact.confirmed
+          - conflict.resolved
+          - onboarding.finished
+          - goal.changed
+          - brand.changed
           type: string
           minLength: 1
         description: |-
@@ -943,6 +3336,18 @@ paths:
           * `member.removed` - Member Removed
           * `member.left` - Member Left
           * `ownership.transferred` - Ownership Transferred
+          * `product.created` - Product Created
+          * `product.updated` - Product Updated
+          * `product.archived` - Product Archived
+          * `product.restored` - Product Restored
+          * `product.deleted` - Product Deleted
+          * `source.added` - Source Added
+          * `source.removed` - Source Removed
+          * `fact.confirmed` - Fact Confirmed
+          * `conflict.resolved` - Conflict Resolved
+          * `onboarding.finished` - Onboarding Finished
+          * `goal.changed` - Goal Changed
+          * `brand.changed` - Brand Changed
       - in: query
         name: actor_type
         schema:
@@ -1824,6 +4229,141 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+  /api/v1/workspaces/{workspace_id}/products:
+    get:
+      operationId: workspaces_products_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 150
+      - in: query
+        name: status
+        schema:
+          enum:
+          - active
+          - archived
+          type: string
+          minLength: 1
+        description: |-
+          * `active` - Active
+          * `archived` - Archived
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+    post:
+      operationId: workspaces_products_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - products
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: idempotency_conflict
   /api/v1/workspaces/{workspace_id}/transfer-ownership:
     post:
       operationId: workspaces_transfer_ownership_create
@@ -1916,6 +4456,18 @@ components:
       - member.removed
       - member.left
       - ownership.transferred
+      - product.created
+      - product.updated
+      - product.archived
+      - product.restored
+      - product.deleted
+      - source.added
+      - source.removed
+      - fact.confirmed
+      - conflict.resolved
+      - onboarding.finished
+      - goal.changed
+      - brand.changed
       type: string
       description: |-
         * `workspace.created` - Workspace Created
@@ -1929,6 +4481,18 @@ components:
         * `member.removed` - Member Removed
         * `member.left` - Member Left
         * `ownership.transferred` - Ownership Transferred
+        * `product.created` - Product Created
+        * `product.updated` - Product Updated
+        * `product.archived` - Product Archived
+        * `product.restored` - Product Restored
+        * `product.deleted` - Product Deleted
+        * `source.added` - Source Added
+        * `source.removed` - Source Removed
+        * `fact.confirmed` - Fact Confirmed
+        * `conflict.resolved` - Conflict Resolved
+        * `onboarding.finished` - Onboarding Finished
+        * `goal.changed` - Goal Changed
+        * `brand.changed` - Brand Changed
     Actor:
       type: object
       properties:
@@ -1961,6 +4525,94 @@ components:
         * `admin` - Admin
         * `editor` - Editor
         * `viewer` - Viewer
+    Audience:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/AudienceKindEnum'
+        name:
+          type: string
+          maxLength: 200
+        pain_points:
+          type: array
+          items:
+            type: string
+        desired_outcomes:
+          type: array
+          items:
+            type: string
+        buying_triggers:
+          type: array
+          items:
+            type: string
+        origin:
+          $ref: '#/components/schemas/OriginEnum'
+        status:
+          $ref: '#/components/schemas/ReviewStatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - buying_triggers
+      - created_at
+      - desired_outcomes
+      - id
+      - kind
+      - name
+      - origin
+      - pain_points
+      - status
+      - updated_at
+    AudienceKindEnum:
+      enum:
+      - primary
+      - secondary
+      type: string
+      description: |-
+        * `primary` - Primary
+        * `secondary` - Secondary
+    AudienceWriteRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/AudienceKindEnum'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        pain_points:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        desired_outcomes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        buying_triggers:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+      required:
+      - kind
+      - name
     AuditEvent:
       type: object
       properties:
@@ -2005,6 +4657,60 @@ components:
       - product_id
       - summary
       - target
+    BlankEnum:
+      enum:
+      - ''
+    Brand:
+      type: object
+      properties:
+        tone:
+          oneOf:
+          - $ref: '#/components/schemas/ToneEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        preferred_terms:
+          type: array
+          items:
+            type: string
+        avoided_terms:
+          type: array
+          items:
+            type: string
+      required:
+      - avoided_terms
+      - preferred_terms
+    BrandWriteRequest:
+      type: object
+      properties:
+        tone:
+          $ref: '#/components/schemas/ToneEnum'
+        preferred_terms:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          maxItems: 50
+        avoided_terms:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+          maxItems: 50
+      required:
+      - tone
+    BusinessModelEnum:
+      enum:
+      - b2b_saas_subscription
+      - b2c_subscription
+      - freemium_usage_based
+      - one_time_purchase
+      type: string
+      description: |-
+        * `b2b_saas_subscription` - B2B SaaS subscription
+        * `b2c_subscription` - B2C subscription
+        * `freemium_usage_based` - Freemium or usage based
+        * `one_time_purchase` - One-time purchase
     CSRF:
       type: object
       properties:
@@ -2012,6 +4718,14 @@ components:
           type: string
       required:
       - csrf_token
+    CadenceEnum:
+      enum:
+      - weekly
+      - total
+      type: string
+      description: |-
+        * `weekly` - Weekly
+        * `total` - Total
     CategoryEnum:
       enum:
       - approval
@@ -2060,6 +4774,202 @@ components:
       required:
       - current_password
       - new_password
+    Checklist:
+      type: object
+      properties:
+        completed:
+          type: integer
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistItem'
+      required:
+      - completed
+      - items
+      - total
+    ChecklistItem:
+      type: object
+      properties:
+        key:
+          type: string
+        state:
+          $ref: '#/components/schemas/StateEnum'
+      required:
+      - key
+      - state
+    Competitor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 150
+        url:
+          type: string
+          maxLength: 500
+        notes:
+          type: string
+          maxLength: 2000
+        difference:
+          type: string
+          maxLength: 2000
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - updated_at
+    CompetitorWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        url:
+          type: string
+          maxLength: 500
+        notes:
+          type: string
+          maxLength: 2000
+        difference:
+          type: string
+          maxLength: 2000
+      required:
+      - name
+    Conflict:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        fact:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            key:
+              type: string
+            label:
+              type: string
+            value:
+              oneOf:
+              - type: string
+              - type: array
+                items:
+                  type: string
+            version:
+              type: integer
+            confirmed_by:
+              type: string
+              nullable: true
+            confirmed_at:
+              type: string
+              format: date-time
+              nullable: true
+          readOnly: true
+        detected_value:
+          oneOf:
+          - type: string
+          - type: array
+            items:
+              type: string
+        origin:
+          $ref: '#/components/schemas/OriginEnum'
+        source:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+            label:
+              type: string
+          readOnly: true
+        evidence_url:
+          type: string
+          maxLength: 2000
+        detected_at:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/ConflictStatusEnum'
+        resolution:
+          oneOf:
+          - $ref: '#/components/schemas/ResolutionEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        resolved_by:
+          type: string
+          nullable: true
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - detected_value
+      - fact
+      - id
+      - origin
+      - source
+    ConflictResolveRequest:
+      type: object
+      properties:
+        resolution:
+          $ref: '#/components/schemas/ResolutionEnum'
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - resolution
+    ConflictStatusEnum:
+      enum:
+      - open
+      - resolved
+      type: string
+      description: |-
+        * `open` - Open
+        * `resolved` - Resolved
+    Counts:
+      type: object
+      properties:
+        sources:
+          type: integer
+        sources_by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        facts_confirmed:
+          type: integer
+        facts_needs_review:
+          type: integer
+        open_conflicts:
+          type: integer
+        audiences:
+          type: integer
+        competitors:
+          type: integer
+      required:
+      - audiences
+      - competitors
+      - facts_confirmed
+      - facts_needs_review
+      - open_conflicts
+      - sources
+      - sources_by_status
     Detail:
       type: object
       properties:
@@ -2097,6 +5007,200 @@ components:
       - code
       - details
       - message
+    Fact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        key:
+          $ref: '#/components/schemas/FactKeyEnum'
+        label:
+          type: string
+          maxLength: 120
+        value:
+          oneOf:
+          - type: string
+          - type: array
+            items:
+              type: string
+        origin:
+          $ref: '#/components/schemas/OriginEnum'
+        status:
+          $ref: '#/components/schemas/ReviewStatusEnum'
+        source:
+          type: object
+          nullable: true
+          properties:
+            id:
+              type: string
+              format: uuid
+            label:
+              type: string
+            status:
+              type: string
+          readOnly: true
+        evidence_url:
+          type: string
+          maxLength: 2000
+        confirmed_by:
+          type: string
+          nullable: true
+        confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+        has_open_conflict:
+          type: boolean
+          readOnly: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - has_open_conflict
+      - id
+      - key
+      - label
+      - origin
+      - source
+      - status
+      - updated_at
+      - value
+    FactConfirmRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
+    FactCreateRequest:
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/FactKeyEnum'
+        label:
+          type: string
+          maxLength: 120
+        value:
+          oneOf:
+          - type: string
+          - type: array
+            items:
+              type: string
+      required:
+      - key
+      - value
+    FactKeyEnum:
+      enum:
+      - product_summary
+      - value_proposition
+      - key_features
+      - category
+      - pricing
+      - differentiators
+      - other
+      type: string
+      description: |-
+        * `product_summary` - Product summary
+        * `value_proposition` - Value proposition
+        * `key_features` - Key features
+        * `category` - Category
+        * `pricing` - Pricing
+        * `differentiators` - Differentiators
+        * `other` - Other
+    Goal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        objective:
+          $ref: '#/components/schemas/ObjectiveEnum'
+        objective_text:
+          type: string
+          maxLength: 200
+        kpi:
+          $ref: '#/components/schemas/KpiEnum'
+        kpi_label:
+          type: string
+          maxLength: 100
+        target:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        cadence:
+          $ref: '#/components/schemas/CadenceEnum'
+        timeframe:
+          $ref: '#/components/schemas/TimeframeEnum'
+        is_primary:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cadence
+      - created_at
+      - id
+      - kpi
+      - objective
+      - target
+      - timeframe
+      - updated_at
+    GoalWriteRequest:
+      type: object
+      properties:
+        objective:
+          $ref: '#/components/schemas/ObjectiveEnum'
+        objective_text:
+          type: string
+          maxLength: 200
+        kpi:
+          $ref: '#/components/schemas/KpiEnum'
+        kpi_label:
+          type: string
+          maxLength: 100
+        target:
+          type: integer
+          maximum: 1000000000
+          minimum: 1
+        cadence:
+          $ref: '#/components/schemas/CadenceEnum'
+        timeframe:
+          $ref: '#/components/schemas/TimeframeEnum'
+        is_primary:
+          type: boolean
+      required:
+      - cadence
+      - kpi
+      - objective
+      - target
+      - timeframe
+    IconRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
     Invitation:
       type: object
       properties:
@@ -2157,6 +5261,16 @@ components:
       required:
       - email
       - role
+    KpiEnum:
+      enum:
+      - tracked_clicks
+      - published_posts
+      - manual
+      type: string
+      description: |-
+        * `tracked_clicks` - Tracked Clicks
+        * `published_posts` - Published Posts
+        * `manual` - Manual
     LanguageEnum:
       enum:
       - en-US
@@ -2263,6 +5377,14 @@ components:
       - products
       - role
       - user
+    ModeEnum:
+      enum:
+      - website
+      - manual
+      type: string
+      description: |-
+        * `website` - Website
+        * `manual` - Manual
     MyInvitation:
       type: object
       properties:
@@ -2352,6 +5474,106 @@ components:
       - id
       - product_id
       - title
+    ObjectiveEnum:
+      enum:
+      - grow_signups
+      - community_awareness
+      - launch_feature
+      - educate_users
+      - other
+      type: string
+      description: |-
+        * `grow_signups` - Grow Signups
+        * `community_awareness` - Community Awareness
+        * `launch_feature` - Launch Feature
+        * `educate_users` - Educate Users
+        * `other` - Other
+    Onboarding:
+      type: object
+      properties:
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        current_step:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnboardingStep'
+      required:
+      - steps
+    OnboardingStep:
+      type: object
+      properties:
+        step:
+          type: integer
+        met:
+          type: boolean
+        missing:
+          type: array
+          items:
+            type: string
+      required:
+      - met
+      - missing
+      - step
+    OriginEnum:
+      enum:
+      - source
+      - ai
+      - user
+      type: string
+      description: |-
+        * `source` - Source
+        * `ai` - Ai
+        * `user` - User
+    Overview:
+      type: object
+      properties:
+        key_facts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fact'
+        primary_goal:
+          allOf:
+          - $ref: '#/components/schemas/Goal'
+          nullable: true
+        tone:
+          type: string
+        counts:
+          $ref: '#/components/schemas/Counts'
+        checklist:
+          $ref: '#/components/schemas/Checklist'
+      required:
+      - checklist
+      - counts
+      - key_facts
+      - primary_goal
+      - tone
+    PaginatedAudienceList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Audience'
     PaginatedAuditEventList:
       type: object
       required:
@@ -2371,6 +5593,82 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEvent'
+    PaginatedCompetitorList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Competitor'
+    PaginatedConflictList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conflict'
+    PaginatedFactList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fact'
+    PaginatedGoalList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Goal'
     PaginatedInvitationList:
       type: object
       required:
@@ -2447,6 +5745,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Notification'
+    PaginatedProductList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
     PaginatedSessionList:
       type: object
       required:
@@ -2466,6 +5783,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Session'
+    PaginatedSourceList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
     PaginatedWorkspaceList:
       type: object
       required:
@@ -2485,6 +5821,91 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Workspace'
+    PatchedAudienceWriteRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/AudienceKindEnum'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        pain_points:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        desired_outcomes:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+        buying_triggers:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+          maxItems: 20
+    PatchedCompetitorWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        url:
+          type: string
+          maxLength: 500
+        notes:
+          type: string
+          maxLength: 2000
+        difference:
+          type: string
+          maxLength: 2000
+    PatchedFactUpdateRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        value:
+          oneOf:
+          - type: string
+          - type: array
+            items:
+              type: string
+    PatchedGoalWriteRequest:
+      type: object
+      properties:
+        objective:
+          $ref: '#/components/schemas/ObjectiveEnum'
+        objective_text:
+          type: string
+          maxLength: 200
+        kpi:
+          $ref: '#/components/schemas/KpiEnum'
+        kpi_label:
+          type: string
+          maxLength: 100
+        target:
+          type: integer
+          maximum: 1000000000
+          minimum: 1
+        cadence:
+          $ref: '#/components/schemas/CadenceEnum'
+        timeframe:
+          $ref: '#/components/schemas/TimeframeEnum'
+        is_primary:
+          type: boolean
     PatchedMeRequest:
       type: object
       properties:
@@ -2513,6 +5934,53 @@ components:
             type: string
             format: uuid
           maxItems: 200
+    PatchedOnboardingWriteRequest:
+      type: object
+      properties:
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        current_step:
+          type: integer
+          maximum: 7
+          minimum: 1
+    PatchedProductWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        website_url:
+          type: string
+          maxLength: 500
+        description:
+          type: string
+          maxLength: 2000
+        category:
+          type: string
+          maxLength: 100
+        business_model:
+          oneOf:
+          - $ref: '#/components/schemas/BusinessModelEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        target_market:
+          type: string
+          maxLength: 200
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+    PatchedSourceUpdateRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        text:
+          type: string
+          minLength: 1
+          maxLength: 50000
     PatchedWorkspaceWriteRequest:
       type: object
       properties:
@@ -2583,6 +6051,74 @@ components:
             $ref: '#/components/schemas/PreferenceRequest'
       required:
       - preferences
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        workspace_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 150
+        website_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        domain:
+          type: string
+          maxLength: 253
+        description:
+          type: string
+          maxLength: 2000
+        category:
+          type: string
+          maxLength: 100
+        business_model:
+          oneOf:
+          - $ref: '#/components/schemas/BusinessModelEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        target_market:
+          type: string
+          maxLength: 200
+        timezone:
+          type: string
+          maxLength: 64
+        icon_url:
+          type: string
+          nullable: true
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/ProductStatusEnum'
+        archived_at:
+          type: string
+          format: date-time
+          nullable: true
+        onboarding_completed:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - icon_url
+      - id
+      - name
+      - onboarding_completed
+      - updated_at
+      - workspace_id
     ProductRef:
       type: object
       properties:
@@ -2593,6 +6129,43 @@ components:
           type: string
       required:
       - id
+      - name
+    ProductStatusEnum:
+      enum:
+      - active
+      - archived
+      type: string
+      description: |-
+        * `active` - Active
+        * `archived` - Archived
+    ProductWriteRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        website_url:
+          type: string
+          maxLength: 500
+        description:
+          type: string
+          maxLength: 2000
+        category:
+          type: string
+          maxLength: 100
+        business_model:
+          oneOf:
+          - $ref: '#/components/schemas/BusinessModelEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        target_market:
+          type: string
+          maxLength: 200
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
       - name
     RegisterRequest:
       type: object
@@ -2615,6 +6188,19 @@ components:
       - email
       - full_name
       - password
+    Removal:
+      type: object
+      properties:
+        facts_removed:
+          type: integer
+        facts_kept:
+          type: integer
+        conflicts_removed:
+          type: integer
+      required:
+      - conflicts_removed
+      - facts_kept
+      - facts_removed
     ResetPasswordRequest:
       type: object
       properties:
@@ -2630,6 +6216,22 @@ components:
       required:
       - password
       - token
+    ResolutionEnum:
+      enum:
+      - keep
+      - accept
+      type: string
+      description: |-
+        * `keep` - Keep
+        * `accept` - Accept
+    ReviewStatusEnum:
+      enum:
+      - needs_review
+      - confirmed
+      type: string
+      description: |-
+        * `needs_review` - Needs Review
+        * `confirmed` - Confirmed
     Revoked:
       type: object
       properties:
@@ -2675,6 +6277,247 @@ components:
       - current
       - id
       - signed_in_at
+    Source:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        type:
+          $ref: '#/components/schemas/SourceTypeEnum'
+        label:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+        file:
+          type: object
+          nullable: true
+          properties:
+            name:
+              type: string
+            size:
+              type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/SourceStatusEnum'
+        error:
+          type: object
+          nullable: true
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+          readOnly: true
+        fact_count:
+          type: integer
+          readOnly: true
+        last_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - error
+      - fact_count
+      - file
+      - id
+      - label
+      - status
+      - type
+      - updated_at
+      - url
+    SourceCreateRequest:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/SourceTypeEnum'
+        label:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        text:
+          type: string
+          minLength: 1
+          maxLength: 50000
+        file:
+          type: string
+          format: binary
+          description: Documents only, as multipart.
+      required:
+      - type
+    SourceDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        type:
+          $ref: '#/components/schemas/SourceTypeEnum'
+        label:
+          type: string
+          maxLength: 200
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+        file:
+          type: object
+          nullable: true
+          properties:
+            name:
+              type: string
+            size:
+              type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/SourceStatusEnum'
+        error:
+          type: object
+          nullable: true
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+          readOnly: true
+        fact_count:
+          type: integer
+          readOnly: true
+        last_synced_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        pages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourcePage'
+        text:
+          type: string
+          nullable: true
+          description: The whole text of a note, which its author edits; null for
+            other types.
+          readOnly: true
+        excerpt:
+          type: string
+          readOnly: true
+        text_length:
+          type: integer
+          readOnly: true
+        facts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Fact'
+          readOnly: true
+        removal:
+          allOf:
+          - $ref: '#/components/schemas/Removal'
+          readOnly: true
+      required:
+      - created_at
+      - error
+      - excerpt
+      - fact_count
+      - facts
+      - file
+      - id
+      - label
+      - pages
+      - removal
+      - status
+      - text
+      - text_length
+      - type
+      - updated_at
+      - url
+    SourcePage:
+      type: object
+      properties:
+        url:
+          type: string
+        status:
+          $ref: '#/components/schemas/SourcePageStatusEnum'
+        http_status:
+          type: integer
+          nullable: true
+        error_code:
+          type: string
+          nullable: true
+      required:
+      - error_code
+      - http_status
+      - status
+      - url
+    SourcePageStatusEnum:
+      enum:
+      - ok
+      - failed
+      type: string
+      description: |-
+        * `ok` - ok
+        * `failed` - failed
+    SourceStatusEnum:
+      enum:
+      - processing
+      - ready
+      - partial
+      - outdated
+      - failed
+      type: string
+      description: |-
+        * `processing` - Processing
+        * `ready` - Ready
+        * `partial` - Partial
+        * `outdated` - Outdated
+        * `failed` - Failed
+    SourceTypeEnum:
+      enum:
+      - website
+      - page
+      - document
+      - note
+      type: string
+      description: |-
+        * `website` - Website
+        * `page` - Page
+        * `document` - Document
+        * `note` - Note
+    StateEnum:
+      enum:
+      - confirmed
+      - needs_review
+      - outdated
+      - missing
+      type: string
+      description: |-
+        * `confirmed` - confirmed
+        * `needs_review` - needs_review
+        * `outdated` - outdated
+        * `missing` - missing
     StatusEnum:
       enum:
       - pending
@@ -2710,6 +6553,16 @@ components:
         * `light` - Light
         * `dark` - Dark
         * `system` - System
+    TimeframeEnum:
+      enum:
+      - 30_days
+      - 90_days
+      - ongoing
+      type: string
+      description: |-
+        * `30_days` - 30 days
+        * `90_days` - 90 days
+        * `ongoing` - Ongoing
     TokenRequest:
       type: object
       properties:
@@ -2719,6 +6572,18 @@ components:
           maxLength: 200
       required:
       - token
+    ToneEnum:
+      enum:
+      - clear_technical
+      - warm_founder_led
+      - direct_concise
+      - playful
+      type: string
+      description: |-
+        * `clear_technical` - Clear and technical
+        * `warm_founder_led` - Warm and founder-led
+        * `direct_concise` - Direct and concise
+        * `playful` - Playful
     TransferOwnershipRequest:
       type: object
       properties:

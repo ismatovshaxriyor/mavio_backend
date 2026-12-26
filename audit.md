@@ -15,8 +15,10 @@ A read-only record that cannot be edited or deleted. Newest first, cursor pagina
 
 Actions today: `workspace.created`, `workspace.updated`, `member.invited`, `invitation.resent`,
 `invitation.revoked`, `member.joined`, `member.role_changed`, `member.access_changed`,
-`member.removed`, `member.left`, `ownership.transferred`. More arrive with later modules, so show
-`summary` and tolerate unknown values.
+`member.removed`, `member.left`, `ownership.transferred`, `product.created`, `product.updated`,
+`product.archived`, `product.restored`, `product.deleted`, `source.added`, `source.removed`,
+`fact.confirmed`, `conflict.resolved`, `onboarding.finished`, `goal.changed`, `brand.changed`.
+More arrive with later modules, so show `summary` and tolerate unknown values.
 
 ```json
 {
@@ -43,7 +45,8 @@ Actions today: `workspace.created`, `workspace.updated`, `member.invited`, `invi
 ```
 
 `actor.id` is `null` for the system and for deleted accounts; `actor.label` stays. Entries about
-products you cannot see are left out.
+products you cannot see are left out. The entries of a deleted product stay, with `product_id`
+`null`; only members with access to all products see them.
 
 Errors: `400 validation_error`, `401 not_authenticated`,
 `403 permission_denied | email_not_verified`, `404 not_found`.
