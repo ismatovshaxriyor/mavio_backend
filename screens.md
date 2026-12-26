@@ -17,10 +17,10 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 | 05 | Overview, paused and failed | `P/overview`, `P/agent/resume` | planned |
 | 06 | Overview, collapsed sidebar | `P/overview` | planned |
 | 07 | Workspace overview, multiple products | `W/overview`, `GET W/products` (works) | planned |
-| 08 | All products, grid view | `GET W/products`, `P/archive`, `P/restore` work; agent status, approvals and Telegram do not exist yet | planned |
-| 09 | All products, list view | `GET W/products`, `P/archive`, `P/restore` work; agent status, approvals and Telegram do not exist yet | planned |
-| 10 | Product switcher, expanded | `GET W/products?q=` works; agent status does not exist yet | planned |
-| 11 | Product switcher, search | `GET W/products?q=` works; agent status does not exist yet | planned |
+| 08 | All products, grid view | `GET W/products`, `P/archive`, `P/restore`, `W/agent-activity` work; approvals and Telegram do not exist yet | planned |
+| 09 | All products, list view | `GET W/products`, `P/archive`, `P/restore`, `W/agent-activity` work; approvals and Telegram do not exist yet | planned |
+| 10 | Product switcher, expanded | `GET W/products?q=`, `W/agent-activity` (agent status) work | planned |
+| 11 | Product switcher, search | `GET W/products?q=`, `W/agent-activity` (agent status) work | planned |
 | 12 | Workspace overview, no products | `W/overview`, `GET W/products` (works) | planned |
 | 13 | Archive product dialog | `POST P/archive` (there are no scheduled posts yet) | ready |
 
@@ -28,29 +28,29 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 14 | Onboarding 1: create product from website | `POST W/products`, `PUT P/icon`, `P/onboarding`, `POST P/sources` work; "Analyze product" needs the agent | planned |
+| 14 | Onboarding 1: create product from website | `POST W/products`, `PUT P/icon`, `P/onboarding`, `POST P/sources`, `POST P/analysis` | ready |
 | 15 | Onboarding 1: create product manually | `POST W/products`, `GET`/`PATCH P/onboarding`, `PUT P/icon`, `POST P/facts` (main features) | ready |
-| 16 | Onboarding 2: AI analysis in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
-| 17 | Onboarding 2: AI analysis partially failed | `/runs/{id}`, `/runs/{id}/retry`, `P/onboarding` | planned |
-| 18 | Onboarding 3: review intelligence | `GET P/onboarding`, `GET`/`POST`/`PATCH P/facts`, `POST P/facts/{id}/confirm` ("Reset to source" is not available; suggestions arrive with the agent) | ready |
-| 19 | Onboarding 4: audience and positioning | `P/audiences`, `P/competitors`, `P/facts` (differentiators), `GET P/onboarding` (no suggestions yet) | ready |
+| 16 | Onboarding 2: AI analysis in progress | `POST P/analysis`, `GET /runs/{id}`, `/runs/{id}/events`, `P/onboarding` | ready |
+| 17 | Onboarding 2: AI analysis partially failed | `GET /runs/{id}` (`warnings`), `POST P/analysis`, `/runs/{id}/retry`, `P/onboarding` | ready |
+| 18 | Onboarding 3: review intelligence | `GET P/onboarding`, `GET`/`POST`/`PATCH P/facts`, `POST P/facts/{id}/confirm` ("Reset to source" is not available) | ready |
+| 19 | Onboarding 4: audience and positioning | `P/audiences` (suggestions from the analysis), `P/competitors`, `P/facts` (differentiators), `GET P/onboarding` | ready |
 | 20 | Onboarding 5: marketing goals | `P/goals`, `GET`/`PATCH P/onboarding` (Telegram views, reactions and subscribers cannot be measured) | ready |
 | 21 | Onboarding 6: brand preferences | `GET`/`PUT P/brand`, `P/onboarding` (no sample post yet; Telegram is connected later) | ready |
 | 22 | Onboarding 7: review and finish | `GET P`, `GET P/onboarding`, `GET P/intelligence`, `POST P/onboarding/finish` | ready |
 | 23 | Onboarding setup completed | `POST P/onboarding/finish`, `P/overview`; finishing and `GET P/intelligence` work | planned |
-| 24 | Onboarding 3: review intelligence (dark) | `GET P/onboarding`, `GET`/`POST`/`PATCH P/facts`, `POST P/facts/{id}/confirm` ("Reset to source" is not available; suggestions arrive with the agent) | ready |
+| 24 | Onboarding 3: review intelligence (dark) | `GET P/onboarding`, `GET`/`POST`/`PATCH P/facts`, `POST P/facts/{id}/confirm` ("Reset to source" is not available) | ready |
 
 ## Product Intelligence
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 25 | Product Intelligence overview | `GET P/intelligence`, `P/facts`, `P/conflicts`, `POST P/sources/{id}/resync` (re-reads text; extracting facts from it needs the agent) | ready |
+| 25 | Product Intelligence overview | `GET P/intelligence`, `P/facts`, `P/conflicts`, `POST P/sources/{id}/resync`, `POST P/analysis` | ready |
 | 26 | Knowledge base, populated | `GET P/sources`, `P/sources/{id}/resync`, `DELETE P/sources/{id}` | ready |
 | 27 | Knowledge base, empty | `GET P/sources` | ready |
 | 28 | Add knowledge source dialog | `POST P/sources` | ready |
-| 29 | Source details drawer | `GET P/sources/{id}`, `POST P/sources/{id}/resync`, `DELETE P/sources/{id}` | ready |
-| 30 | Conflict review dialog | `GET P/conflicts`, `POST P/conflicts/{id}/resolve` (conflicts appear once website analysis exists) | ready |
-| 31 | Audience | `GET`/`POST`/`PATCH`/`DELETE P/audiences` (no suggestions yet) | ready |
+| 29 | Source details drawer | `GET P/sources/{id}`, `POST P/sources/{id}/resync`, `POST P/analysis` (`source_id`), `DELETE P/sources/{id}` | ready |
+| 30 | Conflict review dialog | `GET P/conflicts`, `POST P/conflicts/{id}/resolve` | ready |
+| 31 | Audience | `GET`/`POST`/`PATCH`/`DELETE P/audiences` | ready |
 | 32 | Competitors | `P/competitors` | ready |
 | 33 | Brand guidelines | `GET`/`PUT P/brand` (no sample draft yet) | ready |
 | 34 | Knowledge base (dark) | `GET P/sources`, `P/sources/{id}/resync`, `DELETE P/sources/{id}` | ready |
@@ -226,16 +226,16 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 172 | Agent activity overview | `P/agent`, `P/runs` | planned |
-| 173 | Agent activity overview (dark) | `P/agent`, `P/runs` | planned |
-| 174 | Agent run, live execution | `/runs/{id}`, `/runs/{id}/events`, `/runs/{id}/cancel` | planned |
-| 175 | Agent run, completed | `/runs/{id}` | planned |
-| 176 | Agent run, failed or partial | `/runs/{id}`, `/runs/{id}/retry` | planned |
-| 177 | Pause agent confirmation | `P/agent/pause` | planned |
-| 178 | Resume agent with overdue actions | `P/agent/resume-preview`, `P/agent/resume` | planned |
-| 179 | Workspace agent activity | `W/agent-activity` | planned |
-| 180 | Agent controls: assisted autonomy | `P/agent` | planned |
-| 181 | Agent preferences | `P/agent/preferences` | planned |
+| 172 | Agent activity overview | `P/agent`, `P/runs` ("Waiting for approval" is `unavailable`) | ready |
+| 173 | Agent activity overview (dark) | `P/agent`, `P/runs` ("Waiting for approval" is `unavailable`) | ready |
+| 174 | Agent run, live execution | `GET /runs/{id}`, `/runs/{id}/events`, `/runs/{id}/cancel` (analysis runs only) | ready |
+| 175 | Agent run, completed | `GET /runs/{id}` (analysis runs only; reports and recommendations do not exist yet) | ready |
+| 176 | Agent run, failed or partial | `GET /runs/{id}`, `/runs/{id}/retry`, `POST P/analysis` | ready |
+| 177 | Pause agent confirmation | `POST P/agent/pause` (nothing is scheduled to publish yet) | ready |
+| 178 | Resume agent with overdue actions | `P/agent/resume-preview`, `P/agent/resume` (only resuming works; there is nothing overdue to review yet) | planned |
+| 179 | Workspace agent activity | `W/agent-activity` (pending approvals are `unavailable`) | ready |
+| 180 | Agent controls: assisted autonomy | `GET P/agent/controls` | ready |
+| 181 | Agent preferences | `GET`/`PUT P/agent/preferences` (schedules and switches have no effect yet) | ready |
 
 ## Product settings
 
@@ -255,9 +255,9 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 | 188 | Member product access permissions | `GET W/members/{id}`, `PATCH W/members/{id}`, `GET W/products` (product picker) | ready |
 | 189 | Pending invitations | `GET W/invitations`, `POST W/invitations/{id}/resend`, `POST W/invitations/{id}/revoke` | ready |
 | 190 | Role change or removal confirmation | `PATCH W/members/{id}`, `DELETE W/members/{id}` | ready |
-| 191 | AI usage, workspace overview | `GET W/usage` (USD only; run counts do not exist yet) | ready |
-| 192 | AI usage by product | `GET W/usage/products` (run counts do not exist yet) | ready |
-| 193 | Detailed AI usage records | `GET W/usage/records` (`run_id` is always null for now) | ready |
+| 191 | AI usage, workspace overview | `GET W/usage` (USD only; run counts are not given) | ready |
+| 192 | AI usage by product | `GET W/usage/products` (run counts are not given) | ready |
+| 193 | Detailed AI usage records | `GET W/usage/records` (`run_id` links to `/runs/{id}`; the run number is not repeated) | ready |
 | 194 | Configure AI budget limits | `GET W/budget`, `PUT W/budget` (warnings at 80, 90 and 100% are fixed) | ready |
 | 195 | AI usage limit reached | `GET W/usage`, `W/budget`; the error `ai_budget_exceeded` (no feature raises it yet) | ready |
 | 196 | Billing and plan | `GET W/billing` (pilot plan; no invoices, payment or product allowance) | ready |

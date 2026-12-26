@@ -94,7 +94,8 @@ or `fast-extract`), `from` and `to` (ISO 8601, both inclusive).
 | `partial` | The request failed or was declined, and the work done was billed |
 | `estimated` | The outcome is unknown (a lost connection, for example), so the cost is an estimate |
 
-`model` is a class of model, not a product name. `run_id` is `null` until agent runs exist.
+`model` is a class of model, not a product name. `run_id` is the agent run that made the request
+(`GET /runs/{run_id}`, `agent.md`), or `null`. The run may be gone when its product was deleted.
 
 ## Budget: `GET W/budget`, `PUT W/budget`
 
@@ -130,8 +131,11 @@ refused a little before 100%:
 ```
 
 `402`. `scope` is `workspace` or `product` (then with `product_id`). `limit` and `spent` are absent
-when you may not see the workspace totals. Only AI work stops: everything else keeps working. No
-endpoint starts AI work yet.
+when you may not see the workspace totals. Only AI work stops: everything else keeps working.
+
+Agent runs do not answer `402`: a run that the budget stops fails with `ai_budget_exceeded`,
+`scope` and `resets_at` (`agent.md`), and can be retried. Those who manage the budget are notified
+once per month and scope.
 
 ## Warnings
 

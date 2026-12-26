@@ -3,10 +3,10 @@
 Guide for the frontend. It describes only what exists today.
 
 **Status:** accounts, workspaces, members, invitations, notifications, audit history, products,
-onboarding by hand, knowledge sources, facts, conflicts, audiences, competitors, brand guidelines
-goals and the AI budget with its usage pages work. No feature calls AI yet: website pages are read
-into text, but nothing is extracted from them automatically, so usage stays at zero. Agent runs,
-strategy, content, Telegram, reports and overviews are not available.
+onboarding, knowledge sources, facts, conflicts, audiences, competitors, brand guidelines, goals,
+the AI budget with its usage pages, agent runs with live progress, agent controls, and the website
+and source analysis work. The analysis is the only feature that uses AI. Strategy, content, tasks,
+chat, Telegram, reports and overviews are not available.
 
 | File | Contents |
 |---|---|
@@ -17,6 +17,7 @@ strategy, content, Telegram, reports and overviews are not available.
 | `products.md` | Products, icons, archive and delete, onboarding, goals |
 | `intelligence.md` | Knowledge sources, facts, conflicts, audiences, competitors, brand |
 | `usage.md` | AI budget, usage and billing |
+| `agent.md` | Website and source analysis, runs, live events, pause, controls, preferences |
 | `screens.md` | Every UI screen number with its endpoints |
 | `openapi.yaml` | Generated schema for types and clients |
 | `CHANGELOG.md` | What changed; breaking changes are marked |
@@ -58,7 +59,8 @@ Everything else answers `403` with code `email_not_verified`: show the verificat
 ## Idempotency-Key
 
 `POST /workspaces`, `POST /workspaces/{id}/invitations`, `POST /workspaces/{id}/products` and
-`POST /products/{id}/sources` accept an `Idempotency-Key` header (1 to
+`POST /products/{id}/sources` and `POST /products/{id}/analysis` accept an `Idempotency-Key` header
+(1 to
 200 printable characters; a random UUID is a good choice). Make one per user action and reuse it
 when retrying after a timeout or a lost connection.
 
@@ -96,6 +98,8 @@ Codes specific to an endpoint are listed in the module files.
 | 405 | `method_not_allowed` | Wrong HTTP method | |
 | 415 | `unsupported_media_type` | Send `Content-Type: application/json` | |
 | 409 | `idempotency_conflict` | Idempotency-Key reused with a different body | |
+| 409 | `agent_paused` | The product's agent is paused: resume it to start work | |
+| 409 | `run_in_progress` | This work is running already | `{"run_id": "…"}` or `null` |
 | 409 | `product_archived` | The product is archived and read-only | |
 | 413 | `file_too_large` | The upload is over its size limit | |
 | 429 | `throttled` | Too many requests | `{"retry_after": 30}` (seconds, also in `Retry-After`) |
@@ -135,6 +139,8 @@ Over a limit: `429 throttled`, with `details.retry_after` and the `Retry-After` 
 | Invitation emails (create and resend) | 20 per hour per sender, 100 per day per workspace |
 | Resending one invitation | 3 per hour |
 | Reading a source (adding a website, page or document, and re-sync) | 30 per hour per product, and 60 per hour per user across all products and workspaces |
+| Starting or retrying an agent run | 10 per hour per product, 20 per hour per user |
+| Open live event streams | 6 per user |
 
 Fixed sizes: 50 sources, 200 facts, 20 audience segments, 30 competitors and 20 goals per product;
 a note up to 50,000 characters.
@@ -149,6 +155,11 @@ Lists use cursor pagination:
 
 Follow `next` and `previous` as given; do not build cursors. `page_size` is 25 by default and at
 most 100. There is no total count and there are no page numbers. An invalid cursor gives `404`.
+
+## Long work and live progress
+
+Work that takes a while returns `202` with a run. Follow `GET /api/v1/runs/{id}/events` (server-sent
+events, with the session cookie) or poll `GET /api/v1/runs/{id}`; see `agent.md`.
 
 ## Time
 

@@ -17,7 +17,9 @@ Actions today: `workspace.created`, `workspace.updated`, `member.invited`, `invi
 `invitation.revoked`, `member.joined`, `member.role_changed`, `member.access_changed`,
 `member.removed`, `member.left`, `ownership.transferred`, `product.created`, `product.updated`,
 `product.archived`, `product.restored`, `product.deleted`, `source.added`, `source.removed`,
-`fact.confirmed`, `conflict.resolved`, `onboarding.finished`, `goal.changed`, `brand.changed`.
+`fact.confirmed`, `conflict.resolved`, `onboarding.finished`, `goal.changed`, `brand.changed`,
+`budget.changed`, `agent.paused`, `agent.resumed`. `source.added` has `actor_type: "agent"` when the
+analysis added the website.
 More arrive with later modules, so show `summary` and tolerate unknown values.
 
 ```json

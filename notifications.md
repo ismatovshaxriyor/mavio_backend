@@ -41,7 +41,7 @@ Screens: 197, 198. Paginated, newest first. Filters: `product` (id), `category`,
 }
 ```
 
-`target_type` and `target_id` say what to open. An empty list without filters is screen 198.
+`target_type` and `target_id` say what to open (`run`: `GET /runs/{id}`, `agent.md`). An empty list without filters is screen 198.
 
 Errors: `400 validation_error`, `401`, `403`, `404`.
 
