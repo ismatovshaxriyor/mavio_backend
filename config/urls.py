@@ -11,7 +11,15 @@ from apps.core.errors import api_not_found
 handler404 = "apps.core.errors.handler404"
 handler500 = "apps.core.errors.handler500"
 
-API_APPS = ("accounts", "workspaces", "audit", "notifications")
+API_APPS = (
+    "accounts",
+    "workspaces",
+    "audit",
+    "notifications",
+    "products",
+    "intelligence",
+    "reports",
+)
 
 urlpatterns = [
     # Before the admin's own URLs: its sign-in page is rate limited like the API's.

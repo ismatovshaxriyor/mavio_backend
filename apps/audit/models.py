@@ -22,6 +22,18 @@ class Action(models.TextChoices):
     MEMBER_REMOVED = "member.removed"
     MEMBER_LEFT = "member.left"
     OWNERSHIP_TRANSFERRED = "ownership.transferred"
+    PRODUCT_CREATED = "product.created"
+    PRODUCT_UPDATED = "product.updated"
+    PRODUCT_ARCHIVED = "product.archived"
+    PRODUCT_RESTORED = "product.restored"
+    PRODUCT_DELETED = "product.deleted"
+    SOURCE_ADDED = "source.added"
+    SOURCE_REMOVED = "source.removed"
+    FACT_CONFIRMED = "fact.confirmed"
+    CONFLICT_RESOLVED = "conflict.resolved"
+    ONBOARDING_FINISHED = "onboarding.finished"
+    GOAL_CHANGED = "goal.changed"
+    BRAND_CHANGED = "brand.changed"
 
 
 class AuditEvent(models.Model):
@@ -41,6 +53,9 @@ class AuditEvent(models.Model):
     summary = models.CharField(max_length=500)
     metadata = models.JSONField(default=dict)
     product = models.ForeignKey("products.Product", models.SET_NULL, null=True, related_name="+")
+    # Stays true when the product is deleted and `product` becomes null, so those events do not
+    # become visible to members who could not see the product.
+    product_scoped = models.BooleanField(default=False, db_default=False)
     ip = models.GenericIPAddressField(null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

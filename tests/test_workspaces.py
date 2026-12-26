@@ -58,6 +58,7 @@ def test_role_table():
         "integrations.manage": managers,
         "agent.pause": managers,
         "budget.manage": ["owner"],
+        "product.manage": managers,
         "product.delete": ["owner"],
         "ownership.transfer": ["owner"],
     }

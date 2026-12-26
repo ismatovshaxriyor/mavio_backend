@@ -34,3 +34,15 @@ def log_output():
 def deliver(django_capture_on_commit_callbacks):
     """`with deliver():` runs what was queued for after the commit, emails included."""
     return lambda: django_capture_on_commit_callbacks(execute=True)
+
+
+@pytest.fixture(autouse=True)
+def private_files(settings, tmp_path):
+    """Uploads of a test go to its own directory."""
+    root = tmp_path / "private"
+    private = {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": str(root)},
+    }
+    settings.STORAGES = {**settings.STORAGES, "private": private}
+    return root

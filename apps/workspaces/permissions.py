@@ -13,6 +13,7 @@ PERMISSIONS = {
     "members.manage": _MANAGERS,
     "audit.view": _MANAGERS,
     "content.edit": _EDITORS,
+    "product.manage": _MANAGERS,
     "content.approve": _MANAGERS,
     "strategy.approve": _MANAGERS,
     "integrations.manage": _MANAGERS,

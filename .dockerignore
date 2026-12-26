@@ -12,6 +12,7 @@
 htmlcov
 media
 staticfiles
+var
 docs
 tests
 scripts

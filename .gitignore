@@ -17,6 +17,7 @@ htmlcov/
 # Runtime files
 /media/
 /staticfiles/
+/var/
 celerybeat-schedule*
 *.log
 .DS_Store

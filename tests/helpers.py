@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
-from apps.products.models import Product
+from apps.products.models import Onboarding, Product
 from apps.workspaces.models import Membership, ProductAccess, Role, Workspace
 
 PASSWORD = "correct-horse-battery"
@@ -50,7 +50,9 @@ def add_member(workspace, email, role, *, products=None, user=None) -> Membershi
 
 
 def make_product(workspace, name="LaunchKit") -> Product:
-    return Product.objects.create(workspace=workspace, name=name)
+    product = Product.objects.create(workspace=workspace, name=name)
+    Onboarding.objects.create(product=product)
+    return product
 
 
 def token_in(message) -> str:

@@ -25,6 +25,7 @@ def record(
     summary,
     metadata=None,
     product=None,
+    product_scoped=False,
     ip=None,
 ) -> AuditEvent:
     """Write one event in the caller's transaction: if it fails, the action fails with it."""
@@ -42,5 +43,6 @@ def record(
         summary=summary[:500],
         metadata=metadata,
         product=product,
+        product_scoped=product_scoped or product is not None,
         ip=ip,
     )

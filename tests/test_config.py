@@ -19,7 +19,10 @@ def test_celery():
     assert conf.task_default_queue == "default"
     assert conf.task_always_eager
     assert conf.result_backend is None
-    assert [entry["task"] for entry in conf.beat_schedule.values()] == ["apps.core.tasks.cleanup"]
+    assert [entry["task"] for entry in conf.beat_schedule.values()] == [
+        "apps.core.tasks.cleanup",
+        "apps.intelligence.tasks.fail_stale_syncs",
+    ]
     assert setup_logging.receivers, "Celery would install handlers that skip redaction"
     assert logging.getLogger().handlers
 

@@ -1,0 +1,115 @@
+"""Builders for products and their knowledge."""
+
+import io
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+
+from apps.core import files
+from apps.intelligence.models import (
+    Audience,
+    Competitor,
+    Fact,
+    FactConflict,
+    KnowledgeSource,
+)
+from apps.reports.models import Goal
+
+P = "api/v1/products/<uuid:product_id>"
+
+GOAL = {
+    "objective": "grow_signups",
+    "kpi": "tracked_clicks",
+    "target": 250,
+    "cadence": "weekly",
+    "timeframe": "90_days",
+}
+
+
+def image_bytes(size=(64, 64), format="PNG") -> bytes:
+    output = io.BytesIO()
+    Image.new("RGB", size, "navy").save(output, format)
+    return output.getvalue()
+
+
+def png_upload(size=(64, 64), name="icon.png"):
+    return SimpleUploadedFile(name, image_bytes(size), content_type="image/png")
+
+
+def text_upload(content=b"Release notes made from pull requests.", name="notes.txt"):
+    return SimpleUploadedFile(name, content, content_type="text/plain")
+
+
+def pdf_bytes(text="Hello from a document") -> bytes:
+    """A one-page PDF with real text."""
+    stream = f"BT /F1 12 Tf 20 100 Td ({text}) Tj ET".encode()
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    output = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for number, body in enumerate(objects, start=1):
+        offsets.append(len(output))
+        output += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    start = len(output)
+    output += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    output += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    output += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % (
+        len(objects) + 1,
+        start,
+    )
+    return bytes(output)
+
+
+def make_source(product, **fields) -> KnowledgeSource:
+    values = {"type": "note", "label": "Notes", "text": "Some notes", "status": "ready"}
+    return KnowledgeSource.objects.create(product=product, **{**values, **fields})
+
+
+def make_fact(product, **fields) -> Fact:
+    values = {
+        "key": "product_summary",
+        "label": "Product summary",
+        "value": "A toolkit",
+        "origin": "user",
+        "status": "confirmed",
+    }
+    return Fact.objects.create(product=product, **{**values, **fields})
+
+
+def stored_document() -> str:
+    with files.discard_on_rollback():
+        return files.save("documents", ".txt", b"Some notes")
+
+
+def fill_product(product) -> dict:
+    """One object of every kind; returns the ids the routes of a product need."""
+    source = make_source(
+        product,
+        type="document",
+        file=stored_document(),
+        file_name="notes.txt",
+        file_size=10,
+    )
+    fact = make_fact(product, source=source)
+    conflict = FactConflict.objects.create(
+        product=product, fact=fact, detected_value="Another toolkit", origin="source"
+    )
+    audience = Audience.objects.create(
+        product=product, kind="primary", name="Founders", origin="user", status="confirmed"
+    )
+    competitor = Competitor.objects.create(product=product, name="Beamer")
+    goal = Goal.objects.create(product=product, **GOAL)
+    return {
+        "source_id": source.pk,
+        "fact_id": fact.pk,
+        "conflict_id": conflict.pk,
+        "audience_id": audience.pk,
+        "competitor_id": competitor.pk,
+        "goal_id": goal.pk,
+    }

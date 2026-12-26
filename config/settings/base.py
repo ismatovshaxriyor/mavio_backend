@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.workspaces",
     "apps.products",
+    "apps.intelligence",
+    "apps.reports",
     "apps.audit",
     "apps.notifications",
 ]
@@ -155,6 +157,20 @@ if _email["EMAIL_BACKEND"].endswith("smtp.EmailBackend"):
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Uploaded documents and icons. Never served by URL: only authorised views read them. Web and
+# worker processes must see the same files. Production replaces this backend at launch.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    "private": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {
+            "location": env.str("PRIVATE_FILES_ROOT", default=str(BASE_DIR / "var" / "private")),
+            "file_permissions_mode": 0o640,
+        },
+    },
+}
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": [
@@ -181,6 +197,12 @@ SPECTACULAR_SETTINGS = {
         "LanguageEnum": "apps.core.choices.Language",
         "RoleEnum": "apps.workspaces.models.Role",
         "AssignableRoleEnum": "apps.workspaces.models.ASSIGNABLE_ROLES",
+        "StatusEnum": "apps.workspaces.models.InvitationStatus",
+        "SourceStatusEnum": "apps.intelligence.models.SourceStatus",
+        "ReviewStatusEnum": "apps.intelligence.models.ReviewStatus",
+        "SourceTypeEnum": "apps.intelligence.models.SourceType",
+        "FactKeyEnum": "apps.intelligence.models.FactKey",
+        "AudienceKindEnum": "apps.intelligence.models.AudienceKind",
     },
 }
 
@@ -197,6 +219,10 @@ CELERY_RESULT_BACKEND = None
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_BEAT_SCHEDULE = {
     "cleanup": {"task": "apps.core.tasks.cleanup", "schedule": crontab(hour=3, minute=15)},
+    "fail-stale-syncs": {
+        "task": "apps.intelligence.tasks.fail_stale_syncs",
+        "schedule": crontab(minute="*/5"),
+    },
 }
 
 LOG_LEVEL = env.str("LOG_LEVEL", default="INFO")

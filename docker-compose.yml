@@ -17,6 +17,8 @@ x-app: &app
     - ./apps:/app/apps:ro
     - ./config:/app/config:ro
     - ./manage.py:/app/manage.py:ro
+    # Uploads: written by web, read by the worker.
+    - private_files:/app/var/private
 
 x-after-migrate: &after-migrate
   postgres:
@@ -108,3 +110,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  private_files:

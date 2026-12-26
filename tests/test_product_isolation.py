@@ -1,0 +1,150 @@
+"""Products of one workspace are isolated from each other, and an archived one is read-only."""
+
+import pytest
+
+from apps.audit.models import AuditEvent
+from apps.products.models import Product
+from tests.helpers import (
+    add_member,
+    assert_error,
+    client_for,
+    make_product,
+    make_user,
+    make_workspace,
+)
+from tests.product_helpers import GOAL, P, fill_product, png_upload
+from tests.test_tenancy import PARAMETER, scoped_routes, url_for
+
+pytestmark = pytest.mark.django_db
+
+OBJECT_IDS = ("source_id", "fact_id", "conflict_id", "audience_id", "competitor_id", "goal_id")
+
+# A valid body for every write under a product, so that validation never answers first.
+WRITES = {
+    ("patch", P): {"name": "Renamed"},
+    ("delete", P): {"confirm_name": "LaunchKit"},
+    ("post", f"{P}/archive"): None,
+    ("post", f"{P}/restore"): None,
+    ("put", f"{P}/icon"): lambda: {"file": png_upload()},
+    ("delete", f"{P}/icon"): None,
+    ("patch", f"{P}/onboarding"): {"current_step": 2},
+    ("post", f"{P}/onboarding/finish"): None,
+    ("post", f"{P}/sources"): {"type": "note", "text": "x"},
+    ("patch", f"{P}/sources/<uuid:source_id>"): {"label": "y"},
+    ("delete", f"{P}/sources/<uuid:source_id>"): None,
+    ("post", f"{P}/sources/<uuid:source_id>/resync"): None,
+    ("post", f"{P}/facts"): {"key": "pricing", "value": "Free"},
+    ("patch", f"{P}/facts/<uuid:fact_id>"): {"version": 1, "label": "y"},
+    ("delete", f"{P}/facts/<uuid:fact_id>"): None,
+    ("post", f"{P}/facts/<uuid:fact_id>/confirm"): {"version": 1},
+    ("post", f"{P}/conflicts/<uuid:conflict_id>/resolve"): {"resolution": "keep"},
+    ("post", f"{P}/audiences"): {"kind": "secondary", "name": "DevRel"},
+    ("patch", f"{P}/audiences/<uuid:audience_id>"): {"name": "y"},
+    ("delete", f"{P}/audiences/<uuid:audience_id>"): None,
+    ("post", f"{P}/competitors"): {"name": "Headway"},
+    ("patch", f"{P}/competitors/<uuid:competitor_id>"): {"name": "y"},
+    ("delete", f"{P}/competitors/<uuid:competitor_id>"): None,
+    ("post", f"{P}/goals"): GOAL,
+    ("patch", f"{P}/goals/<uuid:goal_id>"): {"target": 5},
+    ("delete", f"{P}/goals/<uuid:goal_id>"): None,
+    ("put", f"{P}/brand"): {"tone": "playful"},
+}
+ALLOWED_WHEN_ARCHIVED = {("delete", P), ("post", f"{P}/archive"), ("post", f"{P}/restore")}
+
+
+def product_routes():
+    return [(route, methods) for route, methods in scoped_routes() if route.startswith(P)]
+
+
+def send(client, method, route, url):
+    if method == "get":
+        return client.get(url)
+    body = WRITES[method, route]
+    if callable(body):
+        return getattr(client, method)(url, body(), format="multipart")
+    return getattr(client, method)(url, body)
+
+
+@pytest.fixture
+def world():
+    owner = make_user()
+    workspace = make_workspace(owner)
+    kit = make_product(workspace, "LaunchKit")
+    flow = make_product(workspace, "FlowDesk")
+    ids = fill_product(kit)
+    return owner, workspace, kit, flow, {**ids, "product_id": kit.pk}
+
+
+def test_every_write_route_has_a_body():
+    writes = {(m, route) for route, methods in product_routes() for m in methods if m != "get"}
+    assert writes == set(WRITES)
+
+
+@pytest.mark.parametrize("role", ["admin", "editor", "viewer"])
+def test_a_restricted_member_cannot_reach_another_product(world, role):
+    _, workspace, _, flow, ids = world
+    member = add_member(workspace, f"{role}@example.com", role, products=[flow])
+    client = client_for(member.user)
+    for route, methods in product_routes():
+        for method in methods:
+            response = send(client, method, route, url_for(route, ids))
+            assert response.status_code == 404, (role, method, route)
+
+
+def test_an_object_of_one_product_does_not_exist_under_another(world):
+    owner, _, _, flow, ids = world
+    client = client_for(owner)
+    tried = set()
+    for route, methods in product_routes():
+        if not set(PARAMETER.findall(route)) & set(OBJECT_IDS):
+            continue
+        url = url_for(route, {**ids, "product_id": flow.pk})
+        for method in methods:
+            response = send(client, method, route, url)
+            assert response.status_code == 404, (method, route, response.content)
+            tried |= set(PARAMETER.findall(route)) & set(OBJECT_IDS)
+    assert tried == set(OBJECT_IDS)
+
+
+def test_an_archived_product_is_read_only(world):
+    owner, _, kit, _, ids = world
+    client = client_for(owner)
+    assert client.post(f"/api/v1/products/{kit.pk}/archive").status_code == 200
+    events = AuditEvent.objects.count()
+    for route, methods in product_routes():
+        url = url_for(route, ids)
+        for method in methods:
+            if method == "get":
+                status = 404 if route.endswith("/icon") else 200
+                assert client.get(url).status_code == status, route
+            elif (method, route) not in ALLOWED_WHEN_ARCHIVED:
+                response = send(client, method, route, url)
+                assert_error(response, 409, "product_archived")
+    assert AuditEvent.objects.count() == events
+    assert client.post(f"/api/v1/products/{kit.pk}/restore").status_code == 200
+    assert client.patch(f"/api/v1/products/{kit.pk}", {"name": "Again"}).status_code == 200
+
+
+def test_a_viewer_reads_and_writes_nothing(world):
+    _, workspace, _, _, ids = world
+    client = client_for(add_member(workspace, "v@example.com", "viewer").user)
+    for route, methods in product_routes():
+        url = url_for(route, ids)
+        for method in methods:
+            response = send(client, method, route, url)
+            if method == "get":
+                assert response.status_code in (200, 404), route
+            else:
+                assert_error(response, 403, "permission_denied")
+
+
+def test_an_editor_edits_knowledge_but_not_the_product(world):
+    _, workspace, _, _, ids = world
+    client = client_for(add_member(workspace, "e@example.com", "editor").user)
+    base = f"/api/v1/products/{ids['product_id']}"
+    assert client.put(f"{base}/brand", {"tone": "playful"}).status_code == 200
+    assert client.post(f"{base}/competitors", {"name": "Headway"}).status_code == 201
+    assert_error(client.patch(base, {"name": "x"}), 403, "permission_denied")
+    assert_error(client.post(f"{base}/archive"), 403, "permission_denied")
+    assert_error(client.patch(f"{base}/onboarding", {"current_step": 2}), 403, "permission_denied")
+    assert Product.objects.get(pk=ids["product_id"]).status == "active"

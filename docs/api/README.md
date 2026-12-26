@@ -2,8 +2,10 @@
 
 Guide for the frontend. It describes only what exists today.
 
-**Status:** accounts, workspaces, members, invitations, notifications and audit history work.
-Products and everything inside them are not available yet.
+**Status:** accounts, workspaces, members, invitations, notifications, audit history, products,
+onboarding by hand, knowledge sources, facts, conflicts, audiences, competitors, brand guidelines
+and goals work. There is no AI yet: website pages are read into text, but nothing is extracted from
+them automatically. Agent runs, strategy, content, Telegram, reports and overviews are not available.
 
 | File | Contents |
 |---|---|
@@ -11,6 +13,8 @@ Products and everything inside them are not available yet.
 | `workspaces.md` | Workspaces, roles, members and invitations |
 | `notifications.md` | Notification center and preferences |
 | `audit.md` | Audit history |
+| `products.md` | Products, icons, archive and delete, onboarding, goals |
+| `intelligence.md` | Knowledge sources, facts, conflicts, audiences, competitors, brand |
 | `screens.md` | Every UI screen number with its endpoints |
 | `openapi.yaml` | Generated schema for types and clients |
 | `CHANGELOG.md` | What changed; breaking changes are marked |
@@ -51,7 +55,8 @@ Everything else answers `403` with code `email_not_verified`: show the verificat
 
 ## Idempotency-Key
 
-`POST /workspaces` and `POST /workspaces/{id}/invitations` accept an `Idempotency-Key` header (1 to
+`POST /workspaces`, `POST /workspaces/{id}/invitations`, `POST /workspaces/{id}/products` and
+`POST /products/{id}/sources` accept an `Idempotency-Key` header (1 to
 200 printable characters; a random UUID is a good choice). Make one per user action and reuse it
 when retrying after a timeout or a lost connection.
 
@@ -88,11 +93,28 @@ Codes specific to an endpoint are listed in the module files.
 | 405 | `method_not_allowed` | Wrong HTTP method | |
 | 415 | `unsupported_media_type` | Send `Content-Type: application/json` | |
 | 409 | `idempotency_conflict` | Idempotency-Key reused with a different body | |
+| 409 | `product_archived` | The product is archived and read-only | |
+| 413 | `file_too_large` | The upload is over its size limit | |
 | 429 | `throttled` | Too many requests | `{"retry_after": 30}` (seconds, also in `Retry-After`) |
 | 500 | `server_error` | Our fault; report the request id | |
 | 503 | `service_unavailable` | Temporarily unable to process sign-in style requests; retry later | |
 
-Requests and responses are JSON.
+Requests and responses are JSON, except uploads and downloads.
+
+## Uploads
+
+Two requests take `multipart/form-data` with a `file` part: `PUT /products/{id}/icon` and
+`POST /products/{id}/sources` for a document. They need the session cookie and `X-CSRFToken` like
+any write. With `fetch`, pass a `FormData` body and do **not** set `Content-Type` yourself.
+
+| Upload | Accepted, judged by content | Limit |
+|---|---|---|
+| Product icon | PNG, JPEG, WebP. **SVG is refused** (it can carry scripts) | 1 MB, 2048x2048 |
+| Document | PDF, plain text, Markdown (UTF-8) | 10 MB, PDF up to 200 pages |
+
+Files are private: there are no public file URLs. Read them with the session cookie through
+`GET /products/{id}/icon` and `GET /products/{id}/sources/{id}/file`. Show the icon with
+`<img crossorigin="use-credentials">` when the frontend is on another origin.
 
 ## Limits
 
@@ -108,6 +130,10 @@ Over a limit: `429 throttled`, with `details.retry_after` and the `Retry-After` 
 | Change email | 3 per hour per account |
 | Invitation emails (create and resend) | 20 per hour per sender, 100 per day per workspace |
 | Resending one invitation | 3 per hour |
+| Reading a source (adding a website, page or document, and re-sync) | 30 per hour per product, and 60 per hour per user across all products and workspaces |
+
+Fixed sizes: 50 sources, 200 facts, 20 audience segments, 30 competitors and 20 goals per product;
+a note up to 50,000 characters.
 
 ## Pagination
 

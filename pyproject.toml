@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
     "argon2-cffi>=25.1.0",
+    "beautifulsoup4>=4.15.0",
     "celery[redis]>=5.7.0",
     "cryptography>=51.0.1",
     "django>=6.1,<6.2",
@@ -13,7 +14,11 @@ dependencies = [
     "djangorestframework>=3.18.3",
     "drf-spectacular>=0.30.0",
     "gunicorn>=27.0.1",
+    "httpcore>=1.0.9",
+    "httpx>=0.29.0",
+    "pillow>=13.0.0",
     "psycopg[binary,pool]>=3.3.11",
+    "pypdf>=7.4.2",
     "redis>=8.2.1",
     "uvicorn[standard]>=0.58.0",
 ]

@@ -22,6 +22,7 @@ COPY manage.py ./
 COPY config ./config
 COPY apps ./apps
 RUN DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py collectstatic --noinput
+RUN mkdir -p var/private && chown mavio:mavio var/private
 USER mavio
 EXPOSE 8000
 # --no-proxy-headers: only TRUSTED_PROXIES decides whether X-Forwarded-For is believed.

@@ -4,7 +4,9 @@ import hashlib
 import json
 from datetime import timedelta
 
+from django.core.files.uploadedfile import UploadedFile
 from django.db import IntegrityError, transaction
+from django.http import QueryDict
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.response import Response
@@ -15,6 +17,26 @@ from apps.core.models import IdempotencyRecord
 
 LIFETIME = timedelta(hours=24)
 MAX_KEY_LENGTH = 200
+
+
+def _payload(data):
+    """The request body in a hashable form; an uploaded file counts by name and content."""
+    if not isinstance(data, QueryDict):
+        return data
+    payload = {}
+    for name, values in data.lists():
+        payload[name] = [
+            _fingerprint(value) if isinstance(value, UploadedFile) else value for value in values
+        ]
+    return payload
+
+
+def _fingerprint(upload):
+    digest = hashlib.sha256()
+    for chunk in upload.chunks():
+        digest.update(chunk)
+    upload.seek(0)
+    return [upload.name, digest.hexdigest()]
 
 
 def idempotent(request, handler) -> Response:
@@ -28,7 +50,7 @@ def idempotent(request, handler) -> Response:
     if not 0 < len(key) <= MAX_KEY_LENGTH or not key.isprintable():
         raise APIError("validation_error", "Invalid Idempotency-Key header.")
 
-    canonical = json.dumps(request.data, sort_keys=True, cls=JSONEncoder)
+    canonical = json.dumps(_payload(request.data), sort_keys=True, cls=JSONEncoder)
     request_hash = hashlib.sha256(canonical.encode()).hexdigest()
     scope = {"user": request.user, "endpoint": f"{request.method} {request.path}", "key": key}
 
