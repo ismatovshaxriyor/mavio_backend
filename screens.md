@@ -162,7 +162,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 111 | Content changed after approval | `P/content/{id}/versions`, `P/content/{id}/submit` | ready ("revert to approved" is `restore`, then approve again) |
 | 112 | Scheduled content details | `P/content/{id}/schedule`, `P/content/{id}/unschedule`, `P/calendar` | ready |
 | 113 | Publishing in progress | `P/publications` | ready (read the publication again every few seconds) |
-| 114 | Published content details | `P/publications`, `P/content/{id}/duplicate` | ready (no click numbers yet) |
+| 114 | Published content details | `P/publications/{id}`, `P/content/{id}/duplicate` | ready (clicks only; signups are not measured) |
 | 115 | Publishing failed, with recovery | `P/publications/{id}/retry` | ready |
 | 116 | Publishing outcome uncertain | `P/publications/{id}/mark-published`, `P/publications/{id}/confirm-not-sent` | ready |
 | 117 | Content editor (dark) | `P/content/{id}/versions`, `P/content/{id}/submit` | ready |
@@ -173,9 +173,9 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 120 | Integrations overview | `P/integrations/telegram`, `P/tracking` | ready (Telegram only; tracked links are planned) |
-| 121 | Integrations, no connected channels | `P/integrations/telegram` | ready (Telegram only; tracked links are planned) |
-| 122 | Integrations overview (dark) | `P/integrations/telegram`, `P/tracking` | ready (Telegram only; tracked links are planned) |
+| 120 | Integrations overview | `P/integrations/telegram`, `P/tracking` | ready |
+| 121 | Integrations, no connected channels | `P/integrations/telegram` | ready |
+| 122 | Integrations overview (dark) | `P/integrations/telegram`, `P/tracking` | ready |
 | 123 | Telegram setup 1: introduction | `P/integrations/telegram` | ready |
 | 124 | Telegram setup 2: create bot | `P/integrations/telegram` | ready |
 | 125 | Telegram setup 3: enter bot token | `P/integrations/telegram/token` | ready |
@@ -197,9 +197,9 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 141 | Disconnect confirmation | `P/integrations/telegram/disconnect` | ready |
 | 142 | Telegram activity history | `P/integrations/telegram/activity` | ready |
 | 143 | Telegram integration details (dark) | `P/integrations/telegram`, `P/integrations/telegram/verify` | ready |
-| 144 | Tracked links and UTM configuration | `P/tracking` | planned |
-| 145 | Test tracked link and verification | `P/tracking/test` | planned |
-| 146 | Workspace integration health | `W/integration-health` | planned |
+| 144 | Tracked links and UTM configuration | `P/tracking`, `P/content/{id}/track-links` | ready |
+| 145 | Test tracked link and verification | `P/tracking/test`, `P/links/{id}` | ready (the person opens the test link; then read it) |
+| 146 | Workspace integration health | `W/integration-health`, `W/integration-health/check` | ready |
 
 ## Reports and goals
 

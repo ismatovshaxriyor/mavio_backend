@@ -4,6 +4,11 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Tracked links, clicks and integration health (`tracking.md`): `P/tracking`, `P/tracking/test`,
+  `P/links`, `POST content/{id}/track-links`, `W/integration-health`, the public `/lk/{slug}`.
+- A version has `tracked_links` and may have `source: "links"`. New blocking check
+  `tracked_link_broken`. Mavio's drafts carry tracked links when tracking is on.
+- Goals have `current` and publications (detail) have `clicks`: `{value, status, source, reason}`.
 - Telegram connection (`telegram.md`) and publishing (`publishing.md`): approved posts are sent.
 - **BREAKING:** `approve` with a time, `schedule` need a connected channel
   (`409 channel_not_connected`). Posts scheduled before must be approved again after connecting.
