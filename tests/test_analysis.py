@@ -436,3 +436,26 @@ def test_accepting_the_suggested_primary_keeps_it(acme, provider, deliver):
     first = Audience.objects.get()
     assert client.patch(url(product, f"/audiences/{first.pk}"), {}).status_code == 200
     assert segments() == {"First": ("primary", "confirmed")}
+
+
+def test_prices_written_with_spaces_are_kept_and_invented_phrase_figures_dropped(
+    website, provider, deliver
+):
+    price = "Obuna narxi oyiga 45\u00a0000 so'mdan boshlanadi"
+    website.page("/pricing", f"<p>{price}. {AUDIENCE}.</p>")
+    _, client, product = world(website.url("/"))
+    people = audiences()
+    people["segments"][0]["pain_points"] = ["Pays 45,000 so'm today", "Loses 7 hours a week"]
+    people["segments"][0]["buying_triggers"] = ["A 45 000 budget", "A 90 000 budget"]
+    queue_answers(
+        provider, info=information(pricing=[item("45,000 so'mdan", price)]), people=people
+    )
+    run = analyze(client, product, deliver)
+    assert run["status"] == "completed", run
+    assert facts(product)["pricing"].value == "45,000 so'mdan"
+    segment = Audience.objects.get(product=product)
+    assert segment.pain_points == ["Pays 45,000 so'm today"]
+    assert segment.buying_triggers == ["A 45 000 budget"]
+    assert run["stages"][3]["summary"].endswith(
+        "2 could not be verified in the text and were left out."
+    )

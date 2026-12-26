@@ -9,8 +9,9 @@
 .venv/
 __pycache__/
 *.py[cod]
-.pytest_cache/
-.ruff_cache/
+# Also when they are links, and the copies with " 2" in the name.
+.pytest_cache*
+.ruff_cache*
 .coverage
 htmlcov/
 

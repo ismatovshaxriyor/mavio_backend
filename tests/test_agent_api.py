@@ -46,10 +46,10 @@ def test_the_overview_shows_only_what_is_measured():
     assert data["last_activity_at"] is None
     metrics = data["metrics"]
     assert metrics["waiting_for_approval"] == {
-        "value": None,
-        "status": "unavailable",
-        "source": None,
-        "reason": "There is nothing to approve yet.",
+        "value": 0,
+        "status": "measured",
+        "source": "strategy_versions",
+        "reason": None,
     }
     assert metrics["active_runs"]["value"] == 0
     assert metrics["ai_cost_month"]["value"] == "0.000000"
@@ -166,7 +166,8 @@ def test_workspace_activity_shows_the_members_products_only():
     assert rows["LaunchKit"]["current_run"]["id"] == str(running.pk)
     assert rows["FlowDesk"]["state"]["status"] == "paused"
     assert rows["FlowDesk"]["failed_or_partial_7d"]["value"] == 1
-    assert rows["FlowDesk"]["pending_approvals"]["status"] == "unavailable"
+    approvals = rows["FlowDesk"]["pending_approvals"]
+    assert (approvals["status"], approvals["value"]) == ("measured", 0)
 
     member = add_member(workspace, "r@example.com", "viewer", products=[other])
     results = client_for(member.user).get(path).json()["results"]

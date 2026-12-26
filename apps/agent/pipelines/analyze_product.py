@@ -5,9 +5,6 @@ is written only with the last stage, so a run that stops before it changes nothi
 one duplicates nothing.
 """
 
-import re
-import unicodedata
-
 from django.http import Http404
 from django.utils import timezone
 from rest_framework import status
@@ -24,6 +21,7 @@ from apps.audit.services import record
 from apps.core import safe_http
 from apps.core.choices import Language
 from apps.core.errors import APIError
+from apps.core.text import Figures, flat
 from apps.intelligence import services as intelligence
 from apps.intelligence import sync
 from apps.intelligence.models import (
@@ -263,40 +261,19 @@ def _excerpts(sources) -> list[str]:
     return ["\n\n".join(block) for block in blocks]
 
 
-# What models change when they copy a passage. NFKC leaves all of these as they are.
-_TYPOGRAPHY = str.maketrans(
-    {
-        **dict.fromkeys("\u2018\u2019\u201a\u201b\u02bc\u2032", "'"),
-        **dict.fromkeys("\u201c\u201d\u201e\u201f\u00ab\u00bb\u2033", '"'),
-        **dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212", "-"),
-        # Invisible: soft hyphen, zero-width space and joiners, word joiner, byte order mark.
-        **dict.fromkeys("\u00ad\u200b\u200c\u200d\u2060\ufeff", None),
-    }
-)
-
-
-def _flat(text: str) -> str:
-    """For comparing only: what is stored stays as it was."""
-    text = unicodedata.normalize("NFKC", text).translate(_TYPOGRAPHY)
-    return " ".join(text.split()).casefold()
-
-
-def _numbers(text: str) -> set[str]:
-    return set(re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d{3})", "", _flat(text))))
-
-
 class _Checker:
     """Accepts an item only if its quote is in the text of the source it names."""
 
     def __init__(self, sources):
         self.sources = sources
-        self.pages = [[(url, _flat(text)) for url, text in _pages(s)] for s in sources]
+        self.pages = [[(url, flat(text)) for url, text in _pages(s)] for s in sources]
+        self.figures = [Figures(source.text) for source in sources]
         self.dropped = 0
 
     def check(self, value: str, number: int, quote: str, *, contains_value=False) -> dict | None:
         value = " ".join(value.replace("\x00", "").split())[:300]
         quote = " ".join(quote.split())
-        wanted = _flat(quote)
+        wanted = flat(quote)
         found = None
         # The shortest quote counts what can be seen.
         long_enough = len(wanted) >= MIN_QUOTE and len(quote) <= MAX_QUOTE
@@ -305,8 +282,8 @@ class _Checker:
         if found is not None:
             source = self.sources[number - 1]
             # A figure that is nowhere in the source was made up, however good the quote.
-            if _numbers(value) <= _numbers(source.text) and (
-                not contains_value or _flat(value) in wanted
+            if self.figures[number - 1].covers(value) and (
+                not contains_value or flat(value) in wanted
             ):
                 return {
                     "value": value,
@@ -316,6 +293,13 @@ class _Checker:
                 }
         self.dropped += 1
         return None
+
+    def phrases(self, values, number: int) -> list[str]:
+        """Short phrases without a quote of their own; their figures must be in the source."""
+        found = _phrases(values)
+        kept = [value for value in found if self.figures[number - 1].covers(value)]
+        self.dropped += len(found) - len(kept)
+        return kept
 
     def items(self, items, limit, **kwargs) -> list[dict]:
         checked = (self.check(i.value, i.source, i.quote, **kwargs) for i in items[: limit * 2])
@@ -392,9 +376,9 @@ def identify_audience(context):
             segments.append(
                 {
                     "name": item["value"][:200],
-                    "pain_points": _phrases(segment.pain_points),
-                    "desired_outcomes": _phrases(segment.desired_outcomes),
-                    "buying_triggers": _phrases(segment.buying_triggers),
+                    "pain_points": checker.phrases(segment.pain_points, segment.source),
+                    "desired_outcomes": checker.phrases(segment.desired_outcomes, segment.source),
+                    "buying_triggers": checker.phrases(segment.buying_triggers, segment.source),
                 }
             )
     return _found(checker, {"segments": segments}, "Possible customer segments")

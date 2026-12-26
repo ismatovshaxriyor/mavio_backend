@@ -1,0 +1,184 @@
+"""Read queries: versions, readiness and what a generation may be told."""
+
+from apps.agent.models import AgentRun
+from apps.intelligence.models import (
+    Audience,
+    AudienceKind,
+    BrandGuideline,
+    Competitor,
+    Fact,
+    KnowledgeSource,
+    Origin,
+    ReviewStatus,
+    SourceStatus,
+)
+from apps.products.selectors import REQUIRED_FACTS
+from apps.reports.models import Goal
+from apps.strategy import sections
+from apps.strategy.models import (
+    GenerationBrief,
+    SectionSuggestion,
+    StrategyVersion,
+    SuggestionStatus,
+    VersionStatus,
+)
+
+GENERATE = "generate_strategy"
+
+
+def goal_of(product, goal_id=None) -> Goal | None:
+    goals = Goal.objects.filter(product=product)
+    return (goals.filter(pk=goal_id) if goal_id else goals.filter(is_primary=True)).first()
+
+
+def audience_of(product, audience_id=None) -> Audience | None:
+    """A confirmed one: the primary segment unless another is named."""
+    audiences = Audience.objects.filter(product=product, status=ReviewStatus.CONFIRMED)
+    if audience_id:
+        return audiences.filter(pk=audience_id).first()
+    return audiences.filter(kind=AudienceKind.PRIMARY).first()
+
+
+def readiness(product, *, goal_id=None, audience_id=None) -> dict:
+    """Screen 35, from what is stored now."""
+    facts = list(Fact.objects.filter(product=product).values_list("key", "status"))
+    confirmed = {key for key, status in facts if status == ReviewStatus.CONFIRMED}
+    confirmed_count = sum(status == ReviewStatus.CONFIRMED for _, status in facts)
+    sources = KnowledgeSource.objects.filter(
+        product=product, status__in=(SourceStatus.READY, SourceStatus.PARTIAL)
+    ).count()
+    goal = goal_of(product, goal_id)
+    audience = audience_of(product, audience_id)
+    brand = BrandGuideline.objects.filter(product=product).first()
+    items = [
+        {
+            "key": "product_knowledge",
+            "required": True,
+            "status": "ready" if confirmed >= set(REQUIRED_FACTS) else "missing",
+            "detail": {
+                "confirmed_facts": confirmed_count,
+                "unconfirmed_facts": len(facts) - confirmed_count,
+                "sources": sources,
+                "missing_facts": [key.value for key in REQUIRED_FACTS if key not in confirmed],
+            },
+        },
+        {
+            "key": "target_audience",
+            "required": True,
+            "status": "ready" if audience else "missing",
+            "detail": {"audience_id": str(audience.pk), "name": audience.name}
+            if audience
+            else None,
+        },
+        {
+            "key": "marketing_goal",
+            "required": True,
+            "status": "ready" if goal else "missing",
+            "detail": {"goal_id": str(goal.pk)} if goal else None,
+        },
+        {
+            "key": "brand_preferences",
+            "required": False,
+            "status": "ready" if brand and brand.tone else "missing",
+            "detail": {"tone": brand.tone} if brand and brand.tone else None,
+        },
+        # There is no channel connection yet; a strategy does not need one.
+        {"key": "telegram_channel", "required": False, "status": "unavailable", "detail": None},
+    ]
+    ready = all(item["status"] == "ready" for item in items if item["required"])
+    return {"ready": ready, "items": items}
+
+
+def _fact_text(fact) -> str:
+    return "; ".join(fact.value) if isinstance(fact.value, list) else str(fact.value)
+
+
+def knowledge(product, *, audience_id=None) -> dict:
+    """What a model may be told about the product, split by whether a person has confirmed it."""
+    facts = list(Fact.objects.filter(product=product).order_by("created_at", "pk"))
+    confirmed, unconfirmed = [], []
+    for fact in facts:
+        target = confirmed if fact.status == ReviewStatus.CONFIRMED else unconfirmed
+        target.append((fact.label, _fact_text(fact)))
+    profile = [("Category", product.category), ("Description", product.description)]
+    profile.append(("Target market", product.target_market))
+    confirmed += [(label, value) for label, value in profile if value]
+    audience = audience_of(product, audience_id)
+    for competitor in Competitor.objects.filter(product=product).order_by("created_at", "pk"):
+        # One found by the analysis has not been looked at by a person.
+        target = confirmed if competitor.origin == Origin.USER else unconfirmed
+        target.append(("Competitor", competitor.name))
+    brand = BrandGuideline.objects.filter(product=product).first()
+    return {
+        "confirmed": confirmed,
+        "unconfirmed": unconfirmed,
+        "audience": audience,
+        "brand": brand,
+    }
+
+
+# Versions
+
+
+def versions(product, *, status=None):
+    queryset = StrategyVersion.objects.filter(product=product).select_related("based_on")
+    return queryset.filter(status=status) if status else queryset
+
+
+def open_suggestions(version):
+    """Those a person can still accept or discard, newest first: none once it is not a draft."""
+    if version.status != VersionStatus.DRAFT:
+        return SectionSuggestion.objects.none()
+    return SectionSuggestion.objects.filter(
+        version=version, status__in=(SuggestionStatus.PENDING, SuggestionStatus.READY)
+    ).order_by("-created_at")
+
+
+def generation(product) -> dict | None:
+    """The latest generation and the draft it writes (screens 37 and 38)."""
+    run = (
+        AgentRun.objects.filter(product=product, operation=GENERATE)
+        .order_by("-number")
+        .values("pk", "status")
+        .first()
+    )
+    if run is None:
+        return None
+    brief = GenerationBrief.objects.filter(run_id=run["pk"]).values("version_id").first()
+    version_id = brief["version_id"] if brief else None
+    return {"run_id": run["pk"], "status": run["status"], "version_id": version_id}
+
+
+def current(product) -> dict:
+    """Screens 35 and 42."""
+    return {
+        "active": versions(product, status=VersionStatus.ACTIVE).first(),
+        "draft": versions(product, status=VersionStatus.DRAFT).order_by("-updated_at").first(),
+        "generation": generation(product),
+    }
+
+
+IMPACT = (
+    "Activating {number} only applies to weekly plans made after it. Nothing that was already "
+    "approved or scheduled is changed."
+)
+
+
+def compare(older, newer) -> dict:
+    """Section by section, only what differs (screen 53)."""
+    changes = [
+        {
+            "section": name,
+            "label": label,
+            "before": older.content.get(name),
+            "after": newer.content.get(name),
+        }
+        for name, (label, _) in sections.SECTIONS.items()
+        if older.content.get(name) != newer.content.get(name)
+    ]
+    return {
+        "from": older,
+        "to": newer,
+        "changes": changes,
+        "impact": IMPACT.format(number=newer.number),
+    }

@@ -16,6 +16,7 @@ from apps.agent.models import (
     RunStage,
     RunStatus,
 )
+from apps.strategy.models import StrategyVersion, VersionStatus
 from apps.usage.models import UsageRecord
 from apps.usage.selectors import TOKENS, current_period
 from apps.workspaces.access import accessible_products, get_product_or_404
@@ -69,11 +70,17 @@ def _measured(value, source):
     return {"value": value, "status": "measured", "source": source, "reason": None}
 
 
-def _unavailable(reason):
-    return {"value": None, "status": "unavailable", "source": None, "reason": reason}
-
-
-_NO_APPROVALS = "There is nothing to approve yet."
+def _waiting(products) -> dict:
+    """By product id: strategy drafts that are complete and wait for a decision."""
+    rows = (
+        StrategyVersion.objects.filter(
+            product__in=products, status=VersionStatus.DRAFT, complete=True
+        )
+        .values("product_id")
+        .annotate(total=Count("pk"))
+        .order_by()
+    )
+    return {row["product_id"]: row["total"] for row in rows}
 
 
 def _run_counts(products) -> dict:
@@ -126,7 +133,9 @@ def overview(product) -> dict:
         "last_activity_at": counts["last_activity"],
         "metrics": {
             "active_runs": _measured(counts["active"], "agent_runs"),
-            "waiting_for_approval": _unavailable(_NO_APPROVALS),
+            "waiting_for_approval": _measured(
+                _waiting([product]).get(product.pk, 0), "strategy_versions"
+            ),
             "completed_7d": _measured(counts["completed"], "agent_runs"),
             "failed_or_partial_7d": _measured(counts["unfinished"], "agent_runs"),
             "ai_cost_month": _measured(f"{cost:.6f}", "usage_records"),
@@ -139,6 +148,7 @@ def activity(membership) -> list[dict]:
     products = list(accessible_products(membership).order_by("name", "pk"))
     counts = _run_counts(products)
     costs = _month_costs(membership.workspace, products)
+    waiting = _waiting(products)
     states = {
         state.product_id: state
         for state in AgentState.objects.select_related("paused_by").filter(product__in=products)
@@ -157,7 +167,7 @@ def activity(membership) -> list[dict]:
                 "product_status": product.status,
                 "state": _state(states.get(product.pk)),
                 "current_run": current.get(product.pk),
-                "pending_approvals": _unavailable(_NO_APPROVALS),
+                "pending_approvals": _measured(waiting.get(product.pk, 0), "strategy_versions"),
                 "failed_or_partial_7d": _measured(row["unfinished"], "agent_runs"),
                 "ai_cost_month": _measured(f"{costs.get(product.pk, ZERO):.6f}", "usage_records"),
                 "last_activity_at": row["last_activity"],

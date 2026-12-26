@@ -3556,6 +3556,911 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: service_unavailable
+  /api/v1/products/{product_id}/strategies/current:
+    get:
+      operationId: products_strategies_current_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyCurrent'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/strategies/generate:
+    post:
+      operationId: products_strategies_generate_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StrategyConfigRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, strategy_not_ready, run_in_progress, agent_paused,
+            idempotency_conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured, service_unavailable
+  /api/v1/products/{product_id}/strategies/readiness:
+    get:
+      operationId: products_strategies_readiness_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyReadiness'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/strategies/versions:
+    get:
+      operationId: products_strategies_versions_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: status
+        schema:
+          enum:
+          - draft
+          - active
+          - superseded
+          - archived
+          - rejected
+          type: string
+          minLength: 1
+        description: |-
+          * `draft` - Draft
+          * `active` - Active
+          * `superseded` - Superseded
+          * `archived` - Archived
+          * `rejected` - Rejected
+      tags:
+      - strategy
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStrategyVersionList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+    post:
+      operationId: products_strategies_versions_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualDraftRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyVersionDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, idempotency_conflict
+  /api/v1/products/{product_id}/strategies/versions/{version_id}:
+    get:
+      operationId: products_strategies_versions_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyVersionDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/strategies/versions/{version_id}/approve:
+    post:
+      operationId: products_strategies_versions_approve_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyVersionDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, version_not_editable, strategy_incomplete
+  /api/v1/products/{product_id}/strategies/versions/{version_id}/compare/{other_id}:
+    get:
+      operationId: products_strategies_versions_compare_retrieve
+      parameters:
+      - in: path
+        name: other_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyComparison'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/strategies/versions/{version_id}/draft:
+    post:
+      operationId: products_strategies_versions_draft_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyVersionDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, idempotency_conflict
+  /api/v1/products/{product_id}/strategies/versions/{version_id}/reject:
+    post:
+      operationId: products_strategies_versions_reject_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyVersionDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_not_editable
+  /api/v1/products/{product_id}/strategies/versions/{version_id}/revise-section:
+    post:
+      operationId: products_strategies_versions_revise_section_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Suggestion'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_not_editable, section_empty, run_in_progress,
+            agent_paused, idempotency_conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured, service_unavailable
+  /api/v1/products/{product_id}/strategies/versions/{version_id}/sections/{section}:
+    put:
+      operationId: products_strategies_versions_sections_update
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: section
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SectionWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyVersionDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, version_not_editable
+  /api/v1/products/{product_id}/strategies/versions/{version_id}/suggestions/{suggestion_id}:
+    get:
+      operationId: products_strategies_versions_suggestions_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: suggestion_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Suggestion'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/strategies/versions/{version_id}/suggestions/{suggestion_id}/accept:
+    post:
+      operationId: products_strategies_versions_suggestions_accept_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: suggestion_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StrategyVersionDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, suggestion_not_ready, version_conflict, version_not_editable
+  /api/v1/products/{product_id}/strategies/versions/{version_id}/suggestions/{suggestion_id}/discard:
+    post:
+      operationId: products_strategies_versions_suggestions_discard_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: suggestion_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: version_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - strategy
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Suggestion'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, suggestion_not_ready
   /api/v1/runs/{run_id}:
     get:
       operationId: runs_retrieve
@@ -4026,6 +4931,8 @@ paths:
           - budget.changed
           - agent.paused
           - agent.resumed
+          - strategy.approved
+          - strategy.rejected
           type: string
           minLength: 1
         description: |-
@@ -4055,6 +4962,8 @@ paths:
           * `budget.changed` - Budget Changed
           * `agent.paused` - Agent Paused
           * `agent.resumed` - Agent Resumed
+          * `strategy.approved` - Strategy Approved
+          * `strategy.rejected` - Strategy Rejected
       - in: query
         name: actor_type
         schema:
@@ -5468,6 +6377,14 @@ paths:
           description: validation_error
 components:
   schemas:
+    AcceptRequest:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+      required:
+      - revision
     AccountLinkRequest:
       type: object
       properties:
@@ -5510,6 +6427,8 @@ components:
       - budget.changed
       - agent.paused
       - agent.resumed
+      - strategy.approved
+      - strategy.rejected
       type: string
       description: |-
         * `workspace.created` - Workspace Created
@@ -5538,6 +6457,8 @@ components:
         * `budget.changed` - Budget Changed
         * `agent.paused` - Agent Paused
         * `agent.resumed` - Agent Resumed
+        * `strategy.approved` - Strategy Approved
+        * `strategy.rejected` - Strategy Rejected
     Activity:
       type: object
       properties:
@@ -5755,6 +6676,20 @@ components:
           type: string
           format: uuid
           description: 'Analyze this source only. Absent: the whole product.'
+    ApproveRequest:
+      type: object
+      properties:
+        number:
+          type: string
+          minLength: 1
+          maxLength: 20
+        content_hash:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - content_hash
+      - number
     AssignableRoleEnum:
       enum:
       - admin
@@ -6105,6 +7040,11 @@ components:
       required:
       - current_password
       - new_password
+    ChannelEnum:
+      enum:
+      - telegram
+      type: string
+      description: '* `telegram` - telegram'
     Checklist:
       type: object
       properties:
@@ -6719,6 +7659,17 @@ components:
       required:
       - csrf_token
       - user
+    ManualDraftRequest:
+      type: object
+      properties:
+        starts_on:
+          type: string
+          format: date
+        duration_days:
+          type: integer
+          maximum: 180
+          minimum: 7
+          default: 30
     Marked:
       type: object
       properties:
@@ -7315,6 +8266,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Source'
+    PaginatedStrategyVersionList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StrategyVersion'
     PaginatedUsageRecordList:
       type: object
       required:
@@ -7818,6 +8788,13 @@ components:
       - email
       - full_name
       - password
+    RejectRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
     Removal:
       type: object
       properties:
@@ -7862,6 +8839,20 @@ components:
       description: |-
         * `needs_review` - Needs Review
         * `confirmed` - Confirmed
+    ReviseRequest:
+      type: object
+      properties:
+        section:
+          $ref: '#/components/schemas/SectionEnum'
+        instructions:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        content:
+          description: The section as it is on screen, if it has unsaved changes.
+      required:
+      - instructions
+      - section
     Revoked:
       type: object
       properties:
@@ -8090,6 +9081,33 @@ components:
       description: |-
         * `workspace` - workspace
         * `products` - products
+    SectionEnum:
+      enum:
+      - direction
+      - objectives
+      - audience_channel
+      - pillars
+      - themes
+      - risks
+      type: string
+      description: |-
+        * `direction` - direction
+        * `objectives` - objectives
+        * `audience_channel` - audience_channel
+        * `pillars` - pillars
+        * `themes` - themes
+        * `risks` - risks
+    SectionWriteRequest:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+        content:
+          description: The whole section, in the shape of `sections`.
+      required:
+      - content
+      - revision
     Session:
       type: object
       properties:
@@ -8431,6 +9449,684 @@ components:
         * `accepted` - Accepted
         * `revoked` - Revoked
         * `expired` - Expired
+    StrategyAuthorEnum:
+      enum:
+      - person
+      - mavio
+      type: string
+      description: |-
+        * `person` - Person
+        * `mavio` - Mavio
+    StrategyChange:
+      type: object
+      properties:
+        section:
+          type: string
+        label:
+          type: string
+        before:
+          nullable: true
+        after:
+          nullable: true
+      required:
+      - after
+      - before
+      - label
+      - section
+    StrategyComparison:
+      type: object
+      properties:
+        from:
+          $ref: '#/components/schemas/StrategyVersion'
+        to:
+          $ref: '#/components/schemas/StrategyVersion'
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/StrategyChange'
+        impact:
+          type: string
+      required:
+      - changes
+      - from
+      - impact
+      - to
+    StrategyConfigRequest:
+      type: object
+      description: Screen 36. It guides one draft and changes nothing in the knowledge
+        base.
+      properties:
+        goal_id:
+          type: string
+          format: uuid
+          description: 'Absent: the primary goal.'
+        audience_id:
+          type: string
+          format: uuid
+          description: 'A confirmed segment. Absent: the primary one.'
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          default: telegram
+        duration_days:
+          type: integer
+          maximum: 180
+          minimum: 7
+          default: 30
+        starts_on:
+          type: string
+          format: date
+          description: 'Absent: today in the product''s time zone.'
+        posts_per_week:
+          type: integer
+          maximum: 14
+          minimum: 1
+          default: 3
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+        brand_restrictions:
+          type: string
+          default: ''
+          maxLength: 1000
+        instructions:
+          type: string
+          default: ''
+          maxLength: 2000
+    StrategyCurrent:
+      type: object
+      properties:
+        active:
+          allOf:
+          - $ref: '#/components/schemas/StrategyVersionDetail'
+          nullable: true
+        draft:
+          allOf:
+          - $ref: '#/components/schemas/StrategyVersion'
+          nullable: true
+        generation:
+          allOf:
+          - $ref: '#/components/schemas/StrategyGeneration'
+          nullable: true
+      required:
+      - active
+      - draft
+      - generation
+    StrategyGeneration:
+      type: object
+      properties:
+        run_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          description: A run status.
+        version_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - run_id
+      - status
+      - version_id
+    StrategyReadiness:
+      type: object
+      properties:
+        ready:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StrategyReadinessItem'
+      required:
+      - items
+      - ready
+    StrategyReadinessItem:
+      type: object
+      properties:
+        key:
+          type: string
+        required:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/StrategyReadinessItemStatusEnum'
+        detail:
+          nullable: true
+      required:
+      - detail
+      - key
+      - required
+      - status
+    StrategyReadinessItemStatusEnum:
+      enum:
+      - ready
+      - missing
+      - unavailable
+      type: string
+      description: |-
+        * `ready` - ready
+        * `missing` - missing
+        * `unavailable` - unavailable
+    StrategyStatusEnum:
+      enum:
+      - draft
+      - active
+      - superseded
+      - archived
+      - rejected
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `active` - Active
+        * `superseded` - Superseded
+        * `archived` - Archived
+        * `rejected` - Rejected
+    StrategyVersion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          $ref: '#/components/schemas/StrategyStatusEnum'
+        title:
+          type: string
+          nullable: true
+          readOnly: true
+        starts_on:
+          type: string
+          nullable: true
+          readOnly: true
+        ends_on:
+          type: string
+          nullable: true
+          readOnly: true
+        author:
+          $ref: '#/components/schemas/StrategyAuthorEnum'
+        author_name:
+          type: string
+        based_on:
+          allOf:
+          - $ref: '#/components/schemas/StrategyVersionRef'
+          nullable: true
+        change_summary:
+          type: string
+        complete:
+          type: boolean
+        revision:
+          type: integer
+        content_hash:
+          type: string
+          readOnly: true
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        rejected_at:
+          type: string
+          format: date-time
+          nullable: true
+        rejected_by:
+          type: string
+          nullable: true
+          readOnly: true
+        rejection_reason:
+          type: string
+      required:
+      - approved_at
+      - approved_by
+      - author
+      - author_name
+      - based_on
+      - change_summary
+      - complete
+      - content_hash
+      - created_at
+      - ends_on
+      - id
+      - number
+      - rejected_at
+      - rejected_by
+      - rejection_reason
+      - revision
+      - run_id
+      - starts_on
+      - status
+      - title
+      - updated_at
+    StrategyVersionDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          $ref: '#/components/schemas/StrategyStatusEnum'
+        title:
+          type: string
+          nullable: true
+          readOnly: true
+        starts_on:
+          type: string
+          nullable: true
+          readOnly: true
+        ends_on:
+          type: string
+          nullable: true
+          readOnly: true
+        author:
+          $ref: '#/components/schemas/StrategyAuthorEnum'
+        author_name:
+          type: string
+        based_on:
+          allOf:
+          - $ref: '#/components/schemas/StrategyVersionRef'
+          nullable: true
+        change_summary:
+          type: string
+        complete:
+          type: boolean
+        revision:
+          type: integer
+        content_hash:
+          type: string
+          readOnly: true
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        rejected_at:
+          type: string
+          format: date-time
+          nullable: true
+        rejected_by:
+          type: string
+          nullable: true
+          readOnly: true
+        rejection_reason:
+          type: string
+        config:
+          description: What was asked of the generation; {} by hand.
+        sections:
+          description: All sections of a version; a partial draft has nulls.
+          properties:
+            period:
+              additionalProperties: false
+              properties:
+                starts_on:
+                  format: date
+                  type: string
+                ends_on:
+                  format: date
+                  type: string
+              required:
+              - starts_on
+              - ends_on
+              type: object
+              nullable: true
+            direction:
+              additionalProperties: false
+              properties:
+                title:
+                  maxLength: 150
+                  minLength: 1
+                  type: string
+                summary:
+                  maxLength: 2000
+                  minLength: 1
+                  type: string
+                rationale:
+                  maxLength: 2000
+                  minLength: 1
+                  type: string
+              required:
+              - title
+              - summary
+              - rationale
+              type: object
+              nullable: true
+            objectives:
+              additionalProperties: false
+              properties:
+                items:
+                  items:
+                    additionalProperties: false
+                    properties:
+                      name:
+                        maxLength: 200
+                        minLength: 1
+                        type: string
+                      kpi:
+                        maxLength: 100
+                        minLength: 1
+                        type: string
+                      tracking:
+                        enum:
+                        - measured
+                        - manual
+                        - unavailable
+                        type: string
+                      primary:
+                        type: boolean
+                      target:
+                        maximum: 1000000000
+                        minimum: 0
+                        type: integer
+                        nullable: true
+                      cadence:
+                        enum:
+                        - weekly
+                        - total
+                        type: string
+                        nullable: true
+                      target_source:
+                        enum:
+                        - goal
+                        - person
+                        - assumption
+                        type: string
+                        nullable: true
+                      baseline:
+                        maximum: 1000000000
+                        minimum: 0
+                        type: integer
+                        nullable: true
+                    required:
+                    - name
+                    - kpi
+                    - tracking
+                    type: object
+                  maxItems: 6
+                  minItems: 1
+                  type: array
+              required:
+              - items
+              type: object
+              nullable: true
+            audience_channel:
+              additionalProperties: false
+              properties:
+                audience:
+                  maxLength: 200
+                  minLength: 1
+                  type: string
+                pain_points:
+                  items:
+                    maxLength: 300
+                    minLength: 1
+                    type: string
+                  maxItems: 5
+                  type: array
+                desired_outcomes:
+                  items:
+                    maxLength: 300
+                    minLength: 1
+                    type: string
+                  maxItems: 5
+                  type: array
+                channel:
+                  type: string
+                  enum:
+                  - telegram
+                posts_per_week:
+                  maximum: 21
+                  minimum: 1
+                  type: integer
+                formats:
+                  items:
+                    maxLength: 100
+                    minLength: 1
+                    type: string
+                  maxItems: 8
+                  type: array
+              required:
+              - audience
+              - pain_points
+              - desired_outcomes
+              - channel
+              - posts_per_week
+              - formats
+              type: object
+              nullable: true
+            pillars:
+              additionalProperties: false
+              properties:
+                items:
+                  items:
+                    additionalProperties: false
+                    properties:
+                      name:
+                        maxLength: 100
+                        minLength: 1
+                        type: string
+                      weight:
+                        maximum: 100
+                        minimum: 1
+                        type: integer
+                      description:
+                        maxLength: 500
+                        minLength: 1
+                        type: string
+                      social_proof:
+                        type: boolean
+                    required:
+                    - name
+                    - weight
+                    - description
+                    type: object
+                  maxItems: 5
+                  minItems: 3
+                  type: array
+              required:
+              - items
+              type: object
+              nullable: true
+            themes:
+              additionalProperties: false
+              properties:
+                items:
+                  items:
+                    additionalProperties: false
+                    properties:
+                      title:
+                        maxLength: 150
+                        minLength: 1
+                        type: string
+                      description:
+                        maxLength: 500
+                        minLength: 1
+                        type: string
+                      pillar:
+                        maxLength: 100
+                        minLength: 0
+                        type: string
+                      starts_on:
+                        format: date
+                        type: string
+                      ends_on:
+                        format: date
+                        type: string
+                    required:
+                    - title
+                    - description
+                    - starts_on
+                    - ends_on
+                    type: object
+                  maxItems: 12
+                  minItems: 1
+                  type: array
+              required:
+              - items
+              type: object
+              nullable: true
+            risks:
+              additionalProperties: false
+              properties:
+                assumptions:
+                  items:
+                    maxLength: 500
+                    minLength: 1
+                    type: string
+                  maxItems: 15
+                  type: array
+                tracking_limits:
+                  items:
+                    maxLength: 500
+                    minLength: 1
+                    type: string
+                  maxItems: 10
+                  type: array
+                risks:
+                  items:
+                    maxLength: 500
+                    minLength: 1
+                    type: string
+                  maxItems: 10
+                  type: array
+              required:
+              - assumptions
+              - tracking_limits
+              - risks
+              type: object
+              nullable: true
+          required:
+          - period
+          - direction
+          - objectives
+          - audience_channel
+          - pillars
+          - themes
+          - risks
+          type: object
+          readOnly: true
+        missing_sections:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        open_suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Suggestion'
+          readOnly: true
+      required:
+      - approved_at
+      - approved_by
+      - author
+      - author_name
+      - based_on
+      - change_summary
+      - complete
+      - config
+      - content_hash
+      - created_at
+      - ends_on
+      - id
+      - missing_sections
+      - number
+      - open_suggestions
+      - rejected_at
+      - rejected_by
+      - rejection_reason
+      - revision
+      - run_id
+      - sections
+      - starts_on
+      - status
+      - title
+      - updated_at
+    StrategyVersionRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+      required:
+      - id
+      - number
+    Suggestion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        version_id:
+          type: string
+          format: uuid
+        section:
+          type: string
+          maxLength: 20
+        instructions:
+          type: string
+          maxLength: 1000
+        status:
+          $ref: '#/components/schemas/SuggestionStatusEnum'
+        base: {}
+        content:
+          nullable: true
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - base
+      - content
+      - created_at
+      - id
+      - instructions
+      - section
+      - status
+      - version_id
+    SuggestionStatusEnum:
+      enum:
+      - pending
+      - ready
+      - accepted
+      - discarded
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `ready` - Ready
+        * `accepted` - Accepted
+        * `discarded` - Discarded
     Target:
       type: object
       properties:

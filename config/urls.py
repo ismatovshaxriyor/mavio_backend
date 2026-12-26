@@ -21,6 +21,7 @@ API_APPS = (
     "reports",
     "usage",
     "agent",
+    "strategy",
 )
 
 urlpatterns = [

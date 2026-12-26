@@ -16,6 +16,9 @@ Writes under an archived product give `409 product_archived`.
 Long work is a **run**. Starting one returns `202` at once; follow it with the live events or by
 polling. The work goes on when the user leaves the page.
 
+Runs of the strategy (`generate_strategy`, `revise_strategy_section`) are started as described in
+`strategy.md`; everything about following, cancelling and retrying a run below applies to them.
+
 ## Start an analysis: `POST P/analysis`
 
 Screens: 16, 17, 26, 29, 176. `content.edit`. Send `Idempotency-Key`.
@@ -252,8 +255,8 @@ Screen: 172.
   "last_activity_at": "2026-12-26T06:44:50.086421Z",
   "metrics": {
     "active_runs": { "value": 0, "status": "measured", "source": "agent_runs", "reason": null },
-    "waiting_for_approval": { "value": null, "status": "unavailable", "source": null,
-                              "reason": "There is nothing to approve yet." },
+    "waiting_for_approval": { "value": 1, "status": "measured", "source": "strategy_versions",
+                              "reason": null },
     "completed_7d": { "value": 0, "status": "measured", "source": "agent_runs", "reason": null },
     "failed_or_partial_7d": { "value": 3, "status": "measured", "source": "agent_runs",
                               "reason": null },
@@ -262,6 +265,9 @@ Screen: 172.
   }
 }
 ```
+
+`waiting_for_approval` (and `pending_approvals` below) counts complete strategy drafts; nothing
+else needs approval yet.
 
 `state.status`: `active` or `paused`. `current_run` is a run object or `null`. Show an
 `unavailable` metric as unavailable, not as 0.
@@ -349,8 +355,8 @@ Screen: 179. One row for every product you may see, archived ones included.
   "product_status": "active",
   "state": { "status": "active", "paused_at": null, "paused_by": null },
   "current_run": null,
-  "pending_approvals": { "value": null, "status": "unavailable", "source": null,
-                         "reason": "There is nothing to approve yet." },
+  "pending_approvals": { "value": 1, "status": "measured", "source": "strategy_versions",
+                         "reason": null },
   "failed_or_partial_7d": { "value": 3, "status": "measured", "source": "agent_runs", "reason": null },
   "ai_cost_month": { "value": "0.300000", "status": "measured", "source": "usage_records",
                      "reason": null },

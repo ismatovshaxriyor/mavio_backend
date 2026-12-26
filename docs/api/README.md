@@ -4,9 +4,9 @@ Guide for the frontend. It describes only what exists today.
 
 **Status:** accounts, workspaces, members, invitations, notifications, audit history, products,
 onboarding, knowledge sources, facts, conflicts, audiences, competitors, brand guidelines, goals,
-the AI budget with its usage pages, agent runs with live progress, agent controls, and the website
-and source analysis work. The analysis is the only feature that uses AI. Strategy, content, tasks,
-chat, Telegram, reports and overviews are not available.
+the AI budget with its usage pages, agent runs with live progress, agent controls, the website and
+source analysis, and the marketing strategy work. The analysis and the strategy are the features that
+use AI. Weekly plans, content, tasks, chat, Telegram, reports and overviews are not available.
 
 | File | Contents |
 |---|---|
@@ -18,6 +18,7 @@ chat, Telegram, reports and overviews are not available.
 | `intelligence.md` | Knowledge sources, facts, conflicts, audiences, competitors, brand |
 | `usage.md` | AI budget, usage and billing |
 | `agent.md` | Website and source analysis, runs, live events, pause, controls, preferences |
+| `strategy.md` | Strategy: readiness, generation, drafts, approval, history and comparison |
 | `screens.md` | Every UI screen number with its endpoints |
 | `openapi.yaml` | Generated schema for types and clients |
 | `CHANGELOG.md` | What changed; breaking changes are marked |
@@ -59,9 +60,8 @@ Everything else answers `403` with code `email_not_verified`: show the verificat
 ## Idempotency-Key
 
 `POST /workspaces`, `POST /workspaces/{id}/invitations`, `POST /workspaces/{id}/products` and
-`POST /products/{id}/sources` and `POST /products/{id}/analysis` accept an `Idempotency-Key` header
-(1 to
-200 printable characters; a random UUID is a good choice). Make one per user action and reuse it
+`POST /products/{id}/sources`, `POST /products/{id}/analysis` and the strategy posts marked in
+`strategy.md` accept an `Idempotency-Key` header (1 to 200 printable characters; a random UUID is a good choice). Make one per user action and reuse it
 when retrying after a timeout or a lost connection.
 
 - The same key and body within 24 hours returns the first response without doing the work again.

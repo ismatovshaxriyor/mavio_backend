@@ -26,6 +26,7 @@ _ERRORS = {
     "source_limit_reached": (True, "The product has too many sources to add its website."),
     "timeout": (True, "The work took too long."),
     "internal_error": (True, "Something went wrong on our side."),
+    "strategy_not_ready": (True, "Confirmed knowledge, an audience or a goal is missing."),
 }
 # Reading a source failed: these cannot change by trying again.
 _PERMANENT_FETCH = {

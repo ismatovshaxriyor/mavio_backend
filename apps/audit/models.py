@@ -37,6 +37,8 @@ class Action(models.TextChoices):
     BUDGET_CHANGED = "budget.changed"
     AGENT_PAUSED = "agent.paused"
     AGENT_RESUMED = "agent.resumed"
+    STRATEGY_APPROVED = "strategy.approved"
+    STRATEGY_REJECTED = "strategy.rejected"
 
 
 class AuditEvent(models.Model):

@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "apps.ai",
     "apps.usage",
     "apps.agent",
+    "apps.strategy",
 ]
 
 MIDDLEWARE = [
@@ -217,6 +218,9 @@ SPECTACULAR_SETTINGS = {
         "WeekdayEnum": "apps.agent.models.Weekday",
         "MetricStatusEnum": "apps.agent.serializers.METRIC_STATUSES",
         "ProductStatusEnum": "apps.products.models.ProductStatus",
+        "StrategyStatusEnum": "apps.strategy.models.VersionStatus",
+        "StrategyAuthorEnum": "apps.strategy.models.Author",
+        "SuggestionStatusEnum": "apps.strategy.models.SuggestionStatus",
     },
 }
 

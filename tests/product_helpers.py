@@ -16,6 +16,8 @@ from apps.intelligence.models import (
     KnowledgeSource,
 )
 from apps.reports.models import Goal
+from apps.strategy import drafts
+from apps.strategy.models import SectionSuggestion
 
 P = "api/v1/products/<uuid:product_id>"
 
@@ -128,6 +130,16 @@ def fill_product(product) -> dict:
     competitor = Competitor.objects.create(product=product, name="Beamer")
     goal = Goal.objects.create(product=product, **GOAL)
     run = make_run(product, status="completed")
+    version = drafts.create(
+        product,
+        content={},
+        author="person",
+        created_by_name="Owner",
+        change_summary="Written by hand",
+    )
+    suggestion = SectionSuggestion.objects.create(
+        product=product, version=version, section="direction", instructions="Shorter", base={}
+    )
     return {
         "source_id": source.pk,
         "fact_id": fact.pk,
@@ -136,4 +148,8 @@ def fill_product(product) -> dict:
         "competitor_id": competitor.pk,
         "goal_id": goal.pk,
         "run_id": run.pk,
+        "version_id": version.pk,
+        "other_id": version.pk,
+        "suggestion_id": suggestion.pk,
+        "section": "direction",
     }

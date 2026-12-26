@@ -4,6 +4,21 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Marketing strategy (`strategy.md`): readiness, generation with a draft that fills as the run works,
+  writing by hand, section edits, AI revision of one section as a suggestion, approve and reject,
+  copy, history and comparison, under `/products/{id}/strategies`. A version lists its
+  `open_suggestions`.
+- Website analysis: a figure is now recognised however its thousands and decimals are written
+  ("45 000", "45,000", "45.000"), so prices are no longer lost. Audience pain points, outcomes and
+  buying triggers that hold a figure the source does not have are left out.
+- **BREAKING:** `waiting_for_approval` in `GET /products/{id}/agent` and `pending_approvals` in
+  `GET /workspaces/{id}/agent-activity` are now `measured` numbers, not `unavailable`.
+- `strategy_activation` and `active_strategy_changes` of the agent controls are `available`.
+- New error codes `strategy_not_ready`, `version_not_editable`, `strategy_incomplete`,
+  `section_empty`, `suggestion_not_ready`; new run error code `strategy_not_ready`; new audit actions
+  `strategy.approved`, `strategy.rejected`; `approval` notifications with `target_type`
+  `strategy_version`.
+
 - Website and source analysis: `POST /products/{id}/analysis` (`agent.md`). It proposes facts,
   audience suggestions and competitors for review; nothing is confirmed or published.
 - Agent runs: `GET /products/{id}/runs`, `GET /runs/{id}`, live events `GET /runs/{id}/events`

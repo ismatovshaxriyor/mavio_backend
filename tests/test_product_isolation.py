@@ -17,7 +17,20 @@ from tests.test_tenancy import PARAMETER, scoped_routes, url_for
 
 pytestmark = pytest.mark.django_db
 
-OBJECT_IDS = ("source_id", "fact_id", "conflict_id", "audience_id", "competitor_id", "goal_id")
+OBJECT_IDS = (
+    "source_id",
+    "fact_id",
+    "conflict_id",
+    "audience_id",
+    "competitor_id",
+    "goal_id",
+    "version_id",
+    "other_id",
+    "suggestion_id",
+)
+
+V = f"{P}/strategies/versions/<uuid:version_id>"
+G = f"{V}/suggestions/<uuid:suggestion_id>"
 
 # A valid body for every write under a product, so that validation never answers first.
 WRITES = {
@@ -61,6 +74,15 @@ WRITES = {
         "notify_recommendations": False,
     },
     ("post", f"{P}/analysis"): {},
+    ("post", f"{P}/strategies/generate"): {},
+    ("post", f"{P}/strategies/versions"): {},
+    ("post", f"{V}/draft"): None,
+    ("put", f"{V}/sections/<slug:section>"): {"revision": 1, "content": {}},
+    ("post", f"{V}/revise-section"): {"section": "direction", "instructions": "Shorter"},
+    ("post", f"{G}/accept"): {"revision": 1},
+    ("post", f"{G}/discard"): None,
+    ("post", f"{V}/approve"): {"number": "v1.0", "content_hash": "x"},
+    ("post", f"{V}/reject"): {},
 }
 ALLOWED_WHEN_ARCHIVED = {("delete", P), ("post", f"{P}/archive"), ("post", f"{P}/restore")}
 

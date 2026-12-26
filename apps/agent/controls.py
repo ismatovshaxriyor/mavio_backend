@@ -19,11 +19,11 @@ ALLOWED = (
 
 APPROVAL_REQUIRED = (
     _item("confirmed_fact_changes", "Changes to confirmed facts"),
-    _item("strategy_activation", "Strategy activation", False),
+    _item("strategy_activation", "Strategy activation"),
     _item("weekly_plan_activation", "Weekly plan activation", False),
     _item("telegram_publishing", "Telegram publishing", False),
     _item("approved_content_changes", "Changes to approved content", False),
-    _item("active_strategy_changes", "Changes to active strategy", False),
+    _item("active_strategy_changes", "Changes to active strategy"),
 )
 
 RESTRICTED = (

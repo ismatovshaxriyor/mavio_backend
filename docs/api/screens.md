@@ -59,15 +59,15 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 35 | Strategy, empty state | `P/strategies` | planned |
-| 36 | Generate strategy configuration dialog | `P/strategies/generate` | planned |
-| 37 | Strategy generation in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
-| 38 | Strategy generation failed or partial | `/runs/{id}`, `/runs/{id}/retry` | planned |
-| 39 | Review generated strategy draft | `P/strategies`, `P/strategies/versions/{id}/approve`, `P/strategies/versions/{id}/reject` | planned |
-| 40 | Strategy section AI revision drawer | `P/strategies/versions/{id}/revise-section` | planned |
-| 41 | Strategy approval confirmation | `P/strategies/versions/{id}/approve` | planned |
-| 42 | Active strategy overview | `P/strategies` | planned |
-| 43 | Active strategy overview (dark) | `P/strategies` | planned |
+| 35 | Strategy, empty state | `GET P/strategies/readiness`, `GET P/strategies/current`, `POST P/strategies/generate`, `POST P/strategies/versions` | ready |
+| 36 | Generate strategy configuration dialog | `POST P/strategies/generate`, `P/goals`, `P/audiences` | ready |
+| 37 | Strategy generation in progress | `GET /runs/{id}`, `/runs/{id}/events`, `/runs/{id}/cancel`, `GET P/strategies/current` | ready |
+| 38 | Strategy generation failed or partial | `/runs/{id}/retry`, `GET P/strategies/versions/{id}`, `PUT …/sections/{section}` | ready |
+| 39 | Review generated strategy draft | `GET P/strategies/versions/{id}`, `PUT …/sections/{section}`, `…/approve`, `…/reject`, `POST P/strategies/generate` | ready |
+| 40 | Strategy section AI revision drawer | `PUT P/strategies/versions/{id}/sections/{section}`, `…/revise-section`, `…/suggestions/{id}`, `/accept`, `/discard` | ready |
+| 41 | Strategy approval confirmation | `POST P/strategies/versions/{id}/approve` ("Approve & generate Week 01 plan" is not available) | ready |
+| 42 | Active strategy overview | `GET P/strategies/current`, `…/versions`, `…/versions/{id}/draft` (no pause, weekly plans, measured visits or improvement proposals) | ready |
+| 43 | Active strategy overview (dark) | `GET P/strategies/current`, `…/versions/{id}/draft` (as screen 42) | ready |
 | 44 | Weekly plans list and history | `P/weekly-plans` | planned |
 | 45 | Generate weekly plan configuration | `P/weekly-plans/generate` | planned |
 | 46 | Weekly plan draft review | `P/weekly-plans`, `P/weekly-plans/{id}/approve` | planned |
@@ -76,8 +76,8 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 | 49 | Weekly plan in execution | `P/weekly-plans`, `P/weekly-plans/{id}/pause`, `P/tasks` | planned |
 | 50 | Weekly plan with blocked or failed tasks | `P/weekly-plans`, `P/tasks`, `P/tasks/{id}/retry` | planned |
 | 51 | Completed weekly plan: review and optimization | `P/weekly-plans`, `P/weekly-reports`, `P/recommendations` | planned |
-| 52 | Strategy history | `P/strategies` | planned |
-| 53 | Strategy version comparison and change impact | `P/strategies/compare` | planned |
+| 52 | Strategy history | `GET P/strategies/versions`, `…/versions/{id}`, `…/versions/{id}/draft` (no linked weekly plans) | ready |
+| 53 | Strategy version comparison and change impact | `GET P/strategies/versions/{id}/compare/{other_id}`, `…/versions/{id}/draft` | ready |
 
 ## Ask Mavio
 
@@ -226,14 +226,14 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 172 | Agent activity overview | `P/agent`, `P/runs` ("Waiting for approval" is `unavailable`) | ready |
-| 173 | Agent activity overview (dark) | `P/agent`, `P/runs` ("Waiting for approval" is `unavailable`) | ready |
-| 174 | Agent run, live execution | `GET /runs/{id}`, `/runs/{id}/events`, `/runs/{id}/cancel` (analysis runs only) | ready |
-| 175 | Agent run, completed | `GET /runs/{id}` (analysis runs only; reports and recommendations do not exist yet) | ready |
+| 172 | Agent activity overview | `P/agent`, `P/runs` ("Waiting for approval" counts strategy drafts) | ready |
+| 173 | Agent activity overview (dark) | `P/agent`, `P/runs` ("Waiting for approval" counts strategy drafts) | ready |
+| 174 | Agent run, live execution | `GET /runs/{id}`, `/runs/{id}/events`, `/runs/{id}/cancel` (analysis and strategy runs) | ready |
+| 175 | Agent run, completed | `GET /runs/{id}` (analysis and strategy runs; reports and recommendations do not exist yet) | ready |
 | 176 | Agent run, failed or partial | `GET /runs/{id}`, `/runs/{id}/retry`, `POST P/analysis` | ready |
 | 177 | Pause agent confirmation | `POST P/agent/pause` (nothing is scheduled to publish yet) | ready |
 | 178 | Resume agent with overdue actions | `P/agent/resume-preview`, `P/agent/resume` (only resuming works; there is nothing overdue to review yet) | planned |
-| 179 | Workspace agent activity | `W/agent-activity` (pending approvals are `unavailable`) | ready |
+| 179 | Workspace agent activity | `W/agent-activity` (pending approvals count strategy drafts) | ready |
 | 180 | Agent controls: assisted autonomy | `GET P/agent/controls` | ready |
 | 181 | Agent preferences | `GET`/`PUT P/agent/preferences` (schedules and switches have no effect yet) | ready |
 
