@@ -22,6 +22,7 @@ from apps.core.errors import APIError
 from apps.core.tokens import hash_token, new_token
 from apps.notifications.models import Category
 from apps.notifications.services import notify
+from apps.usage.services import create_budget
 from apps.workspaces.access import (
     accessible_products,
     get_workspace_or_404,
@@ -130,6 +131,7 @@ def _member_name(membership):
 @transaction.atomic
 def create_workspace(user, *, ip, **fields) -> Membership:
     workspace = Workspace.objects.create(**fields)
+    create_budget(workspace)
     membership = Membership.objects.create(
         workspace=workspace, user=user, role=Role.OWNER, all_products=True
     )

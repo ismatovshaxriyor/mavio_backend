@@ -34,6 +34,7 @@ class Action(models.TextChoices):
     ONBOARDING_FINISHED = "onboarding.finished"
     GOAL_CHANGED = "goal.changed"
     BRAND_CHANGED = "brand.changed"
+    BUDGET_CHANGED = "budget.changed"
 
 
 class AuditEvent(models.Model):

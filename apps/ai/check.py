@@ -1,0 +1,157 @@
+"""Tiny real requests that show what a credential's models can do. Run by an administrator only;
+they cost money, which is reported and not charged to any workspace."""
+
+import logging
+from contextlib import closing
+from decimal import Decimal
+
+from django.utils import timezone
+from pydantic import BaseModel
+
+from apps.ai import router
+from apps.ai.adapters import base
+from apps.ai.errors import AIError, BadRequest, InvalidCredential, InvalidOutput
+from apps.ai.models import Adapter, Capability, CheckStatus, ProviderCredential
+from apps.ai.pricing import Price
+from apps.ai.schema import json_schema
+from apps.ai.types import Tool, UserMessage
+
+logger = logging.getLogger(__name__)
+
+MAX_OUTPUT = 2048
+
+
+class Ping(BaseModel):
+    ok: bool
+
+
+def _code(error: AIError) -> str:
+    return f"{type(error).__name__}: {error.code}"
+
+
+class _Probe:
+    def __init__(self, adapter, model):
+        self.adapter = adapter
+        self.model = model
+        self.cost = Decimal(0)
+
+    def request(self, prompt, **values) -> base.Request:
+        effort = self.model.default_effort
+        if effort and self.model.credential.adapter != Adapter.OPENAI_COMPATIBLE:
+            effort = "low"
+        return base.Request(
+            model=self.model.model_id,
+            system="",
+            items=(UserMessage(prompt),),
+            max_output_tokens=min(MAX_OUTPUT, self.model.max_output_tokens),
+            effort=effort,
+            **values,
+        )
+
+    def paid(self, attempts):
+        price = Price.of(self.model)
+        self.cost += sum((price.cost(usage) for _, usage in attempts), Decimal(0))
+
+    def complete(self, request):
+        try:
+            completion = self.adapter.complete(request)
+        except AIError as error:
+            self.paid(error.attempts)
+            raise
+        self.paid(completion.attempts)
+        return completion
+
+    def connection(self):
+        self.complete(self.request("Reply with the word: ready"))
+
+    def structured_output(self):
+        request = self.request("Set ok to true.", schema=json_schema(Ping))
+        completion = self.complete(request)
+        try:
+            Ping.model_validate_json(completion.text)
+        except ValueError:
+            raise InvalidOutput("schema_mismatch") from None
+
+    def tools(self):
+        tool = Tool("ping", "Report that you can call tools.", Ping)
+        request = self.request(
+            "Call the ping tool with ok set to true.",
+            tools=(tool,),
+            tool_schemas=(json_schema(Ping),),
+        )
+        if not self.complete(request).tool_calls:
+            raise InvalidOutput("no_tool_call")
+
+    def streaming(self):
+        with closing(self.adapter.stream(self.request("Count from 1 to 5."))) as events:
+            deltas = 0
+            while True:
+                try:
+                    next(events)
+                    deltas += 1
+                except StopIteration as stop:
+                    self.paid(stop.value.attempts)
+                    break
+                except AIError as error:
+                    self.paid(error.attempts)
+                    raise
+        if not deltas:
+            raise InvalidOutput("no_text")
+
+
+def _check_model(probe: _Probe, codes: dict) -> dict:
+    """Fills `codes` and returns the capability flags that are now certain."""
+    flags = {}
+    try:
+        probe.connection()
+    except AIError as error:
+        codes["connection"] = _code(error)
+        if isinstance(error, InvalidCredential):
+            raise
+        return flags
+    codes["connection"] = "ok"
+    for name in ("structured_output", "tools", "streaming"):
+        try:
+            getattr(probe, name)()
+        except AIError as error:
+            codes[name] = _code(error)
+            # Only an answer about the capability itself settles it; an outage does not.
+            if isinstance(error, BadRequest | InvalidOutput):
+                flags[name] = Capability.NO
+        else:
+            codes[name] = "ok"
+            flags[name] = Capability.YES
+    return flags
+
+
+def run(credential: ProviderCredential) -> None:
+    key_and_url = (credential.encrypted_key, credential.base_url)
+    results, cost, ok = {}, Decimal(0), True
+    models = [model for model in credential.models.order_by("model_id") if model.is_priced]
+    error_code = None if models else "no_priced_models"
+    try:
+        adapter = router.adapter_for(credential) if models else None
+        for model in models:
+            probe = _Probe(adapter, model)
+            codes = results[model.model_id] = {}
+            try:
+                flags = _check_model(probe, codes)
+            finally:
+                cost += probe.cost
+            ok = ok and codes["connection"] == "ok"
+            if flags:
+                type(model).objects.filter(pk=model.pk).update(**flags, updated_at=timezone.now())
+    except AIError as error:
+        error_code = _code(error)
+    result = {"models": results, "cost_usd": f"{cost:.6f}"}
+    if error_code:
+        result["error"] = error_code
+    logger.info("AI credential %s checked, cost %s USD", credential.pk, result["cost_usd"])
+    # Not if the key or the address was changed while the check ran.
+    ProviderCredential.objects.filter(
+        pk=credential.pk, encrypted_key=key_and_url[0], base_url=key_and_url[1]
+    ).update(
+        check_status=CheckStatus.OK if ok and not error_code else CheckStatus.FAILED,
+        check_result=result,
+        checked_at=timezone.now(),
+    )

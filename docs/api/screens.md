@@ -255,12 +255,12 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 | 188 | Member product access permissions | `GET W/members/{id}`, `PATCH W/members/{id}`, `GET W/products` (product picker) | ready |
 | 189 | Pending invitations | `GET W/invitations`, `POST W/invitations/{id}/resend`, `POST W/invitations/{id}/revoke` | ready |
 | 190 | Role change or removal confirmation | `PATCH W/members/{id}`, `DELETE W/members/{id}` | ready |
-| 191 | AI usage, workspace overview | `W/usage` | planned |
-| 192 | AI usage by product | `W/usage/products` | planned |
-| 193 | Detailed AI usage records | `W/usage/records` | planned |
-| 194 | Configure AI budget limits | `W/budget` | planned |
-| 195 | AI usage limit reached | `W/usage`, `W/budget` | planned |
-| 196 | Billing and plan | `W/billing` | planned |
+| 191 | AI usage, workspace overview | `GET W/usage` (USD only; run counts do not exist yet) | ready |
+| 192 | AI usage by product | `GET W/usage/products` (run counts do not exist yet) | ready |
+| 193 | Detailed AI usage records | `GET W/usage/records` (`run_id` is always null for now) | ready |
+| 194 | Configure AI budget limits | `GET W/budget`, `PUT W/budget` (warnings at 80, 90 and 100% are fixed) | ready |
+| 195 | AI usage limit reached | `GET W/usage`, `W/budget`; the error `ai_budget_exceeded` (no feature raises it yet) | ready |
+| 196 | Billing and plan | `GET W/billing` (pilot plan; no invoices, payment or product allowance) | ready |
 | 197 | Notification center | `GET W/notifications`, `GET W/notifications/unread-count`, `POST W/notifications/{id}/read`, `POST W/notifications/read-all` | ready |
 | 198 | Notifications, empty state | `GET W/notifications` | ready |
 | 199 | Notification preferences | `GET W/notifications/preferences`, `PUT W/notifications/preferences` | ready |

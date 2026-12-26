@@ -1,0 +1,265 @@
+"""What agent code calls: an alias and three operations. Every provider request made here is
+paid for through `apps.usage.services.metered`.
+
+    generate_structured(call, Model, messages) -> Result with `data`, a `Model`
+    stream_text(call, messages)                -> str deltas, then one Result
+    run_tools(call, messages, tools)           -> one model step; the loop is the caller's
+"""
+
+from collections.abc import Iterator
+from contextlib import closing
+from dataclasses import dataclass, replace
+
+from django.conf import settings
+from pydantic import BaseModel, ValidationError
+
+from apps.ai import breaker, catalogue, router
+from apps.ai.adapters import base
+from apps.ai.errors import (
+    AINotConfigured,
+    InvalidCredential,
+    InvalidOutput,
+    ModelNotFound,
+    ProviderUnavailable,
+    RateLimited,
+)
+from apps.ai.models import Adapter, Capability
+from apps.ai.pricing import Price
+from apps.ai.schema import json_schema
+from apps.ai.types import (
+    AssistantMessage,
+    Item,
+    ModelTurn,
+    Result,
+    Tool,
+    ToolCall,
+    Usage,
+    UserMessage,
+)
+from apps.usage.services import Estimate, Spend, metered
+
+# Tokens a provider adds around what we send, such as its tool instructions.
+_OVERHEAD = 2000
+_REPAIR = "That was not valid: {}\nReply again with the corrected JSON object only."
+
+
+@dataclass(frozen=True)
+class Call:
+    """Whose money is spent, and on what. `max_output_tokens` also bounds what is reserved."""
+
+    workspace: object
+    alias: str
+    operation: str
+    product: object = None
+    run_ref: str = ""
+    viewer: object = None  # the membership of the person who asked, if any
+    max_output_tokens: int | None = None
+
+
+def _request(call, model, items, system, *, schema=None, tools=()) -> base.Request:
+    limit = call.max_output_tokens or settings.AI_DEFAULT_MAX_OUTPUT_TOKENS
+    known = catalogue.known(model.credential.adapter, model.model_id)
+    native = (
+        model.credential.adapter != Adapter.OPENAI_COMPATIBLE
+        or model.structured_output == Capability.YES
+    )
+    return base.Request(
+        model=model.model_id,
+        system=system,
+        items=tuple(items),
+        max_output_tokens=min(limit, model.max_output_tokens),
+        effort=model.default_effort,
+        schema=schema,
+        tools=tuple(tools),
+        tool_schemas=tuple(json_schema(tool.parameters) for tool in tools),
+        native_schema=native,
+        refusal_fallback=known.refusal_fallback if known else "",
+    )
+
+
+def _prices(model, request) -> dict[str, Price]:
+    prices = {model.model_id: Price.of(model)}
+    if fallback := request.refusal_fallback:
+        row = model.credential.models.filter(model_id=fallback).first()
+        entry = row if row and row.is_priced else catalogue.known("anthropic", fallback)
+        prices[fallback] = Price.of(entry)
+    return prices
+
+
+def _paid(call, model, request):
+    """The context in which one provider request is made and paid for."""
+    spend = Spend(
+        workspace=call.workspace,
+        product=call.product,
+        operation=call.operation,
+        alias=call.alias,
+        model_id=model.model_id,
+        run_ref=call.run_ref,
+        viewer=call.viewer,
+    )
+    prices = _prices(model, request)
+    size = sum(len(part.encode()) for part in base.prompt_parts(request))
+    # A token is at least a byte, so the size bounds the count; about three bytes make one.
+    upper = size + _OVERHEAD
+    highest = sum(p.highest_cost(upper, request.max_output_tokens) for p in prices.values())
+    return metered(spend, Estimate(highest, size // 3), prices)
+
+
+def _result(model, completion, **values) -> Result:
+    usage = sum((usage for _, usage in completion.attempts), Usage())
+    values.setdefault("stop_reason", "end")
+    values.setdefault("text", completion.text)
+    return Result(model=model.model_id, usage=usage, **values)
+
+
+def _parsed(call, model, request, adapter, schema) -> Result:
+    with _paid(call, model, request) as meter:
+        completion = adapter.complete(request)
+        meter.attempts = completion.attempts
+        try:
+            data = schema.model_validate_json(completion.text)
+        except ValidationError as error:
+            # Where and why only: the message must not repeat the values.
+            problems = [
+                f"{'.'.join(map(str, item['loc']))}: {item['msg']}" for item in error.errors()
+            ]
+            raise InvalidOutput(
+                "schema_mismatch",
+                feedback="; ".join(problems[:10]),
+                text=completion.text,
+                attempts=completion.attempts,
+            ) from None
+    return _result(model, completion, data=data)
+
+
+def _second_try(request, error: InvalidOutput) -> base.Request | None:
+    """The one further request an unusable answer is worth, to the same model."""
+    if error.code == "schema_enforcement_failed":
+        return request
+    if not error.feedback:
+        return None
+    # The history ends with our message, so nothing is prefilled. An empty turn is not accepted.
+    repair = (AssistantMessage(error.text or "{}"), UserMessage(_REPAIR.format(error.feedback)))
+    return replace(request, items=request.items + repair)
+
+
+def generate_structured(
+    call: Call, schema: type[BaseModel], messages: list[Item], *, system: str = ""
+) -> Result:
+    wire_schema = json_schema(schema)
+    failover = router.Failover(call.alias, "structured_output")
+    for model in failover:
+        try:
+            adapter = router.adapter_for(model.credential)
+            request = _request(call, model, messages, system, schema=wire_schema)
+            try:
+                result = _parsed(call, model, request, adapter, schema)
+            except InvalidOutput as error:
+                second = _second_try(request, error)
+                if second is None:
+                    raise
+                try:
+                    result = _parsed(call, model, second, adapter, schema)
+                except router.FALL_THROUGH as second_error:
+                    # This model had already answered, so no other one is asked.
+                    failover.failed(model, second_error)
+                    raise error from None
+        except router.FALL_THROUGH as error:
+            failover.failed(model, error)
+            continue
+        breaker.succeeded(model.pk)
+        return result
+    failover.give_up()
+
+
+def stream_text(call: Call, messages: list[Item], *, system: str = "") -> Iterator[str | Result]:
+    """Yields the text as it arrives and then the `Result`. Another model is tried only while
+    nothing has been yielded. Close the iterator if you stop early, so the cost is settled."""
+    failover = router.Failover(call.alias, "streaming")
+    for model in failover:
+        delivered = False
+        try:
+            adapter = router.adapter_for(model.credential)
+            request = _request(call, model, messages, system)
+            with _paid(call, model, request) as meter, closing(adapter.stream(request)) as events:
+                while True:
+                    try:
+                        delta = next(events)
+                    except StopIteration as stop:
+                        completion = stop.value
+                        break
+                    delivered = True
+                    meter.output_characters += len(delta)
+                    yield delta
+                meter.attempts = completion.attempts
+        except router.FALL_THROUGH as error:
+            failover.failed(model, error)
+            if delivered:
+                raise
+            continue
+        breaker.succeeded(model.pk)
+        yield _result(model, completion)
+        return
+    failover.give_up()
+
+
+def _tool_calls(completion, tools) -> tuple[ToolCall, ...]:
+    by_name = {tool.name: tool for tool in tools}
+    calls = []
+    for name, call_id, arguments in completion.tool_calls:
+        value = None
+        if name in by_name and arguments is not None:
+            try:
+                value = by_name[name].parameters.model_validate(arguments)
+            except ValidationError:
+                pass
+        calls.append(ToolCall(call_id, name, value))
+    return tuple(calls)
+
+
+def _step(call, model, messages, tools, system) -> Result:
+    adapter = router.adapter_for(model.credential)
+    request = _request(call, model, messages, system, tools=tools)
+    with _paid(call, model, request) as meter:
+        completion = adapter.complete(request)
+        meter.attempts = completion.attempts
+    calls = _tool_calls(completion, tools)
+    return _result(
+        model,
+        completion,
+        stop_reason="tool_calls" if calls else "end",
+        tool_calls=calls,
+        turn=ModelTurn(str(model.pk), completion.state),
+    )
+
+
+def run_tools(call: Call, messages: list[Item], tools: list[Tool], *, system: str = "") -> Result:
+    """One model step. Once `messages` holds a `ModelTurn`, the loop stays with its model."""
+    pinned = {item.model_ref for item in messages if isinstance(item, ModelTurn)}
+    if pinned:
+        if len(pinned) > 1:
+            raise ValueError("A tool loop cannot change its model.")
+        model = router.usable_models().filter(pk=pinned.pop()).first()
+        if model is None:
+            raise AINotConfigured()
+        try:
+            return _step(call, model, messages, tools, system)
+        except InvalidCredential as error:
+            router.alert_invalid(model.credential, error.code)
+            raise
+        except ModelNotFound as error:
+            router.alert_missing(model, error.code)
+            raise
+        except (ProviderUnavailable, RateLimited):
+            breaker.failed(model.pk)
+            raise
+    failover = router.Failover(call.alias, "tools")
+    for model in failover:
+        try:
+            result = _step(call, model, messages, tools, system)
+        except router.FALL_THROUGH as error:
+            failover.failed(model, error)
+            continue
+        breaker.succeeded(model.pk)
+        return result
+    failover.give_up()

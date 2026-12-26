@@ -3,6 +3,7 @@ name = "mavio-backend"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=2.25.0",
     "argon2-cffi>=25.1.0",
     "beautifulsoup4>=4.15.0",
     "celery[redis]>=5.7.0",
@@ -13,9 +14,11 @@ dependencies = [
     "django-filter>=26.2",
     "djangorestframework>=3.18.3",
     "drf-spectacular>=0.30.0",
+    "google-genai>=3.12.0",
     "gunicorn>=27.0.1",
     "httpcore>=1.0.9",
     "httpx>=0.29.0",
+    "openai>=3.76.1",
     "pillow>=13.0.0",
     "psycopg[binary,pool]>=3.3.11",
     "pypdf>=7.4.2",
@@ -46,6 +49,7 @@ select = ["E", "F", "I", "UP", "B", "DJ", "S"]
 
 [tool.pytest.ini_options]
 # --ds wins over an inherited DJANGO_SETTINGS_MODULE, so tests never run on other settings.
-addopts = "--ds=config.settings.test --strict-markers"
+addopts = "--ds=config.settings.test --strict-markers -m 'not live'"
+markers = ["live: real, paid requests to AI providers; run with -m live and a MAVIO_LIVE_*_KEY"]
 testpaths = ["tests"]
 pythonpath = ["."]

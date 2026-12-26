@@ -22,6 +22,7 @@ def test_celery():
     assert [entry["task"] for entry in conf.beat_schedule.values()] == [
         "apps.core.tasks.cleanup",
         "apps.intelligence.tasks.fail_stale_syncs",
+        "apps.usage.tasks.settle_expired_reservations",
     ]
     assert setup_logging.receivers, "Celery would install handlers that skip redaction"
     assert logging.getLogger().handlers

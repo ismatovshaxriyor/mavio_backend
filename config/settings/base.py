@@ -1,5 +1,6 @@
 """Settings shared by every environment. All values come from the process environment."""
 
+from decimal import Decimal
 from ipaddress import ip_network
 from pathlib import Path
 
@@ -39,6 +40,8 @@ INSTALLED_APPS = [
     "apps.reports",
     "apps.audit",
     "apps.notifications",
+    "apps.ai",
+    "apps.usage",
 ]
 
 MIDDLEWARE = [
@@ -203,8 +206,24 @@ SPECTACULAR_SETTINGS = {
         "SourceTypeEnum": "apps.intelligence.models.SourceType",
         "FactKeyEnum": "apps.intelligence.models.FactKey",
         "AudienceKindEnum": "apps.intelligence.models.AudienceKind",
+        "ModelAliasEnum": "apps.ai.models.Alias",
+        "OperationEnum": "apps.usage.models.Operation",
+        "UsageRecordStatusEnum": "apps.usage.models.UsageStatus",
     },
 }
+
+# The monthly AI budget of a workspace that has not set its own.
+AI_DEFAULT_MONTHLY_BUDGET_USD = Decimal(env.str("AI_DEFAULT_MONTHLY_BUDGET_USD", default="50.00"))
+# Output limit of a call that does not set one; it is reserved in full before the call.
+AI_DEFAULT_MAX_OUTPUT_TOKENS = 16_000
+# A reservation this old belongs to a dead process. Longer than any call can take.
+AI_RESERVATION_SECONDS = 2 * 60 * 60
+# Exact base URLs of local model servers (Ollama, vLLM); every other one must be public https.
+AI_ALLOWED_LOCAL_BASE_URLS = [
+    url.strip().rstrip("/")
+    for url in env.list("AI_ALLOWED_LOCAL_BASE_URLS", default=[])
+    if url.strip()
+]
 
 CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default=REDIS_URL)
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
@@ -215,6 +234,7 @@ CELERY_TIMEZONE = "UTC"
 CELERY_ENABLE_UTC = True
 CELERY_TASK_QUEUES = [Queue("ai"), Queue("publish"), Queue("default")]
 CELERY_TASK_DEFAULT_QUEUE = "default"
+CELERY_TASK_ROUTES = {"apps.ai.tasks.*": {"queue": "ai"}}
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_BEAT_SCHEDULE = {
@@ -222,6 +242,10 @@ CELERY_BEAT_SCHEDULE = {
     "fail-stale-syncs": {
         "task": "apps.intelligence.tasks.fail_stale_syncs",
         "schedule": crontab(minute="*/5"),
+    },
+    "settle-expired-ai-reservations": {
+        "task": "apps.usage.tasks.settle_expired_reservations",
+        "schedule": crontab(minute="*/10"),
     },
 }
 
@@ -240,12 +264,31 @@ LOGGING = {
             "stream": "ext://sys.stdout",
             "filters": ["request_id", "redact"],
             "formatter": "json",
-        }
+        },
+        "null": {"class": "logging.NullHandler"},
     },
     "root": {"handlers": ["stdout"], "level": LOG_LEVEL},
-    # These come with their own handlers, which would bypass redaction.
     "loggers": {
-        name: {"handlers": [], "propagate": True}
-        for name in ("django", "django.server", "uvicorn", "uvicorn.access", "uvicorn.error")
+        # These come with their own handlers, which would bypass redaction.
+        **{
+            name: {"handlers": [], "propagate": True}
+            for name in ("django", "django.server", "uvicorn", "uvicorn.access", "uvicorn.error")
+        },
+        # AI SDKs and their HTTP client can log prompts, answers and headers, also when an
+        # environment variable switches their debug logging on. None of it may reach ours.
+        **{
+            name: {"handlers": ["null"], "propagate": False}
+            for name in (
+                "anthropic",
+                "openai",
+                "google_genai",
+                "google.genai",
+                "google_auth",
+                "httpx",
+                "httpx2",
+                "httpcore",
+                "httpcore2",
+            )
+        },
     },
 }
