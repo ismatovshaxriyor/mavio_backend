@@ -5,8 +5,8 @@ Guide for the frontend. It describes only what exists today.
 **Status:** accounts, workspaces, members, invitations, notifications, audit history, products,
 onboarding, knowledge sources, facts, conflicts, audiences, competitors, brand guidelines, goals,
 the AI budget with its usage pages, agent runs with live progress, agent controls, the website and
-source analysis, and the marketing strategy work. The analysis and the strategy are the features that
-use AI. Weekly plans, content, tasks, chat, Telegram, reports and overviews are not available.
+source analysis, the marketing strategy, weekly plans, tasks and the calendar. The analysis, the
+strategy and weekly plans use AI. Content, chat, Telegram, reports and overviews are not available.
 
 | File | Contents |
 |---|---|
@@ -19,6 +19,9 @@ use AI. Weekly plans, content, tasks, chat, Telegram, reports and overviews are 
 | `usage.md` | AI budget, usage and billing |
 | `agent.md` | Website and source analysis, runs, live events, pause, controls, preferences |
 | `strategy.md` | Strategy: readiness, generation, drafts, approval, history and comparison |
+| `weekly-plans.md` | Weekly plans: generation, editing, approval, pause |
+| `tasks.md` | Tasks, their states, dependencies and approvals |
+| `calendar.md` | The calendar of a product |
 | `screens.md` | Every UI screen number with its endpoints |
 | `openapi.yaml` | Generated schema for types and clients |
 | `CHANGELOG.md` | What changed; breaking changes are marked |

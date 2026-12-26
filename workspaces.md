@@ -74,7 +74,7 @@ Screen: 205. Any verified user; they become the owner. Send `Idempotency-Key`.
 | Field | Notes |
 |---|---|
 | `name` | required, up to 100 characters |
-| `default_language` | `en-US` (default) or `es` |
+| `default_language` | `en-US` (default), `uz` (Uzbek, Latin script) or `ru`: the language of generated content |
 | `default_timezone` | IANA name, default `UTC` |
 
 `201` with the workspace object.

@@ -16,7 +16,8 @@ Writes under an archived product give `409 product_archived`.
 Long work is a **run**. Starting one returns `202` at once; follow it with the live events or by
 polling. The work goes on when the user leaves the page.
 
-Runs of the strategy (`generate_strategy`, `revise_strategy_section`) are started as described in
+Runs of a weekly plan (`generate_weekly_plan`, `weekly-plans.md`) and of the strategy
+(`generate_strategy`, `revise_strategy_section`) are started as described in
 `strategy.md`; everything about following, cancelling and retrying a run below applies to them.
 
 ## Start an analysis: `POST P/analysis`
@@ -122,6 +123,8 @@ Stages of `analyze_product`, in order: `read_pages`, `extract_information`, `ide
 `identify_audience`, `organise_knowledge`. Stage `status`: `pending`, `running`, `completed`,
 `failed`, `skipped`. Show `label` and `summary`.
 
+- A run of `generate_strategy` or `generate_weekly_plan` warns `section_left_empty` when a part
+  could not be written from what is known (`strategy.md`, `weekly-plans.md`).
 - `warnings` lists what could not be read (screen 17). `url` and `source_id` can be `null`. Codes are
   those of source errors in `intelligence.md`, plus `sync_in_progress` (a source was still being
   read) and `source_limit_reached` (no room to add the website). **Missing prices and details are
@@ -255,7 +258,7 @@ Screen: 172.
   "last_activity_at": "2026-12-26T06:44:50.086421Z",
   "metrics": {
     "active_runs": { "value": 0, "status": "measured", "source": "agent_runs", "reason": null },
-    "waiting_for_approval": { "value": 1, "status": "measured", "source": "strategy_versions",
+    "waiting_for_approval": { "value": 1, "status": "measured", "source": "approvals",
                               "reason": null },
     "completed_7d": { "value": 0, "status": "measured", "source": "agent_runs", "reason": null },
     "failed_or_partial_7d": { "value": 3, "status": "measured", "source": "agent_runs",
@@ -334,7 +337,7 @@ Screen: 181. `PUT` needs `product.manage` and takes every field:
 
 The response adds `effective_content_language`.
 
-- `content_language`: `en-US`, `es`, or `""` for the workspace's default. **It applies to the next
+- `content_language`: `uz` (Uzbek, Latin script), `ru`, `en-US`, or `""` for the workspace's default. **It applies to the next
   analysis**: proposed texts are written in it; evidence quotes stay as in the source.
 - Days are `monday` to `sunday`; times `HH:MM` in the product's time zone.
 - The schedules and switches are saved for later: **nothing is scheduled or prepared
@@ -355,7 +358,7 @@ Screen: 179. One row for every product you may see, archived ones included.
   "product_status": "active",
   "state": { "status": "active", "paused_at": null, "paused_by": null },
   "current_run": null,
-  "pending_approvals": { "value": 1, "status": "measured", "source": "strategy_versions",
+  "pending_approvals": { "value": 1, "status": "measured", "source": "approvals",
                          "reason": null },
   "failed_or_partial_7d": { "value": 3, "status": "measured", "source": "agent_runs", "reason": null },
   "ai_cost_month": { "value": "0.300000", "status": "measured", "source": "usage_records",

@@ -6,6 +6,11 @@ do not exist may still change.
 
 All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
+The design lists English and Spanish (and German) on the settings screens (182, the agent
+preferences, workspace creation, settings and the profile). The product offers `uz` (Uzbek, Latin
+script), `ru` and `en-US` instead, for content and for the interface. Translating buttons and menus
+is the frontend's work; the backend only stores the choice.
+
 ## Overview and products
 
 | # | Screen | Endpoints | Status |
@@ -65,18 +70,18 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 | 38 | Strategy generation failed or partial | `/runs/{id}/retry`, `GET P/strategies/versions/{id}`, `PUT …/sections/{section}` | ready |
 | 39 | Review generated strategy draft | `GET P/strategies/versions/{id}`, `PUT …/sections/{section}`, `…/approve`, `…/reject`, `POST P/strategies/generate` | ready |
 | 40 | Strategy section AI revision drawer | `PUT P/strategies/versions/{id}/sections/{section}`, `…/revise-section`, `…/suggestions/{id}`, `/accept`, `/discard` | ready |
-| 41 | Strategy approval confirmation | `POST P/strategies/versions/{id}/approve` ("Approve & generate Week 01 plan" is not available) | ready |
-| 42 | Active strategy overview | `GET P/strategies/current`, `…/versions`, `…/versions/{id}/draft` (no pause, weekly plans, measured visits or improvement proposals) | ready |
+| 41 | Strategy approval confirmation | `POST P/strategies/versions/{id}/approve` (`generate_week_01`) | ready |
+| 42 | Active strategy overview | `GET P/strategies/current`, `…/versions`, `…/versions/{id}/draft`, `P/weekly-plans` (no pause of a strategy, measured visits or improvement proposals) | ready |
 | 43 | Active strategy overview (dark) | `GET P/strategies/current`, `…/versions/{id}/draft` (as screen 42) | ready |
-| 44 | Weekly plans list and history | `P/weekly-plans` | planned |
-| 45 | Generate weekly plan configuration | `P/weekly-plans/generate` | planned |
-| 46 | Weekly plan draft review | `P/weekly-plans`, `P/weekly-plans/{id}/approve` | planned |
-| 47 | Weekly plan task editing drawer | `P/tasks`, `P/weekly-plans` | planned |
-| 48 | Weekly plan approval confirmation | `P/weekly-plans/{id}/approve` | planned |
-| 49 | Weekly plan in execution | `P/weekly-plans`, `P/weekly-plans/{id}/pause`, `P/tasks` | planned |
-| 50 | Weekly plan with blocked or failed tasks | `P/weekly-plans`, `P/tasks`, `P/tasks/{id}/retry` | planned |
-| 51 | Completed weekly plan: review and optimization | `P/weekly-plans`, `P/weekly-reports`, `P/recommendations` | planned |
-| 52 | Strategy history | `GET P/strategies/versions`, `…/versions/{id}`, `…/versions/{id}/draft` (no linked weekly plans) | ready |
+| 44 | Weekly plans list and history | `GET P/weekly-plans` | ready |
+| 45 | Generate weekly plan configuration | `POST P/weekly-plans/generate` (no previous UTM results) | ready |
+| 46 | Weekly plan draft review | `GET`/`PUT P/weekly-plans/{id}`, `/approve`, `/reject` | ready |
+| 47 | Weekly plan task editing drawer | `PUT P/weekly-plans/{id}` (tasks of a draft) | ready |
+| 48 | Weekly plan approval confirmation | `POST P/weekly-plans/{id}/approve` | ready |
+| 49 | Weekly plan in execution | `GET P/weekly-plans/{id}`, `/pause`, `/resume`, `GET P/tasks?plan_id=` | ready |
+| 50 | Weekly plan with blocked or failed tasks | `GET P/tasks?attention=true`, `…/retry`, `…/schedule`, `…/cancel` | ready |
+| 51 | Completed weekly plan: review and optimization | `GET P/weekly-plans/{id}`, `GET P/tasks?plan_id=` (results, observations and recommendations do not exist yet) | planned |
+| 52 | Strategy history | `GET P/strategies/versions`, `…/versions/{id}`, `…/versions/{id}/draft` | ready |
 | 53 | Strategy version comparison and change impact | `GET P/strategies/versions/{id}/compare/{other_id}`, `…/versions/{id}/draft` | ready |
 
 ## Ask Mavio
@@ -106,26 +111,26 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 72 | Tasks, list view | `P/tasks` | planned |
-| 73 | Tasks, board view | `P/tasks` | planned |
-| 74 | Tasks, empty state | `P/tasks` | planned |
-| 75 | Tasks needing attention, filtered | `P/tasks` | planned |
-| 76 | Create task drawer | `P/tasks` | planned |
-| 77 | Task details: planned | `P/tasks/{id}/run`, `P/tasks/{id}/schedule` | planned |
-| 78 | Task details: agent working | `P/tasks`, `/runs/{id}`, `/runs/{id}/events` | planned |
-| 79 | Task details: waiting for approval | `P/tasks`, `P/content/{id}/approve` | planned |
-| 80 | Task details: completed with result | `P/tasks`, `P/publications` | planned |
-| 81 | Task details: blocked by dependency | `P/tasks` | planned |
-| 82 | Task details: failed, with recovery | `P/tasks/{id}/retry`, `P/integrations/telegram` | planned |
-| 83 | Calendar, month view | `P/calendar?from&to` | planned |
-| 84 | Calendar, week view | `P/calendar?from&to` | planned |
-| 85 | Calendar, day view | `P/calendar?from&to` | planned |
-| 86 | Calendar with unscheduled activities | `P/calendar?from&to`, `P/tasks` | planned |
-| 87 | Calendar event details | `P/calendar?from&to`, `P/content/{id}/unschedule` | planned |
-| 88 | Reschedule dialog with approval impact | `P/content/{id}/schedule`, `P/tasks/{id}/schedule` | planned |
-| 89 | Tasks, list view (dark) | `P/tasks` | planned |
-| 90 | Calendar, week view (dark) | `P/calendar?from&to` | planned |
-| 91 | Task cancellation: execution impact dialog | `P/tasks/{id}/cancel` | planned |
+| 72 | Tasks, list view | `GET P/tasks`, `GET P/tasks/summary` (no date range filter; use the calendar) | ready |
+| 73 | Tasks, board view | `GET P/tasks` | ready |
+| 74 | Tasks, empty state | `GET P/tasks` | ready |
+| 75 | Tasks needing attention, filtered | `GET P/tasks?attention=true` | ready |
+| 76 | Create task drawer | `POST P/tasks` (no marketing objective field, no "Run now" for Mavio) | ready |
+| 77 | Task details: planned | `GET P/tasks/{id}`, `/schedule`, `/start`, `PATCH`, `/cancel` | ready |
+| 78 | Task details: agent working | `GET P/tasks/{id}` (Mavio cannot execute tasks yet: no run stages) | planned |
+| 79 | Task details: waiting for approval | `GET P/tasks/{id}`, `/approve`, `/schedule` (the content draft does not exist yet) | planned |
+| 80 | Task details: completed with result | `GET P/tasks/{id}` (publication records do not exist yet) | ready |
+| 81 | Task details: blocked by dependency | `GET P/tasks/{id}`, `/schedule`, `/cancel` | ready |
+| 82 | Task details: failed, with recovery | `POST P/tasks/{id}/retry`, `/cancel` (no execution errors or Telegram yet) | planned |
+| 83 | Calendar, month view | `GET P/calendar?from&to` | ready |
+| 84 | Calendar, week view | `GET P/calendar?from&to` | ready |
+| 85 | Calendar, day view | `GET P/calendar?from&to` | ready |
+| 86 | Calendar with unscheduled activities | `GET P/calendar?from&to`, `POST P/tasks/{id}/schedule` | ready |
+| 87 | Calendar event details | `GET P/tasks/{id}`, `/schedule`, `/cancel` (publishing details do not exist yet) | ready |
+| 88 | Reschedule dialog with approval impact | `POST P/tasks/{id}/schedule` (no conflict check for posts) | ready |
+| 89 | Tasks, list view (dark) | `GET P/tasks` | ready |
+| 90 | Calendar, week view (dark) | `GET P/calendar?from&to` | ready |
+| 91 | Task cancellation: execution impact dialog | `GET P/tasks/{id}/cancel-impact`, `POST P/tasks/{id}/cancel` | ready |
 
 ## Content Studio and publishing
 
@@ -226,8 +231,8 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 172 | Agent activity overview | `P/agent`, `P/runs` ("Waiting for approval" counts strategy drafts) | ready |
-| 173 | Agent activity overview (dark) | `P/agent`, `P/runs` ("Waiting for approval" counts strategy drafts) | ready |
+| 172 | Agent activity overview | `GET P/agent`, `P/runs` ("Waiting for approval" counts strategy drafts, plan drafts and tasks) | ready |
+| 173 | Agent activity overview (dark) | `GET P/agent`, `P/runs` (as screen 172) | ready |
 | 174 | Agent run, live execution | `GET /runs/{id}`, `/runs/{id}/events`, `/runs/{id}/cancel` (analysis and strategy runs) | ready |
 | 175 | Agent run, completed | `GET /runs/{id}` (analysis and strategy runs; reports and recommendations do not exist yet) | ready |
 | 176 | Agent run, failed or partial | `GET /runs/{id}`, `/runs/{id}/retry`, `POST P/analysis` | ready |
