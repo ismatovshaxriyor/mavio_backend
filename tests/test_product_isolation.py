@@ -34,6 +34,7 @@ OBJECT_IDS = (
     "task_id",
     "content_id",
     "revision_id",
+    "picture_id",
     "publication_id",
     "link_id",
 )
@@ -47,6 +48,7 @@ TG = f"{P}/integrations/telegram"
 
 C = f"{P}/content/<uuid:content_id>"
 CS = f"{C}/suggestions/<uuid:revision_id>"
+IMG = f"{C}/image-proposals/<uuid:picture_id>"
 
 # A valid body for every write under a product, so that validation never answers first.
 ENTRIES = f"{P}/goals/<uuid:goal_id>/kpi-entries"
@@ -139,6 +141,9 @@ WRITES = {
     ("post", f"{C}/revise"): {"version": 2, "instructions": "Shorter"},
     ("post", f"{CS}/accept"): {"version": 2},
     ("post", f"{CS}/discard"): None,
+    ("post", f"{C}/image-proposals"): {"version": 2},
+    ("post", f"{IMG}/accept"): {"version": 2},
+    ("post", f"{IMG}/dismiss"): None,
     ("post", f"{C}/track-links"): {"version": 2},
     ("put", f"{P}/tracking"): {"enabled": True, "destination_url": "https://example.com"},
     ("post", f"{P}/tracking/test"): {"url": "https://example.com/a"},

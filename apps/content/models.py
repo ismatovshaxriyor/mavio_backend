@@ -35,6 +35,10 @@ class VersionSource(models.TextChoices):
     LINKS = "links"  # the links were replaced by tracked ones
 
 
+# Where the pixels of an image came from.
+IMAGE_SOURCES = ("generated", "uploaded")
+
+
 class Content(TimeStampedUUIDModel):
     product = models.ForeignKey("products.Product", models.CASCADE, related_name="content")
     number = models.PositiveIntegerField()  # per product, shown as CNT-n
@@ -79,6 +83,9 @@ class ContentImage(TimeStampedUUIDModel):
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()
     size = models.PositiveIntegerField()
+    # Drawn by Mavio and not uploaded, and by which run.
+    generated = models.BooleanField(default=False, db_default=False)
+    run_id = models.UUIDField(null=True)
 
     def __str__(self):
         return self.file
@@ -213,3 +220,29 @@ class FactCheck(TimeStampedUUIDModel):
 
     def __str__(self):
         return f"fact check of {self.version_id}"
+
+
+class ProposalStatus(models.TextChoices):
+    PENDING = "pending"
+    READY = "ready"
+    NEEDS_PHOTO = "needs_photo"  # nothing was drawn: a real photo is wanted
+    FAILED = "failed"
+    ACCEPTED = "accepted"
+    DISMISSED = "dismissed"
+
+
+class ContentImageProposal(TimeStampedUUIDModel):
+    """A picture Mavio proposes. It changes nothing until a person accepts it."""
+
+    content = models.ForeignKey(Content, models.CASCADE, related_name="image_proposals")
+    base_version = models.PositiveIntegerField()
+    wish = models.CharField(max_length=500, blank=True)
+    language = models.CharField(max_length=5)
+    status = models.CharField(max_length=11, choices=ProposalStatus, default=ProposalStatus.PENDING)
+    image = models.ForeignKey(ContentImage, models.SET_NULL, null=True, related_name="+")
+    notes = models.JSONField(default=list)  # keys of fixed sentences, never a model's words
+    requested_by_name = models.CharField(max_length=150)
+    run_id = models.UUIDField(null=True)
+
+    def __str__(self):
+        return f"image proposal for {self.content_id}"

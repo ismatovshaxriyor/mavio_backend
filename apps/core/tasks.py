@@ -9,6 +9,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import AccountToken
+from apps.content import proposals
 from apps.core import monitor
 from apps.core.idempotency import LIFETIME
 from apps.core.models import IdempotencyRecord
@@ -29,6 +30,7 @@ def cleanup():
     IdempotencyRecord.objects.filter(created_at__lt=now - LIFETIME).delete()
     cutoff = now - DEAD_TOKEN_RETENTION
     clicks.forget_old()
+    proposals.expire(now)
     AccountToken.objects.filter(Q(expires_at__lt=cutoff) | Q(used_at__lt=cutoff)).delete()
     # The queryset delete cascades to the matching UserSession rows.
     import_module(settings.SESSION_ENGINE).SessionStore.clear_expired()

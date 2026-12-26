@@ -65,10 +65,50 @@ model listed in both is tried once. Without any job route everything goes by the
 | `chat` | the chat | `reasoning-standard` (tool calls) |
 | `checking` | checking a post against confirmed facts | `fast-extract` |
 | `report` | the weekly report | `reasoning-standard` |
+| `image` | a picture for a post: describing it, then drawing it | `reasoning-standard`, then `image-standard` |
 
 A route is per alias **and** job: to give analysis one model for everything, add it under both
 aliases. A job's model that lacks what the job needs (tool calls for chat) is passed over.
 `Add the known models` only fills the general routes.
+
+## Pictures
+
+A picture is drawn by an **image model**: one whose **Makes images** is *yes*. Such a model is
+used for `image-standard` only, and no other model ever is. Gemini and OpenAI can make pictures;
+Anthropic and OpenAI-compatible services cannot.
+
+Its prices: input and text output per million tokens as for any model, and **one** of
+
+- **Image output price** (USD per million image tokens) with **Image tokens at most**: the most one
+  1K picture is billed as. That much is reserved before drawing, so do not set it too low.
+- **Price per image**, for a provider that bills the picture as a whole.
+
+Without one of them the model cannot be enabled.
+
+**Google, to be confirmed before first use.** `Add the known models` adds, disabled,
+`gemini-nano-banana-3` (input 1.50, text output 7.50, image output 30.00) and
+`gemini-3.1-flash-lite-image` (0.25, 1.50, 30.00), 1120 image tokens for a 1K picture (about 0.034
+USD). These come from a summary of Google's pricing page of 2026-12-26, not from the page: check
+the names, the prices and the tokens on the page before enabling. The context window and output
+limit of these entries are our own caution.
+
+**OpenAI:** no model or price is filled in. Add the image model by hand: its id, *Makes images:
+yes*, and the prices and image tokens from OpenAI's page.
+
+The **check** of an image model makes one 1K picture, the cheapest way (low quality where there
+is such a thing), recorded as platform spending.
+
+Then add the model to **Model routes** under `image-standard` (the known ones are added). Drawing
+also needs a text model for `reasoning-standard`. To try a real picture once, by hand:
+
+    MAVIO_LIVE_GEMINI_KEY=... uv run pytest -m live tests/test_image_live.py -s
+
+It prints the tokens and the cost and where the picture was written: compare them with the
+provider's console.
+
+When an image model is down, the next one is tried; a request that timed out may have been billed
+and is recorded as an estimate for a whole picture. A refusal is never taken to another model.
+Pictures nobody accepted are deleted after 7 days by the daily cleanup.
 
 ## What it costs
 

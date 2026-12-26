@@ -5,6 +5,7 @@ import logging
 from contextlib import closing, contextmanager
 from decimal import Decimal
 
+from django.core.files.base import ContentFile
 from django.utils import timezone
 from pydantic import BaseModel
 
@@ -14,12 +15,15 @@ from apps.ai.errors import AIError, BadRequest, InvalidCredential, InvalidOutput
 from apps.ai.models import Adapter, Capability, CheckStatus, ProviderCredential
 from apps.ai.pricing import Price
 from apps.ai.schema import json_schema
-from apps.ai.types import Tool, UserMessage
+from apps.ai.types import Tool, Usage, UserMessage
+from apps.content import images
+from apps.core.errors import APIError
 from apps.usage.services import platform_metered
 
 logger = logging.getLogger(__name__)
 
 MAX_OUTPUT = 2048
+MAX_IMAGE_OUTPUT = 4096
 
 
 class Ping(BaseModel):
@@ -52,12 +56,19 @@ class _Probe:
     @contextmanager
     def paid(self, request):
         """One request, recorded as platform spending however it ends."""
-        size = sum(len(part.encode()) for part in base.prompt_parts(request))
+        if isinstance(request, base.ImageRequest):
+            unheard = Usage(
+                input=len(request.prompt.encode()) // 3, image=request.image_tokens, images=1
+            )
+        else:
+            unheard = Usage(
+                input=sum(len(part.encode()) for part in base.prompt_parts(request)) // 3
+            )
         price = Price.of(self.model)
         meter = None
         try:
             with platform_metered(
-                self.model.credential, self.model.model_id, price, size // 3
+                self.model.credential, self.model.model_id, price, unheard
             ) as meter:
                 yield meter
         finally:
@@ -69,6 +80,29 @@ class _Probe:
             completion = self.adapter.complete(request)
             meter.attempts = completion.attempts
         return completion
+
+    def image(self):
+        """One picture, the cheapest way to ask for one."""
+        by_the_piece = self.model.price_per_image is not None
+        request = base.ImageRequest(
+            model=self.model.model_id,
+            prompt="A plain blue circle on a white background.",
+            quality="low",
+            max_output_tokens=min(MAX_IMAGE_OUTPUT, self.model.max_output_tokens),
+            image_tokens=0 if by_the_piece else self.model.image_max_tokens or 0,
+        )
+        with self.paid(request) as meter:
+            pictures = self.adapter.image(request)
+            if by_the_piece and pictures.images and not pictures.attempts:
+                usage = Usage(images=len(pictures.images))
+                pictures.attempts = [(self.model.model_id, usage)]
+            meter.attempts = pictures.attempts
+            if not pictures.images:
+                raise InvalidOutput("no_image", attempts=pictures.attempts)
+        try:
+            images.read(ContentFile(pictures.images[0]))
+        except APIError:
+            raise InvalidOutput("unreadable_image") from None
 
     def connection(self):
         self.complete(self.request("Reply with the word: ready"))
@@ -110,6 +144,20 @@ class _Probe:
 def _check_model(probe: _Probe, codes: dict) -> dict:
     """Fills `codes` and returns the capability flags that are now certain."""
     flags = {}
+    if probe.model.image_output == Capability.YES:
+        # An image model is asked for nothing but an image.
+        if probe.model.image_output_price is None and probe.model.price_per_image is None:
+            codes["connection"] = "no_image_price"
+            return flags
+        try:
+            probe.image()
+        except AIError as error:
+            codes["connection"] = codes["image_output"] = _code(error)
+            if isinstance(error, InvalidCredential):
+                raise
+        else:
+            codes["connection"] = codes["image_output"] = "ok"
+        return flags
     try:
         probe.connection()
     except AIError as error:

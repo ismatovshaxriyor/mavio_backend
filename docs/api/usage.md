@@ -78,13 +78,14 @@ products that have spending:
 
 ## Records: `GET W/usage/records`
 
-Newest first, cursor pagination. Filters: `product` (id), `operation`, `model` (`reasoning-standard`
-or `fast-extract`), `from` and `to` (ISO 8601, both inclusive).
+Newest first, cursor pagination. Filters: `product` (id), `operation`, `model` (`reasoning-standard`,
+`fast-extract` or `image-standard`), `from` and `to` (ISO 8601, both inclusive).
 
 ```json
 { "id": "…", "created_at": "2026-12-24T10:00:00Z", "operation": "content_generation",
   "product_id": "…", "product_name": "LaunchKit", "model": "reasoning-standard",
   "input_tokens": 1200, "cache_read_tokens": 0, "cache_write_tokens": 0, "output_tokens": 340,
+  "image_tokens": 0, "images": 0,
   "cost": "0.009200", "status": "recorded", "run_id": null }
 ```
 
@@ -93,6 +94,9 @@ or `fast-extract`), `from` and `to` (ISO 8601, both inclusive).
 | `recorded` | A finished request |
 | `partial` | The request failed or was declined, and the work done was billed |
 | `estimated` | The outcome is unknown (a lost connection, for example), so the cost is an estimate |
+
+`images` counts pictures made and `image_tokens` their output tokens; both are 0 for text.
+`tokens` objects elsewhere in this file also have `image`.
 
 `model` is a class of model, not a product name. `run_id` is the agent run that made the request
 (`GET /runs/{run_id}`, `agent.md`), or `null`. The run may be gone when its product was deleted.

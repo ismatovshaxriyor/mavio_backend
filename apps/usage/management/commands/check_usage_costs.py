@@ -18,6 +18,8 @@ def expected(record):
             record.output_rate,
             record.cache_read_rate,
             record.cache_write_rate,
+            record.image_rate,
+            record.per_image_rate,
         )
     )
     cost = price.cost(
@@ -26,6 +28,8 @@ def expected(record):
             record.cache_read_tokens,
             record.cache_write_tokens,
             record.output_tokens,
+            record.image_tokens,
+            record.images,
         )
     )
     cap = getattr(record, "cost_cap", None)

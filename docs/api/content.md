@@ -7,7 +7,7 @@ exist. Writes under an archived product give `409 product_archived`.
 | Who | May |
 |---|---|
 | Any member with access to the product | read posts, versions, images, checks and suggestions |
-| `content.edit` (owner, admin, editor) | create, write, edit, upload, generate, revise, restore, duplicate, submit, withdraw a submission |
+| `content.edit` (owner, admin, editor) | create, write, edit, upload, generate, revise, propose, accept and dismiss pictures, restore, duplicate, submit, withdraw a submission |
 | `content.approve` (owner, admin) | acknowledge a warning, approve, request changes, schedule, unschedule, withdraw an approval |
 
 A scheduled post is sent at its time; what happens then is in `publishing.md`. Approving **with a
@@ -124,6 +124,52 @@ most 10000, the longer side at most 20 times the shorter, not animated. The serv
 copy made from the pixels (JPEG, or PNG if transparent); metadata is gone. Read it with
 `GET C/versions/{n}/image` (with the session cookie). `400 invalid_image`, `413 file_too_large`.
 
+A version's `image.source` is `uploaded` or `generated` (drawn by Mavio). Mark generated pictures
+in the interface.
+
+## Pictures drawn by Mavio
+
+`POST C/image-proposals` `{version, wish?}` asks for a picture for the post's current text
+(`202`, takes an `Idempotency-Key`). `wish` is what the person would like, in their own words and
+any language, at most 500 characters. **It changes nothing**: the result is a proposal that a
+person looks at.
+
+`GET C/image-proposals` (the last 20, newest first) and `GET C/image-proposals/{id}`:
+
+```json
+{ "id": "…", "status": "ready", "base_version": 3, "outdated": false, "wish": "…",
+  "notes": ["This picture is an illustration made by AI, not a photo of the real thing."],
+  "image": { "width": 1024, "height": 1024, "size": 90000, "content_type": "image/jpeg",
+             "sha256": "…", "source": "generated" },
+  "caption_length": 640, "caption_limit": 1024, "fits_caption": true,
+  "run_id": "…", "created_at": "…", "expires_at": "…" }
+```
+
+| `status` | Meaning | `image` |
+|---|---|---|
+| `pending` | being made: follow `run_id` (`agent.md`) | `null` |
+| `ready` | look at it: accept or dismiss | set |
+| `needs_photo` | it needs a real photo, so nothing was drawn: offer the upload | `null` |
+| `failed` | the run failed or was stopped; the run says why, and may be retried | `null` |
+| `accepted` | it is on the post | set |
+| `dismissed` | thrown away | `null` |
+
+- The bytes: `GET C/image-proposals/{id}/image` (with the session cookie).
+- `POST C/image-proposals/{id}/accept` `{version}` (the current one) puts it on the post as a new
+  version and returns the post. As with any change, **an approval ends** and a scheduled post
+  leaves the schedule. `409 proposal_not_ready`, `version_conflict`.
+- `POST C/image-proposals/{id}/dismiss` removes it. A pending one is then not drawn.
+- **Show `notes` with the picture**, in the post's language. They say that it is an illustration,
+  that written words in it were not checked, or that a real photo is needed.
+- `fits_caption` is false when the current text is longer than a caption may be (1024): say so
+  before accepting, because the post then cannot be approved until it is shortened.
+- `outdated`: the text changed after the picture was asked for. It can still be accepted.
+- A proposal nobody accepted is deleted, with its file, after `expires_at` (7 days).
+- The post's detail lists the open ones in `open_image_proposals`.
+
+Words are written into a picture only if the wish asks for them and contains them. Mavio never
+accepts a picture itself, and automatic drafts get none.
+
 ## Checks
 
 `GET C/versions/{n}/checks?scheduled_at=`: computed now, from the facts as they are now.
@@ -230,8 +276,8 @@ rewritten; `notes` say so. The product's website is added as the link.
 |---|---|
 | `409 version_conflict` | the post changed; load it again |
 | `409 version_limit_reached`, `content_limit_reached` | 500 versions, 2000 posts |
-| `409 content_empty` | nothing to revise |
-| `409 suggestion_not_ready`, `suggestion_outdated` | see above |
+| `409 content_empty` | nothing to revise or to draw for |
+| `409 suggestion_not_ready`, `suggestion_outdated`, `proposal_not_ready` | see above |
 | `409 agent_paused`, `run_in_progress`, `429 throttled`, `503 ai_not_configured` | Mavio's work only; writing by hand is never blocked by these |
 
 ## What to show the reviewer

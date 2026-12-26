@@ -34,6 +34,7 @@ class TokensSerializer(serializers.Serializer):
     cache_read = serializers.IntegerField()
     cache_write = serializers.IntegerField()
     output = serializers.IntegerField()
+    image = serializers.IntegerField(help_text="Output tokens of pictures.")
 
 
 class ProductUsageSerializer(serializers.Serializer):
@@ -96,6 +97,8 @@ class UsageRecordSerializer(serializers.ModelSerializer):
             "cache_read_tokens",
             "cache_write_tokens",
             "output_tokens",
+            "image_tokens",
+            "images",
             "cost",
             "status",
             "run_id",

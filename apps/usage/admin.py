@@ -89,6 +89,8 @@ RAW = (
     "output_rate",
     "cache_read_rate",
     "cache_write_rate",
+    "image_rate",
+    "per_image_rate",
     "cost",
     "status",
     "duration_ms",

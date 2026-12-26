@@ -164,6 +164,10 @@ NEW_COLUMNS = {
     "cost_cap": 1,
     "duration_ms": 1,
     "fallback": True,
+    "image_rate": 1,
+    "per_image_rate": 1,
+    "image_tokens": 1,
+    "images": 1,
 }
 
 

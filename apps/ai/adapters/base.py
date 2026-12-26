@@ -1,5 +1,7 @@
 """The shape every adapter works in. One method call here is one request to the provider."""
 
+import base64
+import binascii
 import json
 from dataclasses import dataclass, field
 
@@ -7,6 +9,7 @@ from apps.ai.errors import (
     AIError,
     BadRequest,
     InvalidCredential,
+    InvalidOutput,
     ModelNotFound,
     ProviderUnavailable,
     RateLimited,
@@ -28,6 +31,35 @@ class Request:
     native_schema: bool = True
     # Anthropic only: the model the API retries on after a safety refusal.
     refusal_fallback: str = ""
+
+
+@dataclass(frozen=True)
+class ImageRequest:
+    model: str
+    prompt: str = field(repr=False)
+    aspect_ratio: str = "1:1"
+    size: str = "1K"
+    quality: str = "medium"  # OpenAI only
+    max_output_tokens: int = 0
+    image_tokens: int = 0  # what one image is billed as at most; 0 if billed by the piece
+
+
+@dataclass
+class Pictures:
+    images: list = field(default_factory=list, repr=False)  # bytes
+    attempts: list = field(default_factory=list)
+
+
+def decoded(values, attempts: list) -> list:
+    """The bytes of base64 images."""
+    try:
+        return [base64.b64decode(value, validate=True) for value in values]
+    except (binascii.Error, ValueError, TypeError):
+        raise InvalidOutput("unreadable_image", attempts=attempts) from None
+
+
+def no_images(request):
+    raise BadRequest("images_not_supported", billed=False)
 
 
 @dataclass

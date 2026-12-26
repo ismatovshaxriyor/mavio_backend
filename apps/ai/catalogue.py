@@ -38,6 +38,10 @@ class Known:
     long_cache_write_price: Decimal | None = None
     # The model the provider's API retries on after a safety refusal.
     refusal_fallback: str = ""
+    # An image model: the price of image output, and the most one 1K image is billed as.
+    image_output: str = "unknown"
+    image_output_price: Decimal | None = None
+    image_max_tokens: int | None = None
 
 
 def _known(adapter, model_id, name, source, prices, window, output, effort, *, long=None, **kw):
@@ -127,9 +131,36 @@ MODELS = (
     ),
 )
 
+
+# Image models. TO BE CONFIRMED before first use: these figures come from a summary of
+# Google's pricing page (GEMINI_PRICING, 2026-12-26), not from the page itself. A 1K image is
+# said to cost about 0.0336 USD, which is 1120 tokens at 30 USD per million. The context
+# window and the output limit are our own caution, not the provider's figures.
+def _image(model_id, name, input_price, text_price):
+    return _known(
+        "gemini",
+        model_id,
+        name,
+        GEMINI_PRICING,
+        (input_price, text_price, None, None),
+        32_768,
+        8192,
+        "",
+        image_output="yes",
+        image_output_price=Decimal("30"),
+        image_max_tokens=1120,
+    )
+
+
+MODELS += (
+    _image("gemini-nano-banana-3", "Gemini Nano Banana 3", "1.50", "7.50"),
+    _image("gemini-3.1-flash-lite-image", "Gemini 3.1 Flash-Lite Image", "0.25", "1.50"),
+)
+
 DEFAULT_ROUTES = {
     Alias.REASONING: ("claude-opus-5-6", "gpt-6.2-sol", "gemini-4-carbon"),
     Alias.FAST: ("claude-haiku-5-5", "gemini-3.5-flash-lite", "gpt-6-luna"),
+    Alias.IMAGE: ("gemini-nano-banana-3", "gemini-3.1-flash-lite-image"),
 }
 
 

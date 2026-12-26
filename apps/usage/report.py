@@ -31,7 +31,14 @@ GROUPS = {
     "product": ("Product", ("workspace__name", "product_id", "product__name", "product_name")),
     "day": ("Day (UTC)", ("day",)),
 }
-TOKENS = ("input_tokens", "cache_read_tokens", "cache_write_tokens", "output_tokens")
+TOKENS = (
+    "input_tokens",
+    "cache_read_tokens",
+    "cache_write_tokens",
+    "output_tokens",
+    "image_tokens",
+    "images",
+)
 SUMMED = ("calls", *TOKENS, "cost", "inexact", "fallbacks", "duration_total", "timed")
 
 

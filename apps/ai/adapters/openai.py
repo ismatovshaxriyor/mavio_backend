@@ -26,6 +26,7 @@ _BLOCKED = frozenset(
         "bio_policy",
         "content_policy_violation",
         "cyber_policy",
+        "moderation_blocked",
         "image_content_policy_violation",
         "invalid_prompt",
         "misalignment_policy_violation",
@@ -136,6 +137,20 @@ def _input(items):
                 }
 
 
+# Aspect ratio to the sizes of the Images API.
+_SIZES = {"1:1": "1024x1024", "3:2": "1536x1024", "2:3": "1024x1536"}
+
+
+def _image_usage(value, images: int) -> Usage | None:
+    if value is None:
+        return None
+    details = value.output_tokens_details
+    # Without a breakdown all of the output is taken for the image, the dearer of the two.
+    drawn = details.image_tokens if details else value.output_tokens
+    written = details.text_tokens if details else 0
+    return Usage(input=value.input_tokens, output=written, image=drawn, images=images)
+
+
 class OpenAIAdapter:
     def __init__(self, *, api_key: str, base_url: str):
         self._api_key = api_key
@@ -204,6 +219,29 @@ class OpenAIAdapter:
             state=[item.to_dict(mode="json") for item in response.output],
             attempts=attempts,
         )
+
+    def image(self, request: base.ImageRequest) -> base.Pictures:
+        """One image from the Images API. Nothing about it is kept by us on their side."""
+        try:
+            with build_client(self._api_key, self._base_url) as client:
+                response = client.images.generate(
+                    model=request.model,
+                    prompt=request.prompt,
+                    n=1,
+                    size=_SIZES[request.aspect_ratio],
+                    quality=request.quality,
+                    output_format="jpeg",
+                )
+            values = [item.b64_json for item in response.data or [] if item.b64_json]
+            attempts = base.one_attempt(request.model, _image_usage(response.usage, len(values)))
+            return base.Pictures(base.decoded(values, attempts), attempts)
+        except openai.OpenAIError as error:
+            failed = sdk_error(error)
+            if isinstance(failed, Refused) and not failed.attempts:
+                failed.billed = False  # the request was turned away
+            raise failed from None
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise ProviderUnavailable("invalid_response") from None
 
     def complete(self, request: base.Request) -> base.Completion:
         try:

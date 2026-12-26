@@ -97,6 +97,10 @@ class CompatibleAdapter:
             ]
         return params
 
+    def image(self, request: base.ImageRequest) -> base.Pictures:
+        # Compatible services differ too much here to rely on one (links instead of bytes).
+        return base.no_images(request)
+
     def complete(self, request: base.Request) -> base.Completion:
         try:
             with build_client(self._api_key, self._base_url) as client:

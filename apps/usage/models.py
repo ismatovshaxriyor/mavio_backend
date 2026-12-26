@@ -67,6 +67,11 @@ class PaidRequest(TimeStampedUUIDModel):
     output_rate = rate()
     cache_read_rate = rate()
     cache_write_rate = rate()
+    image_rate = rate()  # per million image output tokens
+    per_image_rate = models.DecimalField(max_digits=10, decimal_places=6, null=True)
+    # On a reservation: what to record if nothing is ever heard of the call.
+    image_tokens = models.PositiveIntegerField(default=0, db_default=0)
+    images = models.PositiveIntegerField(default=0, db_default=0)
 
     class Meta:
         abstract = True

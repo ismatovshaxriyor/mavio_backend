@@ -17,6 +17,7 @@ TOKENS = {
     "cache_read": Sum("cache_read_tokens", default=0),
     "cache_write": Sum("cache_write_tokens", default=0),
     "output": Sum("output_tokens", default=0),
+    "image": Sum("image_tokens", default=0),
 }
 
 

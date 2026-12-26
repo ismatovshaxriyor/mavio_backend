@@ -13,6 +13,12 @@ _TEXTS = {
         "illustrative": "The {target} target for {name} is an illustrative assumption of Mavio.",
         "social_proof": "Social proof posts may only use customer quotes or case studies that are "
         "confirmed in Product Intelligence.",
+        "image_illustration": "This picture is an illustration made by AI, not a photo of the "
+        "real thing.",
+        "image_needs_photo": "This needs a real photo, so nothing was drawn. Upload a photo of "
+        "your own.",
+        "image_words": "Read the words in the picture: they are not checked like the text of "
+        "the post.",
         "left_out": "Statements that nothing confirmed supports were left out.",
         "unconfirmed": "Not confirmed in Product Intelligence, so only assumed: {labels}.",
         "limitations_unconfirmed": "Limitations that nobody has confirmed yet were respected. "
@@ -48,6 +54,11 @@ _TEXTS = {
         "illustrative": "«{name}» boʻyicha {target} maqsadi Mavioning taxminiy farazi.",
         "social_proof": "Ijtimoiy isbot postlarida faqat Product Intelligence boʻlimida "
         "tasdiqlangan mijoz fikrlari yoki keyslardan foydalanish mumkin.",
+        "image_illustration": "Bu rasm — sunʼiy intellekt chizgan illyustratsiya, haqiqiy "
+        "narsaning surati emas.",
+        "image_needs_photo": "Buning uchun haqiqiy surat kerak, shuning uchun hech narsa "
+        "chizilmadi. Oʻzingiz olgan suratni yuklang.",
+        "image_words": "Rasmdagi yozuvni oʻqib chiqing: u post matni kabi tekshirilmaydi.",
         "left_out": "Tasdiqlangan maʼlumotlarga tayanmaydigan gaplar olib tashlandi.",
         "unconfirmed": "Product Intelligence boʻlimida tasdiqlanmagani uchun faqat faraz "
         "sifatida olindi: {labels}.",
@@ -84,6 +95,11 @@ _TEXTS = {
         "illustrative": "Цель {target} по показателю «{name}» — примерное предположение Mavio.",
         "social_proof": "В постах с социальными доказательствами можно использовать только отзывы "
         "клиентов и кейсы, подтверждённые в Product Intelligence.",
+        "image_illustration": "Это иллюстрация, нарисованная ИИ, а не фотография настоящего "
+        "объекта.",
+        "image_needs_photo": "Здесь нужно настоящее фото, поэтому ничего не нарисовано. "
+        "Загрузите свою фотографию.",
+        "image_words": "Прочитайте надпись на картинке: она не проверяется, как текст поста.",
         "left_out": "Утверждения, не подкреплённые подтверждёнными данными, удалены.",
         "unconfirmed": "Не подтверждено в Product Intelligence, поэтому принято только как "
         "предположение: {labels}.",

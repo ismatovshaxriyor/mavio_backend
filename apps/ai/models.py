@@ -25,6 +25,7 @@ class Alias(models.TextChoices):
 
     REASONING = "reasoning-standard"
     FAST = "fast-extract"
+    IMAGE = "image-standard"  # makes pictures; no text model can answer it, and the reverse
 
 
 class Job(models.TextChoices):
@@ -39,6 +40,7 @@ class Job(models.TextChoices):
     CHAT = "chat", "Chat"
     CHECKING = "checking", "Checking a post against confirmed facts"
     REPORT = "report", "Weekly report"
+    IMAGE = "image", "Picture for a post"
 
 
 class Effort(models.TextChoices):
@@ -56,6 +58,8 @@ class Capability(models.TextChoices):
 
 
 CAPABILITIES = ("structured_output", "tools", "streaming")
+# The adapters that can make images.
+IMAGE_ADAPTERS = (Adapter.GEMINI, Adapter.OPENAI)
 
 
 class ProviderCredential(TimeStampedUUIDModel):
@@ -112,6 +116,29 @@ class AIModel(TimeStampedUUIDModel):
     long_output_price = _price()
     long_cache_read_price = _price("Empty: the long input price")
     long_cache_write_price = _price("Empty: the long input price")
+    image_output = models.CharField(
+        "makes images",
+        max_length=7,
+        choices=Capability,
+        default=Capability.UNKNOWN,
+        db_default=Capability.UNKNOWN,
+        help_text="Yes: used for pictures only, never for text. Gemini and OpenAI only.",
+    )
+    image_output_price = _price("USD per million image output tokens")
+    price_per_image = models.DecimalField(
+        max_digits=10,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text="USD, for a provider that bills per image. Instead of the image output price.",
+    )
+    image_max_tokens = models.PositiveIntegerField(
+        "image tokens at most",
+        null=True,
+        blank=True,
+        help_text="The most output tokens one 1K image is billed as. Reserved before drawing.",
+    )
     context_window = models.PositiveIntegerField()
     max_output_tokens = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     default_effort = models.CharField(max_length=6, choices=Effort, blank=True)
@@ -131,6 +158,27 @@ class AIModel(TimeStampedUUIDModel):
                 | Q(input_price__isnull=False, output_price__isnull=False),
                 name="ai_enabled_model_is_priced",
                 violation_error_message="Input and output prices are needed to enable a model.",
+            ),
+            models.CheckConstraint(
+                condition=Q(enabled=False)
+                | ~Q(image_output=Capability.YES)
+                | Q(
+                    image_output_price__isnull=False,
+                    # Said outright: NULL > 0 is unknown, and a check lets unknown pass.
+                    image_max_tokens__isnull=False,
+                    image_max_tokens__gt=0,
+                )
+                | Q(price_per_image__isnull=False),
+                name="ai_enabled_image_model_is_priced",
+                violation_error_message=(
+                    "To enable an image model give the image output price and the image tokens at "
+                    "most, or the price per image."
+                ),
+            ),
+            models.CheckConstraint(
+                condition=Q(image_output_price__isnull=True) | Q(price_per_image__isnull=True),
+                name="ai_image_billed_one_way",
+                violation_error_message="An image is billed by tokens or by the piece, not both.",
             ),
             models.CheckConstraint(
                 condition=Q(long_prompt_threshold__isnull=True)
@@ -183,3 +231,9 @@ class ModelRoute(TimeStampedUUIDModel):
     def clean(self):
         if self.model_id and not self.model.is_priced:
             raise ValidationError({"model": "A model without prices cannot be routed to."})
+        if self.model_id and (self.alias == Alias.IMAGE) != (
+            self.model.image_output == Capability.YES
+        ):
+            raise ValidationError(
+                {"model": "Image models go to image-standard only, and no other model does."}
+            )

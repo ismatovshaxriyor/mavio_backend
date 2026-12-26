@@ -2,9 +2,18 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.content import selectors, telegram
-from apps.content.models import PostType, SuggestionStatus, VersionSource, Writer
+from apps.content.models import (
+    IMAGE_SOURCES,
+    PostType,
+    ProposalStatus,
+    SuggestionStatus,
+    VersionSource,
+    Writer,
+)
+from apps.content.proposals import KEPT
 from apps.core.choices import Language
 from apps.integrations import selectors as integrations
+from apps.strategy import phrases
 from apps.tasks.serializers import AwareDateTimeField
 from apps.tracking import links as tracked
 
@@ -158,6 +167,11 @@ class ImageSerializer(serializers.Serializer):
     size = serializers.IntegerField()
     content_type = serializers.CharField()
     sha256 = serializers.CharField()
+    source = serializers.SerializerMethodField(help_text="Drawn by Mavio, or uploaded.")
+
+    @extend_schema_field(serializers.ChoiceField(choices=IMAGE_SOURCES))
+    def get_source(self, image):
+        return "generated" if image.generated else "uploaded"
 
 
 class PreviewSerializer(serializers.Serializer):
@@ -228,6 +242,7 @@ class VersionSerializer(VersionSummarySerializer):
 class ContentDetailSerializer(ContentSerializer):
     version = serializers.SerializerMethodField()
     open_suggestions = serializers.SerializerMethodField()
+    open_image_proposals = serializers.SerializerMethodField()
     approval = ApprovalSerializer(allow_null=True)
     change_request = serializers.SerializerMethodField()
 
@@ -255,6 +270,11 @@ class ContentDetailSerializer(ContentSerializer):
             .order_by("-created_at")
             .values_list("pk", flat=True)
         ]
+
+    def get_open_image_proposals(self, content) -> list[str]:
+        waiting = (ProposalStatus.PENDING, ProposalStatus.READY, ProposalStatus.NEEDS_PHOTO)
+        found = content.image_proposals.filter(status__in=waiting).order_by("-created_at")
+        return [str(pk) for pk in found.values_list("pk", flat=True)]
 
 
 class IssueSerializer(serializers.Serializer):
@@ -319,3 +339,56 @@ class ContentSuggestionSerializer(serializers.Serializer):
     notes = serializers.ListField(child=serializers.CharField())
     run_id = serializers.UUIDField(allow_null=True)
     created_at = serializers.DateTimeField()
+
+
+class ImageProposalRequestSerializer(VersionRequestSerializer):
+    wish = serializers.CharField(
+        max_length=500,
+        required=False,
+        allow_blank=True,
+        help_text="What the person would like to see, in their own words and any language.",
+    )
+
+
+class ImageProposalSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    status = serializers.ChoiceField(choices=ProposalStatus.choices)
+    base_version = serializers.IntegerField(help_text="The version it was made from.")
+    outdated = serializers.SerializerMethodField(help_text="The post has changed since.")
+    wish = serializers.CharField(allow_blank=True)
+    notes = serializers.SerializerMethodField(help_text="Show these with the picture.")
+    image = ImageSerializer(allow_null=True)
+    caption_length = serializers.SerializerMethodField()
+    caption_limit = serializers.SerializerMethodField()
+    fits_caption = serializers.SerializerMethodField(
+        help_text="Whether the current text still fits once a picture is on the post."
+    )
+    run_id = serializers.UUIDField(allow_null=True)
+    created_at = serializers.DateTimeField()
+    expires_at = serializers.SerializerMethodField()
+
+    def _length(self, proposal) -> int:
+        content = proposal.content
+        version = selectors.version(content, content.current_version)
+        return telegram.read(version.body).length
+
+    def get_outdated(self, proposal) -> bool:
+        return proposal.base_version != proposal.content.current_version
+
+    def get_notes(self, proposal) -> list[str]:
+        return [phrases.text(proposal.language, key) for key in proposal.notes]
+
+    def get_caption_length(self, proposal) -> int:
+        return self._length(proposal)
+
+    def get_caption_limit(self, proposal) -> int:
+        return telegram.limit_for(True)
+
+    def get_fits_caption(self, proposal) -> bool:
+        return self._length(proposal) <= telegram.limit_for(True)
+
+    @extend_schema_field(serializers.DateTimeField(allow_null=True))
+    def get_expires_at(self, proposal):
+        if proposal.status == ProposalStatus.ACCEPTED:
+            return None
+        return serializers.DateTimeField().to_representation(proposal.created_at + KEPT)

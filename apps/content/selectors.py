@@ -12,7 +12,7 @@ from apps.content import telegram
 from apps.content.models import Content, ContentBrief, ContentVersion
 from apps.publishing.models import Publication
 
-GENERATE, REVISE = "generate_content", "revise_content"
+GENERATE, REVISE, DRAW = "generate_content", "revise_content", "draw_image"
 
 
 STATUSES = ("draft", "changes_requested", "needs_review", "approved", "scheduled", "published")

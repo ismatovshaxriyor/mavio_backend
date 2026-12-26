@@ -286,6 +286,9 @@ class AnthropicAdapter:
             attempts=attempts,
         )
 
+    def image(self, request: base.ImageRequest) -> base.Pictures:
+        return base.no_images(request)
+
     def complete(self, request: base.Request) -> base.Completion:
         events = self._events(request)
         while True:

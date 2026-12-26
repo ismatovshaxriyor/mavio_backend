@@ -4,6 +4,7 @@ paid for through `apps.usage.services.metered`.
     generate_structured(call, Model, messages) -> Result with `data`, a `Model`
     stream_text(call, messages)                -> str deltas, then one Result
     run_tools(call, messages, tools)           -> one model step; the loop is the caller's
+    generate_image(call, prompt)               -> ImageResult: one picture
 """
 
 import logging
@@ -25,11 +26,12 @@ from apps.ai.errors import (
     ProviderUnavailable,
     RateLimited,
 )
-from apps.ai.models import Adapter, Capability, Job
+from apps.ai.models import Adapter, Alias, Capability, Job
 from apps.ai.pricing import Price
 from apps.ai.schema import json_schema
 from apps.ai.types import (
     AssistantMessage,
+    ImageResult,
     Item,
     ModelTurn,
     Result,
@@ -95,10 +97,8 @@ def _prices(model, request) -> dict[str, Price]:
     return prices
 
 
-@contextmanager
-def _paid(call, model, request, fallback):
-    """The context in which one provider request is made and paid for."""
-    spend = Spend(
+def _spend(call, model, fallback) -> Spend:
+    return Spend(
         workspace=call.workspace,
         product=call.product,
         operation=call.operation,
@@ -112,12 +112,24 @@ def _paid(call, model, request, fallback):
         credential_name=model.credential.name,
         fallback=fallback,
     )
+
+
+@contextmanager
+def _paid(call, model, request, fallback):
+    """The context in which one provider request is made and paid for."""
+    spend = _spend(call, model, fallback)
     prices = _prices(model, request)
     size = sum(len(part.encode()) for part in base.prompt_parts(request))
     # A token is at least a byte, so the size bounds the count; about three bytes make one.
     upper = size + _OVERHEAD
     highest = sum(p.highest_cost(upper, request.max_output_tokens) for p in prices.values())
-    with metered(spend, Estimate(highest, size // 3), prices) as meter:
+    with _metered(model, spend, Estimate(highest, size // 3), prices) as meter:
+        yield meter
+
+
+@contextmanager
+def _metered(model, spend, estimate, prices):
+    with metered(spend, estimate, prices) as meter:
         try:
             yield meter
         except BadRequest as error:
@@ -283,6 +295,54 @@ def run_tools(call: Call, messages: list[Item], tools: list[Tool], *, system: st
         try:
             fallback = failover.is_fallback(model)
             result = _step(call, model, messages, tools, system, fallback)
+        except router.FALL_THROUGH as error:
+            failover.failed(model, error)
+            continue
+        breaker.succeeded(model.pk)
+        return result
+    failover.give_up()
+
+
+def _drawn(call, model, adapter, prompt, aspect_ratio, fallback) -> ImageResult:
+    """One paid request for one picture."""
+    by_the_piece = model.price_per_image is not None
+    limit = call.max_output_tokens or settings.AI_DEFAULT_MAX_OUTPUT_TOKENS
+    request = base.ImageRequest(
+        model=model.model_id,
+        prompt=prompt,
+        aspect_ratio=aspect_ratio,
+        max_output_tokens=min(limit, model.max_output_tokens),
+        image_tokens=0 if by_the_piece else model.image_max_tokens,
+    )
+    price = Price.of(model)
+    size = len(prompt.encode())
+    highest = price.highest_cost(
+        size + _OVERHEAD, request.max_output_tokens, request.image_tokens, 1
+    )
+    estimate = Estimate(highest, size // 3, image_tokens=request.image_tokens, images=1)
+    spend = _spend(call, model, fallback)
+    with _metered(model, spend, estimate, {model.model_id: price}) as meter:
+        pictures = adapter.image(request)
+        if by_the_piece and pictures.images and not pictures.attempts:
+            # Nothing else has to be reported to know what it cost.
+            pictures.attempts = [(model.model_id, Usage(images=len(pictures.images)))]
+        meter.attempts = pictures.attempts
+        if not pictures.images:
+            raise InvalidOutput("no_image", attempts=pictures.attempts)
+    usage = sum((usage for _, usage in pictures.attempts), Usage())
+    return ImageResult(model=model.model_id, usage=usage, data=pictures.images[0])
+
+
+def generate_image(call: Call, prompt: str, *, aspect_ratio: str = "1:1") -> ImageResult:
+    """One picture. A refusal or an unusable answer is never taken to another model."""
+    if call.alias != Alias.IMAGE:
+        raise ValueError("Pictures are asked of the image alias only.")
+    failover = router.Failover(call.alias, "image", call.job)
+    for model in failover:
+        try:
+            adapter = router.adapter_for(model.credential)
+            fallback = failover.is_fallback(model)
+            result = _drawn(call, model, adapter, prompt, aspect_ratio, fallback)
         except router.FALL_THROUGH as error:
             failover.failed(model, error)
             continue

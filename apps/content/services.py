@@ -266,6 +266,8 @@ def duplicate(user, product_id, content_id) -> Content:
                 content_type=old.content_type,
                 width=old.width,
                 height=old.height,
+                generated=old.generated,
+                run_id=old.run_id,
             )
             _add(
                 content,

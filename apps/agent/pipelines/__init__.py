@@ -43,6 +43,7 @@ class Pipeline:
     on_start: Callable = lambda run: None  # in the transaction that creates the run
     on_finish: Callable = lambda run: None  # in the transaction that ends it
     capability: str = "structured_output"  # what the models must be able to do
+    also_needs: tuple[tuple[str, str], ...] = ()  # further (alias, capability)
     # Several may be active for one product, and it brings its own limit on starts.
     concurrent: bool = False
     starts_per_hour: tuple[int, int] | None = None  # (of a person, of a product)

@@ -4,6 +4,7 @@ The shapes follow the providers' API references and the types of the installed S
 them was recorded from a real service.
 """
 
+import base64
 import json
 import threading
 from contextlib import contextmanager
@@ -21,6 +22,14 @@ MODEL_IDS = {
     "gemini": "gemini-4-carbon",
     "openai_compatible": "local-model",
 }
+
+
+IMAGE_TOKENS = 1120
+
+
+def _base64(data):
+    """Of bytes; a str is sent as it is, to try what is not base64."""
+    return data if data is None or isinstance(data, str) else base64.b64encode(data).decode()
 
 
 class Reply:
@@ -221,6 +230,14 @@ class OpenAI:
     name = "openai"
     path = "/v1/responses"
     state_marker = "encrypted-reasoning"
+
+    def image(self, data, *, details=True):
+        """The Images API's answer."""
+        usage = {"input_tokens": INPUT, "output_tokens": IMAGE_TOKENS + 10, "total_tokens": 1230}
+        usage["input_tokens_details"] = {"image_tokens": 0, "text_tokens": INPUT}
+        if details:
+            usage["output_tokens_details"] = {"image_tokens": IMAGE_TOKENS, "text_tokens": 10}
+        return Reply({"created": 1, "data": [{"b64_json": _base64(data)}], "usage": usage})
 
     def response(self, output, status="completed", **changes):
         return {
@@ -479,6 +496,20 @@ class Gemini:
         call = {"type": "function_call", "id": "fc_1", "name": name, "arguments": arguments}
         return Reply(self.interaction([self.thought(), call], "requires_action"))
 
+    def image(self, data, *, status="completed", usage=None, errors=None):
+        """One picture of 1120 image tokens, after 10 of thought."""
+        if usage is None:
+            usage = {
+                "total_input_tokens": INPUT,
+                "total_output_tokens": IMAGE_TOKENS,
+                "total_thought_tokens": 10,
+                "output_tokens_by_modality": [{"modality": "image", "tokens": IMAGE_TOKENS}],
+            }
+        content = [{"type": "image", "mime_type": "image/jpeg", "data": _base64(data)}]
+        steps = [] if data is None else [{"type": "model_output", "content": content}]
+        extra = {"errors": errors} if errors else {}
+        return Reply(self.interaction(steps, status, usage=usage, **extra))
+
     def refusal(self):
         return self.error(400, code="safety")
 
@@ -533,7 +564,7 @@ def make_model(credential, model_id=None, **values) -> AIModel:
     )
 
 
-def route(model, position=10, aliases=Alias.values):
+def route(model, position=10, aliases=(Alias.REASONING, Alias.FAST)):
     for alias in aliases:
         ModelRoute.objects.create(alias=alias, model=model, position=position)
 

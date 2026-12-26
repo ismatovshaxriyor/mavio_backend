@@ -11,7 +11,7 @@ from PIL import Image
 from apps.agent.models import AgentRun
 from apps.chat.models import Conversation, Message, Proposal
 from apps.content import drafts as content_drafts
-from apps.content.models import Approval, ContentImage, ContentSuggestion
+from apps.content.models import Approval, ContentImage, ContentImageProposal, ContentSuggestion
 from apps.core import crypto, files
 from apps.integrations.models import TelegramConnection
 from apps.intelligence.models import (
@@ -245,6 +245,14 @@ def fill_product(product) -> dict:
         source="image",
         image=image,
     )
+    picture = ContentImageProposal.objects.create(
+        content=content,
+        base_version=2,
+        language="en-US",
+        status="ready",
+        image=image,
+        requested_by_name="Owner",
+    )
     revision = ContentSuggestion.objects.create(
         content=content, base_version=2, instructions="Shorter"
     )
@@ -291,6 +299,7 @@ def fill_product(product) -> dict:
         "publication_id": publication.pk,
         "link_id": link.pk,
         "revision_id": revision.pk,
+        "picture_id": picture.pk,
         "number": 2,
         "other_number": 1,
         "source_id": source.pk,

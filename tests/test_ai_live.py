@@ -32,7 +32,8 @@ def test_the_check_against_the_real_service(adapter):
         # The cheapest model of the provider is enough to prove the wire format.
         services.add_known_models(credential)
         cheapest = min(
-            (m for m in catalogue.MODELS if m.adapter == adapter), key=lambda m: m.output_price
+            (m for m in catalogue.MODELS if m.adapter == adapter and m.image_output != "yes"),
+            key=lambda m: m.output_price,
         )
         ModelRoute.objects.all().delete()
         AIModel.objects.exclude(model_id=cheapest.model_id).delete()

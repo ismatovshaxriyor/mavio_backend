@@ -169,6 +169,9 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 118 | Content Studio (dark) | `P/content`, `P/content/summary` | ready |
 | 119 | Editor without a connected Telegram channel | `P/content/{id}/versions`, `P/integrations/telegram` | ready |
 
+A picture drawn by Mavio (no screen of its own yet; part of the editor, 100 and 101):
+`P/content/{id}/image-proposals` and its `accept`, `dismiss` and `image` (`content.md`).
+
 ## Integrations, Telegram and tracking
 
 | # | Screen | Endpoints | Status |

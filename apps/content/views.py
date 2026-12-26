@@ -13,6 +13,7 @@ from apps.content import (
     checks,
     factcheck,
     images,
+    proposals,
     selectors,
     serializers,
     services,
@@ -69,6 +70,21 @@ def _checks(version, scheduled_at=None) -> dict:
         "items": items,
         "fact_check": state,
     }
+
+
+def _file(image) -> HttpResponse:
+    """The bytes of a stored image, for those who were let this far."""
+    if image is None:
+        raise Http404
+    try:
+        with files.storage().open(image.file) as stored:
+            data = stored.read()
+    except FileNotFoundError:
+        raise Http404 from None
+    response = HttpResponse(data, content_type=image.content_type)
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, max-age=300"
+    return response
 
 
 class ContentListView(generics.ListAPIView):
@@ -262,18 +278,7 @@ class VersionImageView(APIView):
     @endpoint(responses={(200, "image/*"): OpenApiTypes.BINARY}, errors=READ_ERRORS, tags=TAGS)
     def get(self, request, product_id, content_id, number):
         content = _content(request, product_id, content_id)
-        image = selectors.version(content, number).image
-        if image is None:
-            raise Http404
-        try:
-            with files.storage().open(image.file) as stored:
-                data = stored.read()
-        except FileNotFoundError:
-            raise Http404 from None
-        response = HttpResponse(data, content_type=image.content_type)
-        response["X-Content-Type-Options"] = "nosniff"
-        response["Cache-Control"] = "private, max-age=300"
-        return response
+        return _file(selectors.version(content, number).image)
 
 
 class TrackLinksView(APIView):
@@ -449,3 +454,93 @@ ScheduleView = _decision(
     "schedule", serializers.ContentScheduleSerializer, f"not_approved, {_CONFIRM}"
 )
 UnscheduleView = _decision("unschedule", serializers.VersionRequestSerializer, "not_scheduled")
+
+
+def _proposal(request, product_id, content_id, picture_id):
+    content = _content(request, product_id, content_id)
+    proposal = get_object_or_404(content.image_proposals.select_related("image"), pk=picture_id)
+    proposal.content = content
+    return proposal
+
+
+class ImageProposalListView(APIView):
+    @endpoint(
+        responses={200: serializers.ImageProposalSerializer(many=True)},
+        errors=READ_ERRORS,
+        tags=TAGS,
+    )
+    def get(self, request, product_id, content_id):
+        content = _content(request, product_id, content_id)
+        found = list(content.image_proposals.select_related("image").order_by("-created_at")[:20])
+        for proposal in found:
+            proposal.content = content
+        return Response(serializers.ImageProposalSerializer(found, many=True).data)
+
+    @endpoint(
+        request=serializers.ImageProposalRequestSerializer,
+        responses={202: serializers.ImageProposalSerializer},
+        errors=write_errors(
+            c409="version_conflict, content_empty, run_in_progress, agent_paused, "
+            "idempotency_conflict",
+            **_START,
+        ),
+        parameters=[IDEMPOTENCY_KEY],
+        tags=TAGS,
+    )
+    def post(self, request, product_id, content_id):
+        product_for(request, product_id, "content.edit")
+
+        def create():
+            data = validated(serializers.ImageProposalRequestSerializer, request.data)
+            proposal = proposals.propose(request.user, product_id, content_id, **data)
+            proposal = _proposal(request, product_id, content_id, proposal.pk)
+            return Response(
+                serializers.ImageProposalSerializer(proposal).data,
+                status=status.HTTP_202_ACCEPTED,
+            )
+
+        return idempotent(request, create)
+
+
+class ImageProposalView(APIView):
+    @endpoint(responses={200: serializers.ImageProposalSerializer}, errors=READ_ERRORS, tags=TAGS)
+    def get(self, request, product_id, content_id, picture_id):
+        proposal = _proposal(request, product_id, content_id, picture_id)
+        return Response(serializers.ImageProposalSerializer(proposal).data)
+
+
+class ImageProposalImageView(APIView):
+    @endpoint(responses={(200, "image/*"): OpenApiTypes.BINARY}, errors=READ_ERRORS, tags=TAGS)
+    def get(self, request, product_id, content_id, picture_id):
+        return _file(_proposal(request, product_id, content_id, picture_id).image)
+
+
+class ImageProposalAcceptView(APIView):
+    @endpoint(
+        request=serializers.VersionRequestSerializer,
+        responses={200: _DETAIL},
+        errors=write_errors(
+            c409=f"{_EDIT}, proposal_not_ready, publication_in_progress, "
+            "publication_uncertain, post_published"
+        ),
+        tags=TAGS,
+    )
+    def post(self, request, product_id, content_id, picture_id):
+        product_for(request, product_id, "content.edit")
+        data = validated(serializers.VersionRequestSerializer, request.data)
+        proposals.accept(request.user, product_id, content_id, picture_id, **data)
+        return _detail(request, product_id, content_id)
+
+
+class ImageProposalDismissView(APIView):
+    @endpoint(
+        request=None,
+        responses={200: serializers.ImageProposalSerializer},
+        errors=write_errors(c409="proposal_not_ready"),
+        tags=TAGS,
+    )
+    def post(self, request, product_id, content_id, picture_id):
+        product_for(request, product_id, "content.edit")
+        proposals.dismiss(request.user, product_id, content_id, picture_id)
+        proposal = _proposal(request, product_id, content_id, picture_id)
+        return Response(serializers.ImageProposalSerializer(proposal).data)

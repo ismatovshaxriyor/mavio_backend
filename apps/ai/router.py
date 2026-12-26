@@ -19,6 +19,7 @@ from apps.ai.errors import (
     RateLimited,
 )
 from apps.ai.models import (
+    IMAGE_ADAPTERS,
     Adapter,
     AIModel,
     Capability,
@@ -44,6 +45,13 @@ def usable_models():
 
 
 def can(model: AIModel, capability: str) -> bool:
+    """`image` is answered by image models alone, and they answer nothing else."""
+    makes_images = model.image_output == Capability.YES
+    if capability == "image":
+        priced = model.image_output_price is not None or model.price_per_image is not None
+        return makes_images and priced and model.credential.adapter in IMAGE_ADAPTERS
+    if makes_images:
+        return False
     if model.credential.adapter != Adapter.OPENAI_COMPATIBLE:
         return getattr(model, capability) != Capability.NO
     # A compatible server has to prove tools and streaming; JSON can be asked for in the prompt.

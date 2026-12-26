@@ -1,6 +1,8 @@
 """Google Gemini, through the Interactions API with `store=False`: nothing is kept on their side,
 so the whole history is sent each time and thought signatures are replayed as they are."""
 
+from dataclasses import replace
+
 import httpx2
 from django.views.decorators.debug import sensitive_variables
 from google import genai
@@ -117,6 +119,24 @@ def _usage(value) -> Usage | None:
     )
 
 
+def _image_usage(value, images: int, at_most: int) -> Usage | None:
+    usage = _usage(value)
+    if usage is None:
+        return None
+    total = value.total_output_tokens or 0
+    drawn = sum(
+        item.tokens or 0
+        for item in value.output_tokens_by_modality or []
+        if item.modality == "image"
+    )
+    if images and not drawn:
+        # No breakdown: all of the output is taken for the image, the dearer of the two, and
+        # the most an image can be if there is no output at all. Never under.
+        drawn = total or at_most
+    thoughts = value.total_thought_tokens or 0
+    return replace(usage, output=max(total - drawn, 0) + thoughts, image=drawn, images=images)
+
+
 def _check_status(status: str, attempts: list) -> None:
     if status in ("incomplete", "requires_continuation", "budget_exceeded"):
         raise OutputTruncated("max_output_tokens", attempts=attempts)
@@ -175,6 +195,47 @@ class GeminiAdapter:
                 for tool, schema in zip(request.tools, request.tool_schemas, strict=True)
             ]
         return params
+
+    def image(self, request: base.ImageRequest) -> base.Pictures:
+        try:
+            client = self._client()
+            try:
+                interaction = client.interactions.create(
+                    model=request.model,
+                    input=[{"type": "user_input", "content": _text(request.prompt)}],
+                    store=False,
+                    response_format={
+                        "type": "image",
+                        "aspect_ratio": request.aspect_ratio,
+                        "image_size": request.size,
+                        "mime_type": "image/jpeg",
+                    },
+                    generation_config={"max_output_tokens": request.max_output_tokens},
+                    automatic_continuation=False,
+                )
+            finally:
+                client.close()
+            values = [
+                part.data
+                for step in interaction.steps or []
+                if step.type == "model_output"
+                for part in step.content or []
+                if part.type == "image" and part.data
+            ]
+            usage = _image_usage(interaction.usage, len(values), request.image_tokens)
+            attempts = base.one_attempt(request.model, usage)
+            if interaction.status == "failed":
+                errors = interaction.errors or []
+                raise _event_error(errors[0].code if errors else "", attempts)
+            _check_status(interaction.status, attempts)
+            return base.Pictures(base.decoded(values, attempts), attempts)
+        except (APIError, APIConnectionError) as error:
+            failed = _sdk_error(error, started=False)
+            if isinstance(failed, Refused) and not failed.attempts:
+                failed.billed = False
+            raise failed from None
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise ProviderUnavailable("invalid_response") from None
 
     def complete(self, request: base.Request) -> base.Completion:
         try:

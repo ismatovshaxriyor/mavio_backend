@@ -1,6 +1,7 @@
 <tr>
   <td>{{ row.label }}</td><td>{{ row.calls }}</td><td>{{ row.input_tokens }}</td><td>{{ row.cache_read_tokens }}</td>
-  <td>{{ row.cache_write_tokens }}</td><td>{{ row.output_tokens }}</td><td>{{ row.cost }}</td>
+  <td>{{ row.cache_write_tokens }}</td><td>{{ row.output_tokens }}</td><td>{{ row.image_tokens }}</td><td>{{ row.images }}</td>
+  <td>{{ row.cost }}</td>
   <td>{{ row.average_cost|default_if_none:"-" }}</td>
   <td>{% if row.inexact_share is None %}-{% else %}{{ row.inexact_share }}%{% endif %}</td>
   <td>{{ row.fallbacks }}</td><td>{{ row.average_ms|default_if_none:"-" }}</td>

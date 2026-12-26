@@ -12,12 +12,15 @@ from pydantic import BaseModel
 
 @dataclass(frozen=True)
 class Usage:
-    """Tokens by price. `input` excludes the cached ones; thinking counts as output."""
+    """Tokens by price. `input` excludes the cached ones; thinking counts as output. `image` is
+    the output tokens of images, which have a price of their own; `images` counts them."""
 
     input: int = 0
     cache_read: int = 0
     cache_write: int = 0
     output: int = 0
+    image: int = 0
+    images: int = 0
 
     @property
     def prompt(self) -> int:
@@ -91,6 +94,13 @@ class ToolCall:
     id: str
     name: str
     input: BaseModel | None = field(repr=False)
+
+
+@dataclass(frozen=True)
+class ImageResult:
+    model: str
+    usage: Usage
+    data: bytes = field(repr=False)  # as the provider sent it: decode before trusting it
 
 
 @dataclass(frozen=True)

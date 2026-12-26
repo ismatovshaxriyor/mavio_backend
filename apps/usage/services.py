@@ -88,6 +88,8 @@ def _rate_fields(rates: Rates) -> dict:
 class Estimate:
     highest_cost: Decimal  # reserved
     input_tokens: int  # recorded, with any output seen, when the outcome stays unknown
+    image_tokens: int = 0  # and these, of a request for images
+    images: int = 0
 
 
 @dataclass
@@ -176,7 +178,10 @@ def ensure_available(product) -> None:
 def reserve(spend: Spend, estimate: Estimate, price: Price) -> UsageReservation:
     if spend.product is not None and spend.product.workspace_id != spend.workspace.pk:
         raise ValueError("The product belongs to another workspace.")
-    input_cost = price.cost(Usage(input=estimate.input_tokens))
+    unheard = Usage(
+        input=estimate.input_tokens, image=estimate.image_tokens, images=estimate.images
+    )
+    input_cost = price.cost(unheard)
     with transaction.atomic(durable=True):
         budget = _locked_budget(spend.workspace.pk)
         now = timezone.now()
@@ -200,6 +205,8 @@ def reserve(spend: Spend, estimate: Estimate, price: Price) -> UsageReservation:
             **_rate_fields(price.applied(estimate.input_tokens)),
             amount=estimate.highest_cost,
             input_tokens=estimate.input_tokens,
+            image_tokens=estimate.image_tokens,
+            images=estimate.images,
             estimated_cost=input_cost,
             expires_at=now + timedelta(seconds=settings.AI_RESERVATION_SECONDS),
         )
@@ -228,6 +235,8 @@ def _record(reservation, product, entry: Line, duration_ms=None) -> None:
         cache_read_tokens=entry.usage.cache_read,
         cache_write_tokens=entry.usage.cache_write,
         output_tokens=entry.usage.output,
+        image_tokens=entry.usage.image,
+        images=entry.usage.images,
         cost=entry.cost,
         cost_cap=entry.cost_cap,
         duration_ms=duration_ms,
@@ -256,7 +265,7 @@ def settle(reservation: UsageReservation, lines: list, duration_ms: int | None =
             _announce(budget, reservation.month, product)
 
 
-def _outcome(error, meter, prices, asked, input_tokens, cap) -> list[Line]:
+def _outcome(error, meter, prices, asked, unheard: Usage, cap) -> list[Line]:
     """What a request is charged once it has ended, with `error` if it failed. `cap` is the
     reservation, which no estimate exceeds."""
     if error is None:
@@ -269,7 +278,7 @@ def _outcome(error, meter, prices, asked, input_tokens, cap) -> list[Line]:
             return _priced(error.attempts, prices, UsageStatus.PARTIAL)
         if error.billed is False and not meter.output_characters:
             return []
-    usage = Usage(input=input_tokens, output=meter.output_characters // 3)
+    usage = replace(unheard, output=meter.output_characters // 3)
     return [line(asked, usage, prices[asked], UsageStatus.ESTIMATED, cap)]
 
 
@@ -290,14 +299,12 @@ def metered(spend: Spend, estimate: Estimate, prices: dict[str, Price]):
     started = time.monotonic()
 
     def end(error):
-        lines = _outcome(
-            error,
-            meter,
-            prices,
-            reservation.model_id,
-            reservation.input_tokens,
-            reservation.amount,
+        unheard = Usage(
+            input=reservation.input_tokens,
+            image=reservation.image_tokens,
+            images=reservation.images,
         )
+        lines = _outcome(error, meter, prices, reservation.model_id, unheard, reservation.amount)
         settle(reservation, lines, _elapsed(started))
 
     try:
@@ -337,13 +344,13 @@ def _cut_off(error, meter, prices, cap) -> list[Line]:
 
 
 @contextmanager
-def platform_metered(credential, model_id: str, price: Price, input_tokens: int):
+def platform_metered(credential, model_id: str, price: Price, unheard: Usage):
     """One request Mavio makes for itself: recorded like `metered`, against no budget."""
     meter = Meter()
     started = time.monotonic()
 
     def end(error):
-        lines = _outcome(error, meter, {model_id: price}, model_id, input_tokens, None)
+        lines = _outcome(error, meter, {model_id: price}, model_id, unheard, None)
         duration = _elapsed(started)
         for entry in lines:
             record = PlatformRecord.objects.create(
@@ -356,6 +363,8 @@ def platform_metered(credential, model_id: str, price: Price, input_tokens: int)
                 cache_read_tokens=entry.usage.cache_read,
                 cache_write_tokens=entry.usage.cache_write,
                 output_tokens=entry.usage.output,
+                image_tokens=entry.usage.image,
+                images=entry.usage.images,
                 cost=entry.cost,
                 status=entry.status,
                 duration_ms=duration,
@@ -380,13 +389,17 @@ def settle_expired() -> int:
             current = UsageReservation.objects.select_for_update().filter(pk=reservation.pk).first()
             if current is None:
                 continue
-            usage = Usage(input=current.input_tokens)
+            usage = Usage(
+                input=current.input_tokens, image=current.image_tokens, images=current.images
+            )
             # The rates of the reservation; none for one made before they were kept.
             rates = Rates(
                 current.input_rate,
                 current.output_rate,
                 current.cache_read_rate,
                 current.cache_write_rate,
+                current.image_rate,
+                current.per_image_rate,
             )
             entry = Line(
                 current.model_id, usage, current.estimated_cost, UsageStatus.ESTIMATED, rates

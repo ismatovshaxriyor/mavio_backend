@@ -93,7 +93,13 @@ def test_the_catalogue_prices():
         "gpt-6-luna": (d("0.10"), d("0.50"), d("0.01"), d("0.125")),
         "gemini-4-carbon": (d("4"), d("20"), d("0.20"), None),
         "gemini-3.5-flash-lite": (d("0.30"), d("2.50"), d("0.03"), None),
+        # Image models: to be confirmed on the provider's page before first use.
+        "gemini-nano-banana-3": (d("1.50"), d("7.50"), None, None),
+        "gemini-3.1-flash-lite-image": (d("0.25"), d("1.50"), None, None),
     }
+    images = {m.model_id: (m.image_output_price, m.image_max_tokens) for m in catalogue.MODELS}
+    assert images["gemini-nano-banana-3"] == (d("30"), 1120)
+    assert images["gemini-3.1-flash-lite-image"] == (d("30"), 1120)
 
 
 def order(alias):
