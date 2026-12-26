@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: mavio
+          POSTGRES_PASSWORD: mavio
+          POSTGRES_DB: mavio
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U mavio" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://mavio:mavio@127.0.0.1:5432/mavio
+      REDIS_URL: redis://127.0.0.1:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run python manage.py makemigrations --check --dry-run
+      - name: Deployment checks with production settings
+        run: |
+          SECRET_KEY="$(uv run python -c 'import secrets; print(secrets.token_urlsafe(64))')"
+          FERNET_KEYS="$(uv run python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+          export SECRET_KEY FERNET_KEYS
+          uv run python manage.py check --deploy --fail-level WARNING
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          ALLOWED_HOSTS: api.example.com
+      - name: OpenAPI schema is valid and committed
+        run: |
+          uv run python manage.py spectacular --validate --fail-on-warn --file "$RUNNER_TEMP/openapi.yaml"
+          diff -u docs/api/openapi.yaml "$RUNNER_TEMP/openapi.yaml"
+      - run: uv run pytest

@@ -1,0 +1,41 @@
+"""Production settings. Fails closed: an unsafe or missing value stops the process."""
+
+from cryptography.fernet import Fernet
+from django.core.exceptions import ImproperlyConfigured
+
+from .base import *  # noqa: F403
+from .base import ALLOWED_HOSTS, DATABASES, DEV_FERNET_KEY, DEV_SECRET_KEY, FERNET_KEYS, env
+
+DEBUG = False
+
+if env.str("SECRET_KEY", default="") in ("", DEV_SECRET_KEY):
+    raise ImproperlyConfigured("SECRET_KEY must be set to a non-development value.")
+
+if not env.str("FERNET_KEYS", default="") or not FERNET_KEYS or DEV_FERNET_KEY in FERNET_KEYS:
+    raise ImproperlyConfigured("FERNET_KEYS must be set to non-development keys.")
+for _key in FERNET_KEYS:
+    try:
+        Fernet(_key)
+    except ValueError:
+        raise ImproperlyConfigured("FERNET_KEYS contains an invalid Fernet key.") from None
+
+if not ALLOWED_HOSTS:
+    raise ImproperlyConfigured("ALLOWED_HOSTS must not be empty.")
+
+if (
+    not env.str("DATABASE_URL", default="")
+    or DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql"
+):
+    raise ImproperlyConfigured("DATABASE_URL must point to a PostgreSQL database.")
+
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+# Health probes talk plain HTTP to the process itself.
+SECURE_REDIRECT_EXEMPT = [r"^healthz$", r"^readyz$"]
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=31536000)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+# Leaving the browsers' preload list takes months, so joining it must be a deliberate choice.
+SECURE_HSTS_PRELOAD = env.bool("SECURE_HSTS_PRELOAD", default=False)
+SILENCED_SYSTEM_CHECKS = ["security.W021"]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

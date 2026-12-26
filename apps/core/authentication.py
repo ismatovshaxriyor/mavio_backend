@@ -1,0 +1,17 @@
+from rest_framework import authentication, exceptions, status
+
+from apps.core.errors import APIError
+
+
+class SessionAuthentication(authentication.SessionAuthentication):
+    def authenticate_header(self, request):
+        # Without this header DRF answers 403 instead of 401 to anonymous requests.
+        return "Session"
+
+    def enforce_csrf(self, request):
+        try:
+            super().enforce_csrf(request)
+        except exceptions.PermissionDenied:
+            raise APIError(
+                "csrf_failed", "CSRF verification failed.", status.HTTP_403_FORBIDDEN
+            ) from None
