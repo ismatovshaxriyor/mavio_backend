@@ -9,11 +9,17 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import AccountToken
+from apps.core import monitor
 from apps.core.idempotency import LIFETIME
 from apps.core.models import IdempotencyRecord
 from apps.tracking import clicks
 
 DEAD_TOKEN_RETENTION = timedelta(days=30)
+
+
+@shared_task
+def heartbeat(queue: str):
+    monitor.beat(queue)
 
 
 @shared_task

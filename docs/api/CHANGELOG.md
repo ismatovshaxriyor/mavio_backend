@@ -4,6 +4,8 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Owners and admins are notified (`agent_failure`) when something the clock was to do did not
+  happen (`agent.md`).
 - Agent preferences: new switch `auto_weekly_plan`, `auto_content_drafts` now works, and `GET`
   has `automation` (`agent.md`). The automatic report's default is Monday 09:00.
 - Home screens (`overview.md`): `P/overview`, `W/overview`. Products have `pending_approvals`

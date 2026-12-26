@@ -170,7 +170,7 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Uploaded documents and icons. Never served by URL: only authorised views read them. Web and
-# worker processes must see the same files. Production replaces this backend at launch.
+# worker processes must see the same files: in production, one volume on one server.
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
@@ -308,6 +308,16 @@ CELERY_BEAT_SCHEDULE = {
     "check-telegram": {"task": "apps.integrations.tasks.check_connections", "schedule": 60.0},
     "weekly-reports": {"task": "apps.reports.tasks.weekly_reports", "schedule": 600.0},
     "agent-automation": {"task": "apps.agent.tasks.automate", "schedule": 300.0},
+    # One per queue, so that each worker shows that it is alive (`manage.py monitor`).
+    **{
+        f"heartbeat-{queue}": {
+            "task": "apps.core.tasks.heartbeat",
+            "args": (queue,),
+            "schedule": 60.0,
+            "options": {"queue": queue, "expires": 600},
+        }
+        for queue in ("ai", "publish", "default")
+    },
 }
 
 # Telegram. The address is not read from the environment: the bot token goes with it.
@@ -362,3 +372,15 @@ LOGGING = {
         },
     },
 }
+
+# Where the backups lie, as this process sees it; `manage.py monitor` looks there.
+BACKUP_DIR = env.str("BACKUP_DIR", default="")
+# Optional: errors are also posted here (apps.core.errorhook). Empty: nothing leaves.
+ERROR_WEBHOOK_URL = env.str("ERROR_WEBHOOK_URL", default="")
+if ERROR_WEBHOOK_URL.startswith("https://"):
+    LOGGING["handlers"]["webhook"] = {
+        "()": "apps.core.errorhook.WebhookHandler",
+        "url": ERROR_WEBHOOK_URL,
+        "filters": ["redact"],
+    }
+    LOGGING["root"]["handlers"].append("webhook")

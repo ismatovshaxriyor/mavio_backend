@@ -242,7 +242,9 @@ Har bosqich o'z testlari, migratsiyasi va API hujjati bilan tugaydi.
 | 8a | Hisobot va maqsadlar | Metrikalar, bajarilish, maqsadlar, o'zgarmas haftalik hisobot, CSV, hammasi AI'siz | Noma'lum raqam hech qayerda `0` emas; bitta haftaga bitta hisobot, ikki worker bilan ham |
 | 8b | Xulosa va tavsiyalar | AI xulosasi, insight, tavsiya, reja o'zgarishi taklifi | Har bir xulosa hisobotdagi raqamga bog'langan; AI ishlamasa ham hisobot to'liq chiqadi |
 | 8c | Bosh sahifa va qolgan ekranlar | `W/overview`, `P/overview`, Mavio bajaradigan vazifalar, haftalik reja yakuni | `docs/api/screens.md` da `planned` ekran qolmaydi yoki sababi yozilgan |
-| 9 | Ishga tushirish | Prod compose, zaxira va tiklash, monitoring, yuklama va xavfsizlik tekshiruvi, OpenAPI yakuni | Staging'da to'liq oqim o'tadi |
+| 8d | Avtomatik ishlar | Haftalik reja va post qoralamalarini belgilangan vaqtda tayyorlash (boshida o'chiq) | Bir ish bir marta; pauza va byudjet to'xtatadi |
+| 9a | Ishga tushirishga tayyorgarlik | Prod compose, proksi, monitoring, kalit almashtirish, qo'llanma, zaxira va tiklash | Lokal kompyuterda ko'tariladi, zaxiradan tiklanadi |
+| 9b | Serverga o'rnatish | Server, domen, SMTP, yuklama tekshiruvi, OpenAPI yakuni | Staging'da to'liq oqim o'tadi |
 
 Birinchi ko'rsatsa bo'ladigan natija 6-bosqich oxirida: mahsulotdan haqiqiy Telegram postgacha. Tasdiqdan keyin **0-bosqichdan** boshlayman va har bosqich oxirida natijani ko'rsataman.
 

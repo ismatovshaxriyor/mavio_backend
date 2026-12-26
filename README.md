@@ -20,6 +20,8 @@ The compose file is for development. The image's default command runs production
 need `SECRET_KEY`, `FERNET_KEYS`, `ALLOWED_HOSTS`, `DATABASE_URL`, `FRONTEND_URL`, `EMAIL_URL` and
 `DEFAULT_FROM_EMAIL`. In development emails are printed to the Celery worker's log.
 
+Production is `docker-compose.prod.yml`; installing and running it is `docs/RUNBOOK.md`.
+
 ## Test
 
     docker compose up -d postgres redis

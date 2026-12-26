@@ -20,7 +20,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from apps.agent import services
+from apps.agent import alerts, services
 from apps.agent.models import (
     ACTIVE_STATUSES,
     AgentRun,
@@ -147,6 +147,7 @@ def _attempt(start, product, what):
         with transaction.atomic():
             return start(product, what).pk, ""
     except APIError as error:
+        alerts.unattended(product, error.code)
         return None, error.code
 
 

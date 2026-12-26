@@ -8,15 +8,17 @@ import pytest
 from django.db import connection
 from django.utils import timezone
 
-from apps.agent import automation
+from apps.agent import alerts, automation
 from apps.agent.models import AgentRun, AgentState, ScheduledAttempt
 from apps.ai.models import AIModel
 from apps.content.models import ContentBrief
+from apps.notifications.models import Notification
 from apps.strategy.models import WeeklyPlan
 from apps.tasks import times
 from apps.tasks.models import Task
 from apps.usage.models import Budget
-from tests.agent_helpers import answer, url, world
+from tests.agent_helpers import WIRE, answer, url, world
+from tests.helpers import add_member
 
 pytestmark = pytest.mark.django_db
 
@@ -103,14 +105,11 @@ def test_a_planning_moment_that_has_not_come_belongs_to_last_week(
     assert ScheduledAttempt.objects.get().key == "2026-12-20"
 
 
-@pytest.fixture
-def writing(shop):
-    """A writing task of Mavio in an active plan, due tomorrow."""
+def planned(product, week):
     from apps.strategy.models import StrategyVersion
 
-    client, product = shop
-    switched(product, auto_content_drafts=True)
-    strategy = StrategyVersion.objects.create(
+    strategy = StrategyVersion.objects.filter(product=product).first()
+    strategy = strategy or StrategyVersion.objects.create(
         product=product,
         major=1,
         minor=0,
@@ -121,11 +120,11 @@ def writing(shop):
         complete=True,
         **APPROVED,
     )
-    plan = WeeklyPlan.objects.create(
+    return WeeklyPlan.objects.create(
         product=product,
         strategy_version=strategy,
-        number=1,
-        week_start=times.monday(times.today(product)),
+        number=WeeklyPlan.objects.count() + 1,
+        week_start=week,
         week_number=1,
         content={},
         status="active",
@@ -133,6 +132,14 @@ def writing(shop):
         complete=True,
         **APPROVED,
     )
+
+
+@pytest.fixture
+def writing(shop):
+    """A writing task of Mavio in an active plan, due tomorrow."""
+    client, product = shop
+    switched(product, auto_content_drafts=True)
+    plan = planned(product, times.monday(times.today(product)))
 
     def made(due=timedelta(hours=20), **fields):
         values = {
@@ -279,3 +286,58 @@ def test_a_refused_start_leaves_nothing_behind(writing, django_capture_on_commit
     assert ScheduledAttempt.objects.get().reason == "ai_not_configured"
     task.refresh_from_db()
     assert task.status == "planned" and not ContentBrief.objects.exists()
+
+
+def told(cause_words):
+    return Notification.objects.filter(
+        title="Automatic work did not happen", body__contains=cause_words
+    )
+
+
+def test_those_who_can_act_are_told_once_a_day(writing, django_capture_on_commit_callbacks):
+    _, product, made = writing
+    made()
+    made()
+    add_member(product.workspace, "e@example.com", "editor")
+    AIModel.objects.update(enabled=False)
+
+    tick(django_capture_on_commit_callbacks)
+    tick(django_capture_on_commit_callbacks)
+
+    assert ScheduledAttempt.objects.count() == 2
+    [note] = told("No AI model is set up.")
+    assert note.recipient == product.workspace.memberships.get(role="owner").user
+
+
+def test_a_failed_scheduled_run_is_told(writing, provider, django_capture_on_commit_callbacks):
+    _, _, made = writing
+    made()
+    provider.queue(WIRE.error(503))
+
+    tick(django_capture_on_commit_callbacks)
+
+    [note] = Notification.objects.filter(title="Automatic work did not happen")
+    assert note.target_type == "run" and str(AgentRun.objects.get().pk) == note.target_id
+
+
+def test_a_harmless_skip_tells_nobody(planning, django_capture_on_commit_callbacks):
+    _, product = planning
+    monday = times.monday(times.today(product))
+    for week in (monday, monday + timedelta(days=7)):
+        planned(product, week)
+
+    tick(django_capture_on_commit_callbacks)
+
+    assert ScheduledAttempt.objects.get().reason == "week_planned"
+    assert not Notification.objects.filter(title="Automatic work did not happen").exists()
+
+
+@pytest.mark.parametrize(
+    "cause, notes", [("agent_paused", 0), ("run_in_progress", 0), ("strategy_not_active", 1)]
+)
+def test_only_what_somebody_can_act_on_is_told(cause, notes):
+    _, _, product = world()
+
+    alerts.unattended(product, cause)
+
+    assert Notification.objects.count() == notes

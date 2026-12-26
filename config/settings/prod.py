@@ -6,9 +6,12 @@ from django.core.exceptions import ImproperlyConfigured
 from .base import *  # noqa: F403
 from .base import (
     ALLOWED_HOSTS,
+    CORS_ALLOWED_ORIGINS,
+    CSRF_TRUSTED_ORIGINS,
     DATABASES,
     DEV_FERNET_KEY,
     DEV_SECRET_KEY,
+    ERROR_WEBHOOK_URL,
     FERNET_KEYS,
     FRONTEND_URL,
     MAILERS,
@@ -37,6 +40,15 @@ if (
     or DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql"
 ):
     raise ImproperlyConfigured("DATABASE_URL must point to a PostgreSQL database.")
+
+# These origins act with a signed-in person's cookies.
+if any(
+    not origin.startswith("https://") for origin in (*CORS_ALLOWED_ORIGINS, *CSRF_TRUSTED_ORIGINS)
+):
+    raise ImproperlyConfigured("CORS_ALLOWED_ORIGINS and CSRF_TRUSTED_ORIGINS must be https.")
+
+if ERROR_WEBHOOK_URL and not ERROR_WEBHOOK_URL.startswith("https://"):
+    raise ImproperlyConfigured("ERROR_WEBHOOK_URL must be an https address.")
 
 if TRACKING_BASE_URL and not TRACKING_BASE_URL.startswith("https://"):
     raise ImproperlyConfigured("TRACKING_BASE_URL must be an https address.")

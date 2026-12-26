@@ -8,7 +8,7 @@ from django.http import Http404
 from django.utils import timezone
 from rest_framework import status
 
-from apps.agent import lifecycle
+from apps.agent import alerts, lifecycle
 from apps.agent import services as agent
 from apps.agent.models import Trigger
 from apps.agent.pipelines.weekly_report import NAME
@@ -91,6 +91,7 @@ def offer(product, report) -> None:
     except APIError as error:
         row.status, row.error_code = SummaryStatus.FAILED, error.code
         row.save(update_fields=["status", "error_code", "updated_at"])
+        alerts.unattended(product, error.code, target_type="weekly_report", target_id=report.pk)
 
 
 # Recommendations

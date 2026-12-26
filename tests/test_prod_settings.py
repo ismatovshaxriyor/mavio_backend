@@ -78,6 +78,9 @@ def test_safe_values_start_hardened():
         ("EMAIL_URL", "consolemail://"),
         ("EMAIL_URL", "locmemmail://"),
         ("DEFAULT_FROM_EMAIL", None),
+        ("CORS_ALLOWED_ORIGINS", "http://app.example.com"),
+        ("CSRF_TRUSTED_ORIGINS", "http://app.example.com"),
+        ("ERROR_WEBHOOK_URL", "http://errors.example.com"),
     ],
 )
 def test_unsafe_values_are_refused(name, value):

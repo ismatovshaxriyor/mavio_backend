@@ -9,7 +9,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-install-project
 
-FROM python:3.13-slim
+FROM python:3.13-slim AS app
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -27,4 +27,12 @@ USER mavio
 EXPOSE 8000
 # --no-proxy-headers: only TRUSTED_PROXIES decides whether X-Forwarded-For is believed.
 CMD ["uvicorn", "config.asgi:application", "--host=0.0.0.0", "--port=8000", "--workers=2", \
-     "--lifespan=off", "--no-proxy-headers"]
+     "--lifespan=off", "--no-proxy-headers", "--no-access-log"]
+
+# The TLS reverse proxy of docker-compose.prod.yml, with the admin's static files.
+FROM caddy:2-alpine AS proxy
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=app /app/staticfiles /srv/static
+
+# What a plain `docker build` makes.
+FROM app

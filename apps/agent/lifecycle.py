@@ -11,7 +11,7 @@ from django.db.models import Sum
 from django.http import Http404
 from django.utils import timezone
 
-from apps.agent import errors, pipelines
+from apps.agent import alerts, errors, pipelines
 from apps.agent.models import (
     AgentRun,
     AgentState,
@@ -19,6 +19,7 @@ from apps.agent.models import (
     RunEvent,
     RunStatus,
     StageStatus,
+    Trigger,
 )
 from apps.notifications.models import Category
 from apps.notifications.services import notify
@@ -156,7 +157,11 @@ def _tell(run, pipeline) -> None:
     workspace = run.product.workspace
     if run.error_code == "ai_budget_exceeded":
         announce_refusal(workspace, run.product, run.error_details["scope"])
-    if run.requested_by_id is None or (pipeline and pipeline.quiet):
+    if run.requested_by_id is None:
+        if run.trigger == Trigger.SCHEDULED and run.status == RunStatus.FAILED:
+            alerts.unattended(run.product, run.error_code, target_type="run", target_id=run.pk)
+        return
+    if pipeline and pipeline.quiet:
         return
     category, word = titles[run.status]
     reason = f" {errors.message(run.error_code)}" if run.error_code else ""
