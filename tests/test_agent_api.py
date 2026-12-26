@@ -103,14 +103,18 @@ def test_preferences():
         "effective_content_language": "en-US",
         "planning_day": "monday",
         "planning_time": "08:00",
-        "report_day": "thursday",
-        "report_time": "08:20",
+        "report_day": "monday",
+        "report_time": "09:00",
         "auto_weekly_report": False,
         "auto_content_drafts": False,
+        "auto_weekly_plan": False,
         "notify_recommendations": False,
+        "automation": [],
     }
     saved = client.put(url(product, "/agent/preferences"), PREFERENCES).json()
-    assert saved == {**PREFERENCES, "effective_content_language": "ru"}
+    # Left out of the body, the newest switch stays as it was.
+    kept = {"auto_weekly_plan": False, "automation": []}
+    assert saved == {**PREFERENCES, **kept, "effective_content_language": "ru"}
     assert client.get(url(product, "/agent/preferences")).json() == saved
     bad = {**PREFERENCES, "planning_time": "8 pm", "content_language": "de"}
     error = assert_error(

@@ -307,6 +307,7 @@ CELERY_BEAT_SCHEDULE = {
     "publish-due-posts": {"task": "apps.publishing.tasks.tick", "schedule": 15.0},
     "check-telegram": {"task": "apps.integrations.tasks.check_connections", "schedule": 60.0},
     "weekly-reports": {"task": "apps.reports.tasks.weekly_reports", "schedule": 600.0},
+    "agent-automation": {"task": "apps.agent.tasks.automate", "schedule": 300.0},
 }
 
 # Telegram. The address is not read from the environment: the bot token goes with it.

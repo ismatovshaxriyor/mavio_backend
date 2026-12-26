@@ -7,7 +7,7 @@ from django.db.models import Count, F, Max, Prefetch, Q, Sum
 from django.http import Http404
 from django.utils import timezone
 
-from apps.agent import controls, lifecycle
+from apps.agent import automation, controls, lifecycle
 from apps.agent.models import (
     ACTIVE_STATUSES,
     CHAT_TURN,
@@ -223,5 +223,7 @@ def preferences(product) -> dict:
         "report_time": state.report_time,
         "auto_weekly_report": state.auto_weekly_report,
         "auto_content_drafts": state.auto_content_drafts,
+        "auto_weekly_plan": state.auto_weekly_plan,
+        "automation": automation.recent(product),
         "notify_recommendations": state.notify_recommendations,
     }

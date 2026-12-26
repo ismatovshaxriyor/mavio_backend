@@ -6,6 +6,7 @@ from apps.agent.models import (
     AgentRun,
     AgentStatus,
     RunStatus,
+    ScheduledKind,
     StageStatus,
     Trigger,
     Weekday,
@@ -281,8 +282,21 @@ class AgentPreferencesWriteSerializer(serializers.Serializer):
     report_time = serializers.TimeField(format="%H:%M", input_formats=["%H:%M"])
     auto_weekly_report = serializers.BooleanField()
     auto_content_drafts = serializers.BooleanField()
+    auto_weekly_plan = serializers.BooleanField(
+        required=False, help_text="Left out: it stays as it is."
+    )
     notify_recommendations = serializers.BooleanField()
 
 
+class ScheduledAttemptSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=ScheduledKind.choices)
+    week_start = serializers.DateField(allow_null=True)
+    task_id = serializers.UUIDField(allow_null=True)
+    run_id = serializers.UUIDField(allow_null=True)
+    reason = serializers.CharField(allow_null=True, help_text="Why nothing was started.")
+    at = serializers.DateTimeField()
+
+
 class AgentPreferencesSerializer(AgentPreferencesWriteSerializer):
+    automation = ScheduledAttemptSerializer(many=True)
     effective_content_language = serializers.ChoiceField(choices=Language.choices)

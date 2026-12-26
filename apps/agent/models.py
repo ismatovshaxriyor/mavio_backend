@@ -44,10 +44,11 @@ class AgentState(TimeStampedUUIDModel):
     # In the product's time zone. Stored for later: nothing is scheduled yet.
     planning_day = models.CharField(max_length=9, choices=Weekday, default=Weekday.MONDAY)
     planning_time = models.TimeField(default=time(8, 0))
-    report_day = models.CharField(max_length=9, choices=Weekday, default=Weekday.THURSDAY)
-    report_time = models.TimeField(default=time(8, 20))
+    report_day = models.CharField(max_length=9, choices=Weekday, default=Weekday.MONDAY)
+    report_time = models.TimeField(default=time(9, 0))
     auto_weekly_report = models.BooleanField(default=False)
     auto_content_drafts = models.BooleanField(default=False)
+    auto_weekly_plan = models.BooleanField(default=False)
     notify_recommendations = models.BooleanField(default=False)
 
     def __str__(self):
@@ -183,3 +184,32 @@ class RunEvent(models.Model):
 
     def __str__(self):
         return f"{self.run_id} #{self.sequence}"
+
+
+class ScheduledKind(models.TextChoices):
+    PLAN = "weekly_plan"
+    DRAFT = "content_draft"
+
+
+class ScheduledAttempt(TimeStampedUUIDModel):
+    """What the clock started, or why it did not. One per `key`: nothing is tried twice."""
+
+    product = models.ForeignKey("products.Product", models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=13, choices=ScheduledKind)
+    key = models.CharField(max_length=40)  # the planning day, or the task
+    week_start = models.DateField(null=True)
+    task_id = models.UUIDField(null=True)
+    run_id = models.UUIDField(null=True)
+    reason = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["product", "kind", "key"], name="agent_scheduled_once")
+        ]
+
+    def __str__(self):
+        return f"{self.kind} {self.key}"
+
+    @staticmethod
+    def weekday_index(day) -> int:
+        return Weekday.values.index(day)

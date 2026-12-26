@@ -1,6 +1,6 @@
 from celery import shared_task
 
-from apps.agent import engine, services
+from apps.agent import automation, engine, services
 
 
 # The time limits end a worker that hangs; its run is then taken as lost.
@@ -8,6 +8,11 @@ from apps.agent import engine, services
 def execute_run(run_id: str):
     """Only the id travels through the broker."""
     engine.execute(run_id)
+
+
+@shared_task
+def automate():
+    automation.make_due()
 
 
 @shared_task
