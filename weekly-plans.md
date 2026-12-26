@@ -47,6 +47,12 @@ The single plan adds `config` and `content`:
   to show: a complete draft is `waiting_for_approval`, an approved plan whose week is over is
   `completed`.
 
+`content.notes` (strings in the content language, set with a proposal) says what to check before
+approving: figures from `focus` or `instructions` that nothing confirms and were not used,
+sentences to compare with a limitation, and that unconfirmed limitations were respected. Show them
+in the review (screen 46). They are part of the content and of `content_hash`; a `PUT` without
+`notes` removes them.
+
 ## `GET P/weekly-plans`, `GET W`
 
 Cursor paginated, newest week first. Filter `status`.

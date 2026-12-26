@@ -25,7 +25,9 @@ Runs of a weekly plan (`generate_weekly_plan`, `weekly-plans.md`) and of the str
 Screens: 16, 17, 26, 29, 176. `content.edit`. Send `Idempotency-Key`.
 
 The analysis reads the product's website and sources and proposes facts, audience segments and
-competitors **for review**. It confirms and publishes nothing.
+competitors **for review**. It confirms and publishes nothing. Facts include `limitations`; where
+sources state different values, the other one is raised as a conflict (`intelligence.md`), and the
+summary of the last stage says how many.
 
 | Body | Analyzes |
 |---|---|

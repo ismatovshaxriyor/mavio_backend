@@ -47,6 +47,10 @@ is the frontend's work; the backend only stores the choice.
 
 ## Product Intelligence
 
+"Limitations" is not in the design. Show it as its own card on screen 25 and in the review of
+screens 18 and 24 (a list with its state, like "Key features"), and offer it when a fact is added.
+Sources that disagree use screen 30. Notes to check belong to the review screens 39, 40 and 46.
+
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
 | 25 | Product Intelligence overview | `GET P/intelligence`, `P/facts`, `P/conflicts`, `POST P/sources/{id}/resync`, `POST P/analysis` | ready |

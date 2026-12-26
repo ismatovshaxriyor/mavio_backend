@@ -4,6 +4,14 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- New fact key `limitations` (a list), proposed by the analysis and told to every generation, also
+  unconfirmed. It is not part of readiness or the checklist.
+- Sources that state different values raise a conflict, also on a fact that is not confirmed yet.
+- **BREAKING:** a figure that only the instructions, restrictions, focus or revision request state
+  is no longer used in generated text. Add it as a confirmed fact to use it.
+- Strategy `risks`, the new `notes` of a section suggestion and the new `content.notes` of a weekly
+  plan say what to check. Texts marked internal or not for publication do not become facts.
+
 - **BREAKING:** content and interface languages are now `uz` (Uzbek, Latin script), `ru` and
   `en-US`. Spanish (`es`) is removed; stored settings were moved to `en-US`.
 - **BREAKING:** the user field `ui_language` is renamed to `lang_id` in `GET`/`PATCH /me` and in

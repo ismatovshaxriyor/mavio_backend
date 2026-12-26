@@ -234,8 +234,8 @@ Screens: 18, 24, 25, 29.
 
 | Field | Values |
 |---|---|
-| `key` | `product_summary`, `value_proposition`, `key_features`, `category`, `pricing`, `differentiators` (one of each), `other` (any number) |
-| `value` | text up to 5000 characters; for `key_features` a list of 1 to 50 strings of up to 300 |
+| `key` | `product_summary`, `value_proposition`, `key_features`, `category`, `pricing`, `differentiators`, `limitations` (one of each), `other` (any number) |
+| `value` | text up to 5000 characters; for `key_features` and `limitations` a list of 1 to 50 strings of up to 300 |
 | `origin` | `source`, `ai`, `user` |
 | `status` | `needs_review`, `confirmed` |
 | `source` | `{ "id", "label", "status" }` or `null` |
@@ -243,6 +243,35 @@ Screens: 18, 24, 25, 29.
 `evidence_url` is the page and `evidence_quote` the words (up to 300 characters) a detected value
 rests on; both are `""` for what a person typed. Show them next to "Confirm". The quote is text from
 a website or document: render it as plain text.
+
+### Limitations
+
+`limitations` ("Limitations") holds what the product does not do or replace, where it is not
+available, what is only planned, what has ended and what is not proven. The analysis proposes them
+with a quote (`evidence_quote` shows the quote of the first item); add and edit them like any fact.
+They differ from other facts in one way: **every generation is told them even while they are not
+confirmed**, as things it must not contradict. Show their `status` all the same. They are not
+needed for readiness and are not in the checklist; `key_facts` of `GET P/intelligence` holds them.
+
+- When the fact is confirmed and the analysis finds further limitations, the conflict's
+  `detected_value` is your list **with the new items added**, so `accept` drops nothing.
+- While unconfirmed, a full analysis replaces the list; the analysis of one source only adds to it.
+- Text that marks itself as not for publication does not become a fact, and the stage summary of
+  the run says how many items were left out. Marks are phrases such as "not for publication", "do
+  not publish", "internal use only", "nashr uchun emas", "ichki ma'lumot", "не публиковать",
+  "для служебного пользования", or `CONFIDENTIAL` / `Confidential:` (also `MAXFIY`,
+  `КОНФИДЕНЦИАЛЬНО`) at the start of a line. A privacy policy link or a feature called
+  confidentiality is no mark.
+  - A mark that stands alone as the first line covers the whole page.
+  - Otherwise it covers its paragraph (between blank lines). In a text without blank lines, such as
+    a web page or many PDFs, it covers **only its own line**, not what follows.
+  - A heading alone in the middle of a text does not cover the paragraphs after it.
+  Do not rely on this for secrets: keep them out of the knowledge base.
+
+### Figures you want to use
+
+A figure typed into the instructions of a generation is not treated as true (`strategy.md`). To use
+it, add it as a fact and confirm it.
 
 **A confirmed fact is never changed automatically.** A different detected value becomes a conflict.
 Deleting an unconfirmed detected fact drops that value: the analysis does not propose it again.
@@ -260,6 +289,17 @@ Deleting an unconfirmed detected fact drops that value: the analysis does not pr
 ## Conflicts
 
 Screen: 30.
+
+A conflict is a detected value that waits for a person: it differs from a confirmed fact, **or two
+sources stated different values** (above all prices) and the analysis chose one. In the second case
+the fact can still be `needs_review`: show the fact's value with its `evidence_quote` and `source`
+beside the conflict's `detected_value`, quote and source. `accept` takes the other value and
+confirms the fact; `keep` leaves the fact as it is (still to be confirmed) and the other value is
+not raised again. The `detected_value` can be a whole sentence of a source, when our code and not
+the model noticed a different price. One fact has at most one open conflict, so of three differing
+values two are shown. The price check leaves out sentences about delivery or order thresholds and
+those that name a known competitor; other sums (a discount limit, a fee) can still be raised, so
+read the quote before `accept`. A difference that neither the model nor our price check notices is not shown.
 
 ```json
 {
