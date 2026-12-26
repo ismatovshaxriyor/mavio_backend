@@ -39,7 +39,7 @@ class Answer(BaseModel):
 
 @pytest.fixture
 def call(db):
-    return ai.Call(make_workspace(make_user()), "fast-extract", "product_analysis")
+    return ai.Call(make_workspace(make_user()), "fast-extract", "product_analysis", job="analysis")
 
 
 @pytest.fixture

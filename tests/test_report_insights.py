@@ -293,6 +293,7 @@ def test_no_prompt_or_model_is_named_anywhere(shop, provider, django_capture_on_
     assert body["ai"]["summary"] == "Made with the model: 1 of 2 done."
     assert "gpt-" not in shown and "You read the weekly" not in shown
     assert UsageRecord.objects.get().operation == "reporting"
+    assert UsageRecord.objects.get().job == "report"
 
 
 # After the tick

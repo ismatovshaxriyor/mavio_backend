@@ -129,6 +129,7 @@ def test_sources_are_what_was_read_and_reading_writes_nothing(chat):
     assert "Flowers by courier" in chat.sent()
     assert everything() == before
     assert UsageRecord.objects.filter(operation="chat").count() == 3
+    assert set(UsageRecord.objects.values_list("job", flat=True)) == {"chat"}
     events = [event.type for event in RunEvent.objects.order_by("sequence")]
     assert events.count("step") == 2 and events.count("text") == 2
 

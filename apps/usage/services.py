@@ -5,8 +5,9 @@ The budget row is locked only inside short transactions, never while a provider 
 a limit: only `set_budget`, behind `budget.manage`, changes one.
 """
 
+import time
 from contextlib import contextmanager
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from datetime import timedelta
 from decimal import Decimal
 
@@ -17,7 +18,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from apps.ai.errors import AIError
-from apps.ai.pricing import Price
+from apps.ai.pricing import Price, Rates
 from apps.ai.types import Usage
 from apps.audit.models import Action
 from apps.audit.services import record
@@ -28,6 +29,7 @@ from apps.usage import periods
 from apps.usage.errors import BudgetExceeded
 from apps.usage.models import (
     Budget,
+    PlatformRecord,
     ProductBudget,
     UsageRecord,
     UsageReservation,
@@ -52,6 +54,34 @@ class Spend:
     run_ref: str = ""
     # The member who asked, if any: decides what a refusal may tell them.
     viewer: object = None
+    job: str = ""
+    adapter: str = ""
+    credential_id: object = None
+    credential_name: str = ""
+    fallback: bool | None = None
+
+
+@dataclass(frozen=True)
+class Line:
+    """One billed attempt, ready to be recorded."""
+
+    model_id: str
+    usage: Usage
+    cost: Decimal
+    status: str
+    rates: Rates
+    cost_cap: Decimal | None = None
+
+
+def line(model_id, usage: Usage, price: Price, status, cap: Decimal | None = None) -> Line:
+    rates, cost = price.applied(usage.prompt), price.cost(usage)
+    if cap is not None and cost > cap:
+        return Line(model_id, usage, cap, status, rates, cap)
+    return Line(model_id, usage, cost, status, rates)
+
+
+def _rate_fields(rates: Rates) -> dict:
+    return {f"{name}_rate": value for name, value in asdict(rates).items()}
 
 
 @dataclass(frozen=True)
@@ -65,6 +95,7 @@ class Meter:
     # (provider model id, usage) as the provider reported them.
     attempts: list = field(default_factory=list)
     output_characters: int = 0
+    cost: Decimal = ZERO  # of a platform request, once it has ended
 
 
 def default_limit() -> Decimal:
@@ -161,6 +192,12 @@ def reserve(spend: Spend, estimate: Estimate, price: Price) -> UsageReservation:
             model_id=spend.model_id,
             run_ref=spend.run_ref,
             month=period.month,
+            job=spend.job,
+            adapter=spend.adapter,
+            credential_id=spend.credential_id,
+            credential_name=spend.credential_name,
+            fallback=spend.fallback,
+            **_rate_fields(price.applied(estimate.input_tokens)),
             amount=estimate.highest_cost,
             input_tokens=estimate.input_tokens,
             estimated_cost=input_cost,
@@ -168,7 +205,9 @@ def reserve(spend: Spend, estimate: Estimate, price: Price) -> UsageReservation:
         )
 
 
-def _record(reservation, product, model_id, usage: Usage, cost: Decimal, status) -> None:
+def _record(reservation, product, entry: Line, duration_ms=None) -> None:
+    # An answer from another model than the one asked is a fallback too.
+    fallback = True if entry.model_id != reservation.model_id else reservation.fallback
     UsageRecord.objects.create(
         workspace_id=reservation.workspace_id,
         product=product,
@@ -176,15 +215,23 @@ def _record(reservation, product, model_id, usage: Usage, cost: Decimal, status)
         product_name=reservation.product_name,
         operation=reservation.operation,
         alias=reservation.alias,
-        model_id=model_id,
+        model_id=entry.model_id,
         run_ref=reservation.run_ref,
         month=reservation.month,
-        input_tokens=usage.input,
-        cache_read_tokens=usage.cache_read,
-        cache_write_tokens=usage.cache_write,
-        output_tokens=usage.output,
-        cost=cost,
-        status=status,
+        job=reservation.job,
+        fallback=fallback,
+        adapter=reservation.adapter,
+        credential_id=reservation.credential_id,
+        credential_name=reservation.credential_name,
+        **_rate_fields(entry.rates),
+        input_tokens=entry.usage.input,
+        cache_read_tokens=entry.usage.cache_read,
+        cache_write_tokens=entry.usage.cache_write,
+        output_tokens=entry.usage.output,
+        cost=entry.cost,
+        cost_cap=entry.cost_cap,
+        duration_ms=duration_ms,
+        status=entry.status,
     )
 
 
@@ -196,17 +243,38 @@ def _locked_product(reservation) -> Product | None:
     return products.filter(pk=reservation.product_id).first()
 
 
-def settle(reservation: UsageReservation, records: list) -> None:
-    """Replace the reservation with `records`: (model id, usage, cost, status)."""
+def settle(reservation: UsageReservation, lines: list, duration_ms: int | None = None) -> None:
+    """Replace the reservation with a record for each of `lines`."""
     with transaction.atomic(durable=True):
         budget = _locked_budget(reservation.workspace_id)
         product = _locked_product(reservation)
         # Already gone if the sweeper took it for dead; what the provider reports still counts.
         UsageReservation.objects.filter(pk=reservation.pk).delete()
-        for model_id, usage, cost, status in records:
-            _record(reservation, product, model_id, usage, cost, status)
-        if records:
+        for number, entry in enumerate(lines, start=1):
+            _record(reservation, product, entry, duration_ms if number == len(lines) else None)
+        if lines:
             _announce(budget, reservation.month, product)
+
+
+def _outcome(error, meter, prices, asked, input_tokens, cap) -> list[Line]:
+    """What a request is charged once it has ended, with `error` if it failed. `cap` is the
+    reservation, which no estimate exceeds."""
+    if error is None:
+        if meter.attempts:
+            return _priced(meter.attempts, prices, UsageStatus.RECORDED)
+    elif isinstance(error, AIError):
+        if error.attempts and error.interrupted:
+            return _cut_off(error, meter, prices, cap)
+        if error.attempts:
+            return _priced(error.attempts, prices, UsageStatus.PARTIAL)
+        if error.billed is False and not meter.output_characters:
+            return []
+    usage = Usage(input=input_tokens, output=meter.output_characters // 3)
+    return [line(asked, usage, prices[asked], UsageStatus.ESTIMATED, cap)]
+
+
+def _elapsed(started: float) -> int:
+    return round((time.monotonic() - started) * 1000)
 
 
 @contextmanager
@@ -219,61 +287,87 @@ def metered(spend: Spend, estimate: Estimate, prices: dict[str, Price]):
     """
     reservation = reserve(spend, estimate, prices[spend.model_id])
     meter = Meter()
+    started = time.monotonic()
+
+    def end(error):
+        lines = _outcome(
+            error,
+            meter,
+            prices,
+            reservation.model_id,
+            reservation.input_tokens,
+            reservation.amount,
+        )
+        settle(reservation, lines, _elapsed(started))
+
     try:
         yield meter
-    except AIError as error:
-        if error.attempts and error.interrupted:
-            settle(reservation, _cut_off(reservation, error, meter, prices))
-        elif error.attempts:
-            settle(reservation, _priced(error.attempts, prices, UsageStatus.PARTIAL))
-        elif error.billed is False and not meter.output_characters:
-            settle(reservation, [])
-        else:
-            settle(reservation, _estimated(reservation, meter, prices))
-        raise
-    except BaseException:
+    except BaseException as error:
         # Also a consumer that stops reading a stream (GeneratorExit).
-        settle(reservation, _estimated(reservation, meter, prices))
+        end(error)
         raise
-    if meter.attempts:
-        settle(reservation, _priced(meter.attempts, prices, UsageStatus.RECORDED))
-    else:
-        settle(reservation, _estimated(reservation, meter, prices))
+    end(None)
 
 
-def _priced(attempts, prices, status) -> list:
-    records = []
+def _priced(attempts, prices, status) -> list[Line]:
+    lines = []
     for model_id, usage in attempts:
         # A model we did not expect is charged at the dearest price we were prepared for.
-        cost = (
-            prices[model_id].cost(usage)
-            if model_id in prices
-            else max(price.cost(usage) for price in prices.values())
-        )
-        records.append((model_id, usage, cost, status))
-    return records
+        price = prices.get(model_id) or max(prices.values(), key=lambda p: p.cost(usage))
+        lines.append(line(model_id, usage, price, status))
+    return lines
 
 
-def _cut_off(reservation, error, meter, prices) -> list:
+def _cut_off(error, meter, prices, cap) -> list[Line]:
     """An answer that broke off: the input the provider had reported, and at least the output
     that was seen. The final count is unknown, so it is an estimate, within the reservation."""
     *earlier, (model_id, usage) = error.attempts
     seen = max(meter.output_characters, error.seen_characters) // 3
     usage = replace(usage, output=max(usage.output, seen))
-    records = _priced([*earlier, (model_id, usage)], prices, UsageStatus.ESTIMATED)
-    left = reservation.amount
-    capped = []
-    for model_id, usage, cost, status in records:
-        cost = min(cost, left)
-        left -= cost
-        capped.append((model_id, usage, cost, status))
+    lines = _priced([*earlier, (model_id, usage)], prices, UsageStatus.ESTIMATED)
+    if cap is None:
+        return lines
+    left, capped = cap, []
+    for entry in lines:
+        if entry.cost > left:
+            entry = replace(entry, cost=left, cost_cap=left)
+        left -= entry.cost
+        capped.append(entry)
     return capped
 
 
-def _estimated(reservation, meter, prices) -> list:
-    usage = Usage(input=reservation.input_tokens, output=meter.output_characters // 3)
-    cost = min(prices[reservation.model_id].cost(usage), reservation.amount)
-    return [(reservation.model_id, usage, cost, UsageStatus.ESTIMATED)]
+@contextmanager
+def platform_metered(credential, model_id: str, price: Price, input_tokens: int):
+    """One request Mavio makes for itself: recorded like `metered`, against no budget."""
+    meter = Meter()
+    started = time.monotonic()
+
+    def end(error):
+        lines = _outcome(error, meter, {model_id: price}, model_id, input_tokens, None)
+        duration = _elapsed(started)
+        for entry in lines:
+            record = PlatformRecord.objects.create(
+                adapter=credential.adapter,
+                credential_id=credential.pk,
+                credential_name=credential.name,
+                model_id=entry.model_id,
+                **_rate_fields(entry.rates),
+                input_tokens=entry.usage.input,
+                cache_read_tokens=entry.usage.cache_read,
+                cache_write_tokens=entry.usage.cache_write,
+                output_tokens=entry.usage.output,
+                cost=entry.cost,
+                status=entry.status,
+                duration_ms=duration,
+            )
+            meter.cost += record.cost
+
+    try:
+        yield meter
+    except BaseException as error:
+        end(error)
+        raise
+    end(None)
 
 
 def settle_expired() -> int:
@@ -287,8 +381,17 @@ def settle_expired() -> int:
             if current is None:
                 continue
             usage = Usage(input=current.input_tokens)
-            cost, status = current.estimated_cost, UsageStatus.ESTIMATED
-            _record(current, product, current.model_id, usage, cost, status)
+            # The rates of the reservation; none for one made before they were kept.
+            rates = Rates(
+                current.input_rate,
+                current.output_rate,
+                current.cache_read_rate,
+                current.cache_write_rate,
+            )
+            entry = Line(
+                current.model_id, usage, current.estimated_cost, UsageStatus.ESTIMATED, rates
+            )
+            _record(current, product, entry)
             current.delete()
             _announce(budget, current.month, product)
             count += 1

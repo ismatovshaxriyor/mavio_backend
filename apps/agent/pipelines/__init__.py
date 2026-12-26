@@ -48,6 +48,7 @@ class Pipeline:
     starts_per_hour: tuple[int, int] | None = None  # (of a person, of a product)
     quiet: bool = False  # its end is not announced
     check_retry: Callable = lambda run: None  # raises when this run must not be retried
+    job: str = field(kw_only=True)  # the `apps.ai.models.Job` of every AI call it makes
 
 
 _registry: dict[str, Pipeline] = {}

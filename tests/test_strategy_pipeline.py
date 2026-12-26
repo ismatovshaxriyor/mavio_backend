@@ -96,6 +96,7 @@ def test_a_generation_becomes_a_draft_for_review(kit, provider, deliver):
     assert len(provider.requests) == 3 and run["usage"]["calls"] == 3
     assert [s["usage"]["cost"] for s in run["stages"][:3]] == ["0.000000"] * 3
     assert {r.operation for r in UsageRecord.objects.all()} == {"strategy_planning"}
+    assert {r.job for r in UsageRecord.objects.all()} == {"strategy"}
     current = client.get(url(product, "/strategies/current")).json()
     assert current["active"] is None and current["generation"]["run_id"] == run["id"]
     version = get_version(client, product, current["generation"]["version_id"])

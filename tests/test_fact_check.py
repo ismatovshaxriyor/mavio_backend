@@ -100,6 +100,7 @@ def test_a_contradiction_is_a_warning_to_acknowledge(post):
     assert SAID in item["fact"] and item["detail"] == "Dushanba kuni ishlanmaydi."
     assert post.state() == "checked"
     assert UsageRecord.objects.filter(product=post.product).count() == 1
+    assert UsageRecord.objects.get(product=post.product).job == "checking"
 
     refused = post.do("approve")
     assert refused.json()["error"]["code"] == "warnings_unacknowledged"

@@ -1,0 +1,61 @@
+{% extends "admin/base_site.html" %}
+
+{% block content_title %}AI spending{% endblock %}
+{% block breadcrumbs %}
+<ol class="breadcrumb">
+  <li class="breadcrumb-item"><a href="{% url 'admin:index' %}">Home</a></li>
+  <li class="breadcrumb-item active">AI spending</li>
+</ol>
+{% endblock %}
+
+{% block content %}
+<div class="col-12">
+  {% if error %}<p class="alert alert-warning">{{ error }}</p>{% endif %}
+  <form method="get" class="card card-body">
+    <div class="form-row">
+      <label class="mr-3">Period
+        <select name="period" class="form-control">
+          {% for key, name in periods %}<option value="{{ key }}"{% if key == period %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="mr-3">Month <input type="month" name="month" class="form-control" value="{{ chosen.month }}"></label>
+      <label class="mr-3">From <input type="date" name="start" class="form-control" value="{{ chosen.start }}"></label>
+      <label class="mr-3">To <input type="date" name="end" class="form-control" value="{{ chosen.end }}"></label>
+      <label class="mr-3">Grouped by
+        <select name="group" class="form-control">
+          {% for key, name in groups %}<option value="{{ key }}"{% if key == group %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="submit" class="btn btn-primary align-self-end mb-2">Show</button>
+    </div>
+  </form>
+
+  <p>{{ window.start|date:"Y-m-d" }} to {{ window.last_day|date:"Y-m-d" }}, UTC. Costs are in USD, computed from the
+    providers' token counts and the prices entered here. A call is one billed attempt. "Not exact" is
+    the share that is estimated or partial.
+    <a href="{% url 'admin:usage_spending_grouped' %}?{{ query }}">CSV of this table</a> ·
+    <a href="{% url 'admin:usage_spending_records' %}?{{ query }}">CSV of the records</a> ·
+    <a href="{% url 'admin:usage_providerstatement_changelist' %}">Compare with providers' amounts</a>
+  </p>
+
+  <div class="card">
+    <div class="card-body table-responsive p-0">
+      <table class="table table-striped table-sm">
+        <thead>
+          <tr>
+            <th>{{ group_name }}</th><th>Calls</th><th>Input</th><th>Cache read</th><th>Cache write</th>
+            <th>Output</th><th>Cost</th><th>Per call</th><th>Not exact</th><th>Fallbacks</th><th>Average ms</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in report.rows %}{% include "usage/admin/spending_row.html" %}{% endfor %}
+          {% with row=report.platform %}{% include "usage/admin/spending_row.html" %}{% endwith %}
+        </tbody>
+        <tfoot class="font-weight-bold">
+          {% with row=report.total %}{% include "usage/admin/spending_row.html" %}{% endwith %}
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

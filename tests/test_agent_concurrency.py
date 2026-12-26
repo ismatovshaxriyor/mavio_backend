@@ -82,6 +82,7 @@ def executed(monkeypatch):
             prompt_version=1,
             approval_note="",
             aliases=(),
+            job="analysis",
             title=lambda product, input: "Sample",
             prepare=lambda product, input: None,
         ),

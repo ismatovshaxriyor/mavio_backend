@@ -20,6 +20,7 @@ from apps.agent.pipelines.generate_strategy import (
 )
 from apps.agent.pipelines.generate_strategy import verifier as verifier_of
 from apps.agent.prompts import strategy as prompts
+from apps.ai.models import Job
 from apps.core.errors import APIError
 from apps.products.models import Product
 from apps.strategy import checks, phrases, plan_content, plan_drafts, sections, selectors
@@ -202,6 +203,7 @@ pipelines.register(
         prompt_version=prompts.VERSION,
         approval_note="The weekly plan is a draft for your review. Nothing is published.",
         aliases=(REASONING,),
+        job=Job.PLAN,
         title=_title,
         prepare=_prepare,
     )

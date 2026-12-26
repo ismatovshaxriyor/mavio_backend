@@ -15,7 +15,7 @@ from apps.reports.wording import WORDS, word
 _FORMULA = ("=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠")
 
 
-def _cell(value):
+def safe_cell(value):
     if value is None:
         return ""
     if isinstance(value, str) and value.lstrip(" ").startswith(_FORMULA):
@@ -30,7 +30,7 @@ def csv_of(report, product, *, delimiter=",", language="en-US") -> bytes:
     zone = ZoneInfo(data["time_zone"])
 
     def row(*cells):
-        writer.writerow([_cell(cell) for cell in cells])
+        writer.writerow([safe_cell(cell) for cell in cells])
 
     def say(code):
         return word(code, language)

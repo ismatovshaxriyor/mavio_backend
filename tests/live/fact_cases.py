@@ -212,6 +212,7 @@ def evaluate(product) -> dict:
         call = ai.Call(
             workspace=product.workspace,
             product=product,
+            job="checking",
             alias=factcheck.ALIAS,
             operation=Operation.CONTENT_GENERATION,
             run_ref="",

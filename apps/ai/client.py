@@ -9,7 +9,7 @@ paid for through `apps.usage.services.metered`.
 import logging
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from django.conf import settings
 from pydantic import BaseModel, ValidationError
@@ -25,7 +25,7 @@ from apps.ai.errors import (
     ProviderUnavailable,
     RateLimited,
 )
-from apps.ai.models import Adapter, Capability
+from apps.ai.models import Adapter, Capability, Job
 from apps.ai.pricing import Price
 from apps.ai.schema import json_schema
 from apps.ai.types import (
@@ -58,6 +58,11 @@ class Call:
     run_ref: str = ""
     viewer: object = None  # the membership of the person who asked, if any
     max_output_tokens: int | None = None
+    job: str = field(kw_only=True)  # what the request is for: an `apps.ai.models.Job`
+
+    def __post_init__(self):
+        if self.job not in Job.values:
+            raise ValueError(f"Unknown AI job: {self.job!r}")
 
 
 def _request(call, model, items, system, *, schema=None, tools=()) -> base.Request:
@@ -91,7 +96,7 @@ def _prices(model, request) -> dict[str, Price]:
 
 
 @contextmanager
-def _paid(call, model, request):
+def _paid(call, model, request, fallback):
     """The context in which one provider request is made and paid for."""
     spend = Spend(
         workspace=call.workspace,
@@ -101,6 +106,11 @@ def _paid(call, model, request):
         model_id=model.model_id,
         run_ref=call.run_ref,
         viewer=call.viewer,
+        job=call.job,
+        adapter=model.credential.adapter,
+        credential_id=model.credential_id,
+        credential_name=model.credential.name,
+        fallback=fallback,
     )
     prices = _prices(model, request)
     size = sum(len(part.encode()) for part in base.prompt_parts(request))
@@ -124,8 +134,8 @@ def _result(model, completion, **values) -> Result:
     return Result(model=model.model_id, usage=usage, **values)
 
 
-def _parsed(call, model, request, adapter, schema) -> Result:
-    with _paid(call, model, request) as meter:
+def _parsed(call, model, request, adapter, schema, fallback) -> Result:
+    with _paid(call, model, request, fallback) as meter:
         completion = adapter.complete(request)
         meter.attempts = completion.attempts
         try:
@@ -159,19 +169,20 @@ def generate_structured(
     call: Call, schema: type[BaseModel], messages: list[Item], *, system: str = ""
 ) -> Result:
     wire_schema = json_schema(schema)
-    failover = router.Failover(call.alias, "structured_output")
+    failover = router.Failover(call.alias, "structured_output", call.job)
     for model in failover:
+        fallback = failover.is_fallback(model)
         try:
             adapter = router.adapter_for(model.credential)
             request = _request(call, model, messages, system, schema=wire_schema)
             try:
-                result = _parsed(call, model, request, adapter, schema)
+                result = _parsed(call, model, request, adapter, schema, fallback)
             except InvalidOutput as error:
                 second = _second_try(request, error)
                 if second is None:
                     raise
                 try:
-                    result = _parsed(call, model, second, adapter, schema)
+                    result = _parsed(call, model, second, adapter, schema, fallback)
                 except router.FALL_THROUGH as second_error:
                     # This model had already answered, so no other one is asked.
                     failover.failed(model, second_error)
@@ -187,13 +198,14 @@ def generate_structured(
 def stream_text(call: Call, messages: list[Item], *, system: str = "") -> Iterator[str | Result]:
     """Yields the text as it arrives and then the `Result`. Another model is tried only while
     nothing has been yielded. Close the iterator if you stop early, so the cost is settled."""
-    failover = router.Failover(call.alias, "streaming")
+    failover = router.Failover(call.alias, "streaming", call.job)
     for model in failover:
         delivered = False
         try:
             adapter = router.adapter_for(model.credential)
             request = _request(call, model, messages, system)
-            with _paid(call, model, request) as meter, closing(adapter.stream(request)) as events:
+            paid = _paid(call, model, request, failover.is_fallback(model))
+            with paid as meter, closing(adapter.stream(request)) as events:
                 while True:
                     try:
                         delta = next(events)
@@ -229,10 +241,10 @@ def _tool_calls(completion, tools) -> tuple[ToolCall, ...]:
     return tuple(calls)
 
 
-def _step(call, model, messages, tools, system) -> Result:
+def _step(call, model, messages, tools, system, fallback) -> Result:
     adapter = router.adapter_for(model.credential)
     request = _request(call, model, messages, system, tools=tools)
-    with _paid(call, model, request) as meter:
+    with _paid(call, model, request, fallback) as meter:
         completion = adapter.complete(request)
         meter.attempts = completion.attempts
     calls = _tool_calls(completion, tools)
@@ -254,8 +266,9 @@ def run_tools(call: Call, messages: list[Item], tools: list[Tool], *, system: st
         model = router.usable_models().filter(pk=pinned.pop()).first()
         if model is None:
             raise AINotConfigured()
+        first = router.candidates(call.alias, "tools", call.job)[:1]
         try:
-            return _step(call, model, messages, tools, system)
+            return _step(call, model, messages, tools, system, first != [model])
         except InvalidCredential as error:
             router.alert_invalid(model.credential, error.code)
             raise
@@ -265,10 +278,11 @@ def run_tools(call: Call, messages: list[Item], tools: list[Tool], *, system: st
         except (ProviderUnavailable, RateLimited):
             breaker.failed(model.pk)
             raise
-    failover = router.Failover(call.alias, "tools")
+    failover = router.Failover(call.alias, "tools", call.job)
     for model in failover:
         try:
-            result = _step(call, model, messages, tools, system)
+            fallback = failover.is_fallback(model)
+            result = _step(call, model, messages, tools, system, fallback)
         except router.FALL_THROUGH as error:
             failover.failed(model, error)
             continue

@@ -17,7 +17,7 @@ from apps.agent.models import CHAT_TURN, RunStatus
 from apps.ai import client as ai
 from apps.ai import router
 from apps.ai.errors import AINotConfigured
-from apps.ai.models import Alias
+from apps.ai.models import Alias, Job
 from apps.ai.types import AssistantMessage, ModelTurn, ToolResult, ToolResults, UserMessage
 from apps.chat import history, prompts, proposals, reading, tools
 from apps.chat.models import (
@@ -312,6 +312,7 @@ pipelines.register(
         prompt_version=prompts.VERSION,
         approval_note="Ask Mavio reads, answers and proposes. A person confirms.",
         aliases=(Alias.REASONING,),
+        job=Job.CHAT,
         title=lambda product, input: "Ask Mavio",
         prepare=_prepare,
         on_start=_on_start,

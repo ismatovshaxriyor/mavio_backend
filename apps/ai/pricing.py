@@ -47,13 +47,23 @@ class Price:
             return self.long_rates
         return self.rates
 
+    def applied(self, prompt_tokens: int) -> Rates:
+        """The four rates actually charged for a prompt of this size, none left empty."""
+        rates = self.rates_for(prompt_tokens)
+        return Rates(
+            rates.input,
+            rates.output,
+            _or(rates.cache_read, rates.input),
+            _or(rates.cache_write, rates.input),
+        )
+
     def cost(self, usage: Usage) -> Decimal:
-        rates = self.rates_for(usage.prompt)
+        rates = self.applied(usage.prompt)
         total = (
             usage.input * rates.input
             + usage.output * rates.output
-            + usage.cache_read * _or(rates.cache_read, rates.input)
-            + usage.cache_write * _or(rates.cache_write, rates.input)
+            + usage.cache_read * rates.cache_read
+            + usage.cache_write * rates.cache_write
         )
         return (total / MILLION).quantize(PLACES, rounding=ROUND_UP)
 

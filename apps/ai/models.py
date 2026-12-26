@@ -27,6 +27,20 @@ class Alias(models.TextChoices):
     FAST = "fast-extract"
 
 
+class Job(models.TextChoices):
+    """What a request is for. A route may give a job its own models; the code states the job
+    of every call. Never shown by the API."""
+
+    ANALYSIS = "analysis", "Analysis of a product's site"
+    STRATEGY = "strategy", "Strategy: writing and revising it"
+    PLAN = "plan", "Weekly plan"
+    WRITING = "writing", "Writing a post"
+    REVISING = "revising", "Revising a post"
+    CHAT = "chat", "Chat"
+    CHECKING = "checking", "Checking a post against confirmed facts"
+    REPORT = "report", "Weekly report"
+
+
 class Effort(models.TextChoices):
     LOW = "low"
     MEDIUM = "medium"
@@ -136,18 +150,35 @@ class AIModel(TimeStampedUUIDModel):
 
 class ModelRoute(TimeStampedUUIDModel):
     alias = models.CharField(max_length=20, choices=Alias)
+    # Empty rather than null, so that the uniqueness rules below hold for it too.
+    job = models.CharField(
+        max_length=10,
+        choices=Job,
+        blank=True,
+        default="",
+        db_default="",
+        help_text=(
+            "Empty: the general route of the alias, for every job. A job's own models are tried "
+            "first, in their order, then the general route."
+        ),
+    )
     model = models.ForeignKey(AIModel, models.CASCADE, related_name="routes")
     position = models.PositiveSmallIntegerField(help_text="Lower is tried first.")
 
     class Meta:
-        ordering = ("alias", "position")
+        ordering = ("alias", "job", "position")
         constraints = [
-            models.UniqueConstraint(fields=["alias", "position"], name="ai_route_position_unique"),
-            models.UniqueConstraint(fields=["alias", "model"], name="ai_route_model_unique"),
+            models.UniqueConstraint(
+                fields=["alias", "job", "position"], name="ai_route_job_position_unique"
+            ),
+            models.UniqueConstraint(
+                fields=["alias", "job", "model"], name="ai_route_job_model_unique"
+            ),
         ]
 
     def __str__(self):
-        return f"{self.alias} #{self.position}: {self.model}"
+        job = f" ({self.job})" if self.job else ""
+        return f"{self.alias}{job} #{self.position}: {self.model}"
 
     def clean(self):
         if self.model_id and not self.model.is_priced:

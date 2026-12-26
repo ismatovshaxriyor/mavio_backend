@@ -19,6 +19,7 @@ from apps.agent.pipelines.generate_strategy import (
     verifier,
 )
 from apps.agent.prompts import strategy as prompts
+from apps.ai.models import Job
 from apps.core.choices import content_language
 from apps.strategy import checks, sections, selectors, services
 from apps.strategy.models import SectionSuggestion, SuggestionStatus, VersionStatus
@@ -164,6 +165,7 @@ pipelines.register(
         prompt_version=prompts.VERSION,
         approval_note="The suggestion changes nothing until you accept it.",
         aliases=(REASONING,),
+        job=Job.STRATEGY,
         title=lambda product, input: f"Revise a strategy section of {product.name}",
         prepare=_prepare,
     )

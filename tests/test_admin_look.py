@@ -13,6 +13,9 @@ PAGES = (
     "/admin/ai/aimodel/",
     "/admin/ai/modelroute/",
     "/admin/accounts/user/",
+    "/admin/usage/spendingreport/",
+    "/admin/usage/providerstatement/",
+    "/admin/usage/providerstatement/add/",
 )
 
 

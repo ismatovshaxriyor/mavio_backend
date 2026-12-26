@@ -63,7 +63,7 @@ def wired(request, monkeypatch, settings):
 @pytest.fixture
 def call(db):
     workspace = make_workspace(make_user())
-    return ai.Call(workspace, "reasoning-standard", "content_generation")
+    return ai.Call(workspace, "reasoning-standard", "content_generation", job="writing")
 
 
 def ask(call, text="Write a post"):

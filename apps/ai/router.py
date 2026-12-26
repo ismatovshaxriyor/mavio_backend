@@ -50,10 +50,14 @@ def can(model: AIModel, capability: str) -> bool:
     return capability == "structured_output" or getattr(model, capability) == Capability.YES
 
 
-def candidates(alias: str, capability: str) -> list[AIModel]:
+def candidates(alias: str, capability: str, job: str) -> list[AIModel]:
+    """The job's own models in their order, then the alias's general route; none twice."""
     models = {model.pk: model for model in usable_models()}
-    routed = ModelRoute.objects.filter(alias=alias, model_id__in=models).order_by("position")
-    found = [models[pk] for pk in routed.values_list("model_id", flat=True)]
+    routed = ModelRoute.objects.filter(alias=alias, job__in={job, ""}, model_id__in=models)
+    ordered = sorted(
+        routed.values_list("job", "position", "model_id"), key=lambda row: (row[0] == "", row[1])
+    )
+    found = dict.fromkeys(models[pk] for _, _, pk in ordered)
     return [model for model in found if can(model, capability)]
 
 
@@ -88,13 +92,17 @@ class Failover:
     """The candidates of one call, in order. Report each failure to `failed`; when the loop
     runs out, call `give_up`."""
 
-    def __init__(self, alias: str, capability: str):
-        self.models = candidates(alias, capability)
+    def __init__(self, alias: str, capability: str, job: str):
+        self.models = candidates(alias, capability, job)
         if not self.models:
             raise AINotConfigured()
         self._refused_credentials = set()
         self._missing_models = False
         self._error = None
+
+    def is_fallback(self, model: AIModel) -> bool:
+        """Whether an earlier candidate failed or was skipped."""
+        return model.pk != self.models[0].pk
 
     def __iter__(self):
         for model in self.models:

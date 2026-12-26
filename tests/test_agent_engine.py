@@ -386,6 +386,7 @@ def test_a_new_pipeline_needs_only_to_be_registered(acme, deliver, monkeypatch):
         prompt_version=7,
         approval_note="Nothing to approve.",
         aliases=(),
+        job="analysis",
         title=lambda product, input: "Sample",
         prepare=lambda product, input: None,
     )

@@ -1,8 +1,8 @@
 """Tiny real requests that show what a credential's models can do. Run by an administrator only;
-they cost money, which is reported and not charged to any workspace."""
+they cost money, which is recorded as platform spending and charged to no workspace."""
 
 import logging
-from contextlib import closing
+from contextlib import closing, contextmanager
 from decimal import Decimal
 
 from django.utils import timezone
@@ -15,6 +15,7 @@ from apps.ai.models import Adapter, Capability, CheckStatus, ProviderCredential
 from apps.ai.pricing import Price
 from apps.ai.schema import json_schema
 from apps.ai.types import Tool, UserMessage
+from apps.usage.services import platform_metered
 
 logger = logging.getLogger(__name__)
 
@@ -48,17 +49,25 @@ class _Probe:
             **values,
         )
 
-    def paid(self, attempts):
+    @contextmanager
+    def paid(self, request):
+        """One request, recorded as platform spending however it ends."""
+        size = sum(len(part.encode()) for part in base.prompt_parts(request))
         price = Price.of(self.model)
-        self.cost += sum((price.cost(usage) for _, usage in attempts), Decimal(0))
+        meter = None
+        try:
+            with platform_metered(
+                self.model.credential, self.model.model_id, price, size // 3
+            ) as meter:
+                yield meter
+        finally:
+            if meter is not None:
+                self.cost += meter.cost
 
     def complete(self, request):
-        try:
+        with self.paid(request) as meter:
             completion = self.adapter.complete(request)
-        except AIError as error:
-            self.paid(error.attempts)
-            raise
-        self.paid(completion.attempts)
+            meter.attempts = completion.attempts
         return completion
 
     def connection(self):
@@ -83,18 +92,17 @@ class _Probe:
             raise InvalidOutput("no_tool_call")
 
     def streaming(self):
-        with closing(self.adapter.stream(self.request("Count from 1 to 5."))) as events:
-            deltas = 0
+        request = self.request("Count from 1 to 5.")
+        deltas = 0
+        with self.paid(request) as meter, closing(self.adapter.stream(request)) as events:
             while True:
                 try:
-                    next(events)
-                    deltas += 1
+                    delta = next(events)
                 except StopIteration as stop:
-                    self.paid(stop.value.attempts)
+                    meter.attempts = stop.value.attempts
                     break
-                except AIError as error:
-                    self.paid(error.attempts)
-                    raise
+                deltas += 1
+                meter.output_characters += len(delta)
         if not deltas:
             raise InvalidOutput("no_text")
 

@@ -104,7 +104,7 @@ def test_parallel_settlements_warn_once(workspace):
 def test_settling_and_sweeping_at_once_count_each_call(workspace):
     reservation = services.reserve(make_spend(workspace), estimate("1"), PRICES["model-a"])
     UsageReservation.objects.update(expires_at="2000-01-01T00:00:00Z")
-    actual = [("model-a", Usage(output=500), Decimal("0.5"), "recorded")]
+    actual = [services.line("model-a", Usage(output=500), PRICES["model-a"], "recorded")]
     race([services.settle_expired, lambda: services.settle(reservation, actual)])
     # Without the zero-cost record of the fixture.
     costs = sorted(UsageRecord.objects.filter(cost__gt=0).values_list("cost", flat=True))

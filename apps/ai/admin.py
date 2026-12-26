@@ -141,11 +141,16 @@ class AIModelAdmin(admin.ModelAdmin):
 
 @admin.register(ModelRoute)
 class ModelRouteAdmin(admin.ModelAdmin):
-    list_display = ("alias", "position", "model", "model_enabled")
+    list_display = ("alias", "for_job", "position", "model", "model_enabled")
     list_editable = ("position",)
     list_display_links = ("alias",)
-    list_filter = ("alias",)
+    list_filter = ("alias", "job")
+    ordering = ("alias", "job", "position")
     list_select_related = ("model", "model__credential")
+
+    @admin.display(description="job", ordering="job")
+    def for_job(self, route):
+        return route.get_job_display() if route.job else "Any job (general route)"
 
     @admin.display(boolean=True, description="model enabled")
     def model_enabled(self, route):

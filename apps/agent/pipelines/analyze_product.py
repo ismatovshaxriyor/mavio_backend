@@ -17,6 +17,7 @@ from apps.agent.errors import StageError, message
 from apps.agent.lifecycle import state_of
 from apps.agent.prompts import analyze_product as prompts
 from apps.ai import client as ai
+from apps.ai.models import Job
 from apps.ai.types import UserMessage
 from apps.audit.models import Action, ActorType
 from apps.audit.services import record
@@ -785,6 +786,7 @@ pipelines.register(
         prompt_version=prompts.VERSION,
         approval_note="Everything proposed waits for your review. Nothing is published.",
         aliases=(FAST, REASONING),
+        job=Job.ANALYSIS,
         title=_title,
         prepare=_prepare,
         on_start=_on_start,

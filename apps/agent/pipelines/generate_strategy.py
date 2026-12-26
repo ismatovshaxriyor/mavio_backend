@@ -18,6 +18,7 @@ from apps.agent.prompts import strategy as prompts
 from apps.agent.prompts.strategy import user as user_message
 from apps.ai import client as ai
 from apps.ai.errors import AIError
+from apps.ai.models import Job
 from apps.ai.types import UserMessage
 from apps.core.choices import content_language, language_name
 from apps.core.errors import APIError
@@ -605,6 +606,7 @@ pipelines.register(
         prompt_version=prompts.VERSION,
         approval_note="The strategy is a draft for your review. Nothing is published.",
         aliases=(FAST, REASONING),
+        job=Job.STRATEGY,
         title=lambda product, input: f"Generate a strategy for {product.name}",
         prepare=_prepare,
     )

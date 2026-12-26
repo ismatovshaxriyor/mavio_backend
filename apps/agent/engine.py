@@ -44,6 +44,7 @@ class Context:
             workspace=self.product.workspace,
             product=self.product,
             alias=alias,
+            job=self.pipeline.job,
             operation=self.pipeline.usage_operation,
             run_ref=str(self.run.pk),
             max_output_tokens=max_output_tokens,

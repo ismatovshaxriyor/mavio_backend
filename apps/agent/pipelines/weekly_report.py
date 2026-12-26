@@ -6,6 +6,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from apps.agent import lifecycle, pipelines
+from apps.ai.models import Job
 from apps.notifications.models import Category
 from apps.notifications.services import notify
 from apps.reports import insights
@@ -109,6 +110,7 @@ pipelines.register(
         prompt_version=insights.VERSION,
         approval_note="Suggestions only. A person decides what to take.",
         aliases=(insights.ALIAS,),
+        job=Job.REPORT,
         title=lambda product, input: "Write the weekly insights",
         prepare=_prepare,
         on_start=_on_start,

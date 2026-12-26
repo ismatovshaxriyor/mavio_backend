@@ -57,7 +57,7 @@ def test_no_content_and_no_key_leaks(adapter, monkeypatch, settings, log_output,
     with ai_fake.serve() as server:
         ai_fake.connect(adapter, server, monkeypatch, settings)
         workspace = make_workspace(make_user())
-        call = ai.Call(workspace, "fast-extract", "chat")
+        call = ai.Call(workspace, "fast-extract", "chat", job="chat")
         messages = [UserMessage(PROMPT)]
         server.queue(
             wire.stream(["ANSWER-", "MARKER"]),

@@ -46,7 +46,7 @@ def add_known_models(credential: ProviderCredential) -> list[AIModel]:
 
 
 def _route(alias, model, position):
-    routes = ModelRoute.objects.filter(alias=alias)
+    routes = ModelRoute.objects.filter(alias=alias, job="")
     if routes.filter(model__model_id=model.model_id, model__credential__workspace=None).exists():
         return
     taken = set(routes.values_list("position", flat=True))

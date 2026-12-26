@@ -121,7 +121,7 @@ def _check_can_start(product, pipeline):
         raise _conflict("agent_paused", "The agent of this product is paused.")
     # Said now, not after waiting in the queue.
     for alias in pipeline.aliases:
-        if not router.candidates(alias, pipeline.capability):
+        if not router.candidates(alias, pipeline.capability, pipeline.job):
             raise AINotConfigured()
 
 

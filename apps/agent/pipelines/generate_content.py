@@ -18,6 +18,7 @@ from apps.agent.pipelines.generate_strategy import (
     verifier,
 )
 from apps.agent.prompts import content as prompts
+from apps.ai.models import Job
 from apps.content import checks, drafts, factcheck, selectors, telegram
 from apps.content.models import (
     Content,
@@ -384,6 +385,7 @@ pipelines.register(
         prompt_version=prompts.VERSION,
         approval_note="The post is a draft for your review. Nothing is published.",
         aliases=(REASONING,),
+        job=Job.WRITING,
         title=lambda product, input: f"Write a post for {product.name}",
         prepare=_prepare,
         on_start=_on_start,
@@ -399,6 +401,7 @@ pipelines.register(
         prompt_version=prompts.VERSION,
         approval_note="The proposal changes nothing until you accept it.",
         aliases=(REASONING,),
+        job=Job.REVISING,
         title=lambda product, input: f"Revise a post of {product.name}",
         prepare=_prepare_revision,
     )

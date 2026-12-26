@@ -90,6 +90,7 @@ def test_a_website_becomes_reviewable_knowledge(acme, website, provider, deliver
 
     # Every paid call carries the run, and the stages add up to it.
     records = UsageRecord.objects.all()
+    assert {r.job for r in records} == {"analysis"}
     assert {(r.run_ref, r.operation) for r in records} == {(run["id"], "product_analysis")}
     assert run["usage"]["calls"] == 3
     total = sum(float(stage["usage"]["cost"]) for stage in run["stages"])

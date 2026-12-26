@@ -24,7 +24,7 @@ from apps.agent import errors, lifecycle
 from apps.ai import client as ai
 from apps.ai import router
 from apps.ai.errors import AINotConfigured
-from apps.ai.models import Alias
+from apps.ai.models import Alias, Job
 from apps.ai.types import UserMessage
 from apps.content import telegram
 from apps.content.models import FactCheck, FactCheckStatus
@@ -228,7 +228,7 @@ def ask(user, product_id, content_id, *, version, scheduled_at=None) -> None:
         current = _current(content, version)
         if lifecycle.is_paused(product):
             raise APIError("agent_paused", "The agent is paused.", status.HTTP_409_CONFLICT)
-        if not router.candidates(ALIAS, "structured_output"):
+        if not router.candidates(ALIAS, "structured_output", Job.CHECKING):
             raise AINotConfigured
         ensure_available(product)
         ratelimit.hit("fact-check-ask", str(user.pk), PER_HOUR, 60 * 60)
@@ -270,6 +270,7 @@ def run(check_id) -> None:
             workspace=product.workspace,
             product=product,
             alias=ALIAS,
+            job=Job.CHECKING,
             operation=Operation.CONTENT_GENERATION,
             run_ref="",
             max_output_tokens=OUTPUT,

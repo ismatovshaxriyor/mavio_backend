@@ -18,7 +18,8 @@ variables, and the server never uses keys or profiles found on the machine.
 4. Select the credential and run **Check (sends small paid requests)**. A Celery worker on the `ai`
    queue must be running. Reload the credential to see the result for each model (connection,
    structured output, tool call, streaming) and what the check cost. The cost is on your provider
-   account and is not charged to any workspace. The check sets the capability flags; you can
+   account, is charged to no workspace and is recorded as platform spending. The check sets the
+   capability flags; you can
    correct them by hand. It never runs by itself.
 
 One credential is enough. With none usable, AI features answer `ai_not_configured`.
@@ -48,11 +49,60 @@ key is refused. A safety refusal is never retried with another provider.
 
 A model that fails three times in a minute is skipped for that minute.
 
+## A model for a job
+
+A route has a **job**. Empty means the general route of the alias, used for every job. A route with
+a job is for that job only: its models are tried first, by position, then the general route; a
+model listed in both is tried once. Without any job route everything goes by the general route.
+
+| Job | What it is | Alias it asks for |
+|---|---|---|
+| `analysis` | reading a product's site | `fast-extract` and `reasoning-standard` |
+| `strategy` | writing a strategy, revising a section | `fast-extract` and `reasoning-standard` |
+| `plan` | a weekly plan | `reasoning-standard` |
+| `writing` | a new post | `reasoning-standard` |
+| `revising` | rewriting a post on request | `reasoning-standard` |
+| `chat` | the chat | `reasoning-standard` (tool calls) |
+| `checking` | checking a post against confirmed facts | `fast-extract` |
+| `report` | the weekly report | `reasoning-standard` |
+
+A route is per alias **and** job: to give analysis one model for everything, add it under both
+aliases. A job's model that lacks what the job needs (tool calls for chat) is passed over.
+`Add the known models` only fills the general routes.
+
+## What it costs
+
+**AI spending report** (admin, under *Usage*) shows, for a period, calls, tokens, cost, the share
+that is estimated or partial, fallbacks and average duration, grouped by provider and credential,
+model, job, workspace, product or day. Credential checks are a line of their own and part of the
+total. Both the table and the records download as CSV (at most 100,000 records a file). It is for
+superusers and people given the permission *Can see what AI costs*; they also need staff status.
+
+Days and months in the report are **UTC**. A workspace's budget month follows its own time zone,
+so the two differ slightly at the turn of a month. A "call" is one billed attempt.
+
+Every record keeps the provider and credential (as text, so they survive deletion), the model, the
+job, the tokens and the four rates applied, so the cost can be worked out again:
+
+    python manage.py check_usage_costs
+
+It lists records whose cost does not follow from their tokens and rates, and exits 1 if there are
+any. A cost limited to what had been reserved says so (`cost_cap`). Records from before this was
+kept show provider and job as unknown and are not checked.
+
+### Compare with the provider's invoice
+
+Once a month, **Provider statements → Add**: the credential, the month and what the provider says
+it charged. The list shows what was recorded here for that credential and UTC month, and the
+difference. A difference means prices here are out of date, the key is used by something else, or
+spending that is not recorded: find out which. Spending recorded before credentials were kept
+belongs to no credential and shows up in the difference.
+
 ## Prices and changes
 
 The database is what is billed; `apps/ai/catalogue.py` only seeds new models (with the date and
 source of each price). When a provider changes a price, edit the model. Records already written
-keep their cost. Claude Opus 4.8 is the automatic fallback of Claude Opus 5.6 after a refusal and is
+keep their cost and rates. Claude Opus 4.8 is the automatic fallback of Claude Opus 5.6 after a refusal and is
 billed at its own price; it needs no route.
 
 ## When something is wrong
