@@ -1,0 +1,279 @@
+# Screens and endpoints
+
+Endpoints are **planned**: none of them exists yet, and paths may still change until a
+screen's status says otherwise.
+
+All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
+
+## Overview and products
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 01 | Overview, active product (light) | `P/overview`, `P/agent/pause` | planned |
+| 02 | Overview, active product (dark) | `P/overview`, `P/agent/pause` | planned |
+| 03 | Overview, first-time workspace | `W/overview`, `W/products` | planned |
+| 04 | Overview, waiting for approval | `P/overview` | planned |
+| 05 | Overview, paused and failed | `P/overview`, `P/agent/resume` | planned |
+| 06 | Overview, collapsed sidebar | `P/overview` | planned |
+| 07 | Workspace overview, multiple products | `W/overview`, `W/products` | planned |
+| 08 | All products, grid view | `W/products` | planned |
+| 09 | All products, list view | `W/products` | planned |
+| 10 | Product switcher, expanded | `W/products` | planned |
+| 11 | Product switcher, search | `W/products` | planned |
+| 12 | Workspace overview, no products | `W/overview`, `W/products` | planned |
+| 13 | Archive product dialog | `P/archive` | planned |
+
+## Onboarding
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 14 | Onboarding 1: create product from website | `W/products`, `P/onboarding` | planned |
+| 15 | Onboarding 1: create product manually | `W/products`, `P/onboarding` | planned |
+| 16 | Onboarding 2: AI analysis in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
+| 17 | Onboarding 2: AI analysis partially failed | `/runs/{id}`, `/runs/{id}/retry`, `P/onboarding` | planned |
+| 18 | Onboarding 3: review intelligence | `P/onboarding`, `P/facts`, `P/facts/{id}/confirm` | planned |
+| 19 | Onboarding 4: audience and positioning | `P/onboarding`, `P/audiences` | planned |
+| 20 | Onboarding 5: marketing goals | `P/onboarding`, `P/goals` | planned |
+| 21 | Onboarding 6: brand preferences | `P/onboarding`, `P/brand` | planned |
+| 22 | Onboarding 7: review and finish | `P/onboarding`, `P/onboarding/finish` | planned |
+| 23 | Onboarding setup completed | `P/onboarding/finish`, `P/overview` | planned |
+| 24 | Onboarding 3: review intelligence (dark) | `P/onboarding`, `P/facts`, `P/facts/{id}/confirm` | planned |
+
+## Product Intelligence
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 25 | Product Intelligence overview | `P/sources`, `P/facts`, `P/conflicts` | planned |
+| 26 | Knowledge base, populated | `P/sources`, `P/facts` | planned |
+| 27 | Knowledge base, empty | `P/sources` | planned |
+| 28 | Add knowledge source dialog | `P/sources` | planned |
+| 29 | Source details drawer | `P/sources`, `P/sources/{id}/resync`, `P/facts` | planned |
+| 30 | Conflict review dialog | `P/conflicts`, `P/conflicts/{id}/resolve` | planned |
+| 31 | Audience | `P/audiences` | planned |
+| 32 | Competitors | `P/competitors` | planned |
+| 33 | Brand guidelines | `P/brand` | planned |
+| 34 | Knowledge base (dark) | `P/sources`, `P/facts` | planned |
+
+## Strategy and weekly plans
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 35 | Strategy, empty state | `P/strategies` | planned |
+| 36 | Generate strategy configuration dialog | `P/strategies/generate` | planned |
+| 37 | Strategy generation in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
+| 38 | Strategy generation failed or partial | `/runs/{id}`, `/runs/{id}/retry` | planned |
+| 39 | Review generated strategy draft | `P/strategies`, `P/strategies/versions/{id}/approve`, `P/strategies/versions/{id}/reject` | planned |
+| 40 | Strategy section AI revision drawer | `P/strategies/versions/{id}/revise-section` | planned |
+| 41 | Strategy approval confirmation | `P/strategies/versions/{id}/approve` | planned |
+| 42 | Active strategy overview | `P/strategies` | planned |
+| 43 | Active strategy overview (dark) | `P/strategies` | planned |
+| 44 | Weekly plans list and history | `P/weekly-plans` | planned |
+| 45 | Generate weekly plan configuration | `P/weekly-plans/generate` | planned |
+| 46 | Weekly plan draft review | `P/weekly-plans`, `P/weekly-plans/{id}/approve` | planned |
+| 47 | Weekly plan task editing drawer | `P/tasks`, `P/weekly-plans` | planned |
+| 48 | Weekly plan approval confirmation | `P/weekly-plans/{id}/approve` | planned |
+| 49 | Weekly plan in execution | `P/weekly-plans`, `P/weekly-plans/{id}/pause`, `P/tasks` | planned |
+| 50 | Weekly plan with blocked or failed tasks | `P/weekly-plans`, `P/tasks`, `P/tasks/{id}/retry` | planned |
+| 51 | Completed weekly plan: review and optimization | `P/weekly-plans`, `P/weekly-reports`, `P/recommendations` | planned |
+| 52 | Strategy history | `P/strategies` | planned |
+| 53 | Strategy version comparison and change impact | `P/strategies/compare` | planned |
+
+## Ask Mavio
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 54 | New conversation | `P/conversations`, `P/conversations/{id}/messages` | planned |
+| 55 | Active conversation | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | planned |
+| 56 | Active conversation (dark) | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | planned |
+| 57 | Conversation history, expanded | `P/conversations` | planned |
+| 58 | Conversation history search | `P/conversations` | planned |
+| 59 | Context reference picker | `P/search` | planned |
+| 60 | Agent working: activity summary | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | planned |
+| 61 | Task proposal confirmation | `/proposals/{id}/confirm`, `/proposals/{id}/dismiss` | planned |
+| 62 | Task created from proposal | `/proposals/{id}/confirm`, `P/tasks` | planned |
+| 63 | Content proposal cards | `/proposals/{id}/confirm`, `/proposals/{id}/dismiss` | planned |
+| 64 | Weekly plan proposal | `/proposals/{id}/confirm`, `/proposals/{id}/dismiss` | planned |
+| 65 | Strategy improvement proposal | `/proposals/{id}/confirm`, `/proposals/{id}/dismiss` | planned |
+| 66 | Publishing approval required | `P/conversations/{id}/messages`, `P/content/{id}/approve` | planned |
+| 67 | Performance summary with sources | `P/conversations/{id}/messages` | planned |
+| 68 | Tool execution failed or partially completed | `P/conversations/{id}/messages`, `/runs/{id}/retry` | planned |
+| 69 | Missing product context | `P/conversations/{id}/messages`, `P/sources` | planned |
+| 70 | AI usage limit reached | `P/conversations/{id}/messages`, `W/usage` | planned |
+| 71 | Product switching with isolated history | `W/products`, `P/conversations` | planned |
+
+## Tasks and calendar
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 72 | Tasks, list view | `P/tasks` | planned |
+| 73 | Tasks, board view | `P/tasks` | planned |
+| 74 | Tasks, empty state | `P/tasks` | planned |
+| 75 | Tasks needing attention, filtered | `P/tasks` | planned |
+| 76 | Create task drawer | `P/tasks` | planned |
+| 77 | Task details: planned | `P/tasks/{id}/run`, `P/tasks/{id}/schedule` | planned |
+| 78 | Task details: agent working | `P/tasks`, `/runs/{id}`, `/runs/{id}/events` | planned |
+| 79 | Task details: waiting for approval | `P/tasks`, `P/content/{id}/approve` | planned |
+| 80 | Task details: completed with result | `P/tasks`, `P/publications` | planned |
+| 81 | Task details: blocked by dependency | `P/tasks` | planned |
+| 82 | Task details: failed, with recovery | `P/tasks/{id}/retry`, `P/integrations/telegram` | planned |
+| 83 | Calendar, month view | `P/calendar?from&to` | planned |
+| 84 | Calendar, week view | `P/calendar?from&to` | planned |
+| 85 | Calendar, day view | `P/calendar?from&to` | planned |
+| 86 | Calendar with unscheduled activities | `P/calendar?from&to`, `P/tasks` | planned |
+| 87 | Calendar event details | `P/calendar?from&to`, `P/content/{id}/unschedule` | planned |
+| 88 | Reschedule dialog with approval impact | `P/content/{id}/schedule`, `P/tasks/{id}/schedule` | planned |
+| 89 | Tasks, list view (dark) | `P/tasks` | planned |
+| 90 | Calendar, week view (dark) | `P/calendar?from&to` | planned |
+| 91 | Task cancellation: execution impact dialog | `P/tasks/{id}/cancel` | planned |
+
+## Content Studio and publishing
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 92 | Content Studio, list view | `P/content` | planned |
+| 93 | Content Studio, grid view | `P/content` | planned |
+| 94 | Content Studio, empty state | `P/content` | planned |
+| 95 | Needs review queue | `P/content` | planned |
+| 96 | Create content: AI or manual | `P/content`, `P/content/generate` | planned |
+| 97 | Generate content configuration | `P/content/generate` | planned |
+| 98 | Content generation in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
+| 99 | Content generation failed, with recovery | `/runs/{id}`, `/runs/{id}/retry` | planned |
+| 100 | Editor: AI-generated draft | `P/content/{id}/versions`, `P/content/{id}/submit` | planned |
+| 101 | Editor: manual draft | `P/content`, `P/content/{id}/versions`, `P/content/{id}/submit` | planned |
+| 102 | Editor: inline AI revision | `P/content/{id}/revise` | planned |
+| 103 | Editor: revision comparison | `P/content/{id}/versions`, `P/content/{id}/revise` | planned |
+| 104 | Editor: Telegram preview | `P/content/{id}/versions` | planned |
+| 105 | Editor: brand and quality warnings | `P/content/{id}/checks` | planned |
+| 106 | Editor: version history | `P/content/{id}/versions`, `P/content/{id}/restore` | planned |
+| 107 | Editor: version comparison | `P/content/{id}/versions` | planned |
+| 108 | Content review, awaiting approval | `P/content/{id}/approve`, `P/content/{id}/request-changes` | planned |
+| 109 | Content review: request changes | `P/content/{id}/request-changes` | planned |
+| 110 | Approve and schedule confirmation | `P/content/{id}/approve`, `P/content/{id}/schedule` | planned |
+| 111 | Content changed after approval | `P/content/{id}/versions`, `P/content/{id}/submit` | planned |
+| 112 | Scheduled content details | `P/publications`, `P/content/{id}/schedule`, `P/content/{id}/unschedule` | planned |
+| 113 | Publishing in progress | `P/publications` | planned |
+| 114 | Published content details | `P/publications`, `P/content/{id}/duplicate` | planned |
+| 115 | Publishing failed, with recovery | `P/publications/{id}/retry` | planned |
+| 116 | Publishing outcome uncertain | `P/publications/{id}/mark-published`, `P/publications/{id}/confirm-not-sent` | planned |
+| 117 | Content editor (dark) | `P/content/{id}/versions`, `P/content/{id}/submit` | planned |
+| 118 | Content Studio (dark) | `P/content` | planned |
+| 119 | Editor without a connected Telegram channel | `P/content/{id}/versions`, `P/integrations/telegram` | planned |
+
+## Integrations, Telegram and tracking
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 120 | Integrations overview | `P/integrations/telegram`, `P/tracking` | planned |
+| 121 | Integrations, no connected channels | `P/integrations/telegram` | planned |
+| 122 | Integrations overview (dark) | `P/integrations/telegram`, `P/tracking` | planned |
+| 123 | Telegram setup 1: introduction | `P/integrations/telegram` | planned |
+| 124 | Telegram setup 2: create bot | `P/integrations/telegram` | planned |
+| 125 | Telegram setup 3: enter bot token | `P/integrations/telegram/token` | planned |
+| 126 | Telegram setup: token validation failed | `P/integrations/telegram/token` | planned |
+| 127 | Telegram setup 4: connect channel | `P/integrations/telegram/channel` | planned |
+| 128 | Telegram setup 5: verify permissions | `P/integrations/telegram/verify` | planned |
+| 129 | Telegram setup: missing permissions | `P/integrations/telegram/verify` | planned |
+| 130 | Telegram setup: connection test | `P/integrations/telegram/verify` | planned |
+| 131 | Telegram setup: optional test publication | `P/integrations/telegram/test-post` | planned |
+| 132 | Telegram setup 6: publishing preferences | `P/integrations/telegram/preferences` | planned |
+| 133 | Telegram setup 7: review and finish | `P/integrations/telegram` | planned |
+| 134 | Telegram connected successfully | `P/integrations/telegram` | planned |
+| 135 | Telegram integration details, connected | `P/integrations/telegram`, `P/integrations/telegram/verify` | planned |
+| 136 | Telegram connection degraded | `P/integrations/telegram`, `P/integrations/telegram/verify` | planned |
+| 137 | Telegram authentication failed | `P/integrations/telegram`, `P/integrations/telegram/token` | planned |
+| 138 | Replace bot token | `P/integrations/telegram/token` | planned |
+| 139 | Reconnect Telegram | `P/integrations/telegram/token`, `P/integrations/telegram/verify` | planned |
+| 140 | Change channel confirmation | `P/integrations/telegram/channel` | planned |
+| 141 | Disconnect confirmation | `P/integrations/telegram/disconnect` | planned |
+| 142 | Telegram activity history | `P/integrations/telegram/activity` | planned |
+| 143 | Telegram integration details (dark) | `P/integrations/telegram`, `P/integrations/telegram/verify` | planned |
+| 144 | Tracked links and UTM configuration | `P/tracking` | planned |
+| 145 | Test tracked link and verification | `P/tracking/test` | planned |
+| 146 | Workspace integration health | `W/integration-health` | planned |
+
+## Reports and goals
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 147 | Performance overview | `P/reports/overview` | planned |
+| 148 | Performance overview (dark) | `P/reports/overview` | planned |
+| 149 | Date range comparison | `P/reports/overview` | planned |
+| 150 | Reports, empty state | `P/reports/overview` | planned |
+| 151 | Metric definitions and data sources | `P/reports/overview` | planned |
+| 152 | Content performance overview | `P/reports/content` | planned |
+| 153 | Content performance details | `P/reports/content` | planned |
+| 154 | Tracked links performance | `P/links`, `P/reports/content` | planned |
+| 155 | Content performance, tracking unavailable | `P/reports/content`, `P/tracking` | planned |
+| 156 | Marketing goal progress | `P/goals` | planned |
+| 157 | Manual KPI update | `P/goals/{id}/kpi-entries` | planned |
+| 158 | Goal measurement unavailable | `P/goals` | planned |
+| 159 | Execution performance | `P/reports/execution` | planned |
+| 160 | Execution problems and bottlenecks | `P/reports/execution` | planned |
+| 161 | Weekly reports list and history | `P/weekly-reports` | planned |
+| 162 | Generate report configuration | `P/weekly-reports` | planned |
+| 163 | Report generation in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
+| 164 | Weekly report details | `P/weekly-reports` | planned |
+| 165 | Weekly report with partial data | `P/weekly-reports`, `/runs/{id}/retry` | planned |
+| 166 | Weekly report details (dark) | `P/weekly-reports` | planned |
+| 167 | Weekly report export | `P/weekly-reports/{id}/export.csv` | planned |
+| 168 | AI insights and evidence | `P/weekly-reports`, `P/recommendations` | planned |
+| 169 | Optimization recommendations | `P/recommendations` | planned |
+| 170 | Proposed plan adjustment | `P/recommendations`, `P/weekly-plans/{id}/approve` | planned |
+| 171 | Workspace performance summary | `W/performance` | planned |
+
+## Agent activity and controls
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 172 | Agent activity overview | `P/agent`, `P/runs` | planned |
+| 173 | Agent activity overview (dark) | `P/agent`, `P/runs` | planned |
+| 174 | Agent run, live execution | `/runs/{id}`, `/runs/{id}/events`, `/runs/{id}/cancel` | planned |
+| 175 | Agent run, completed | `/runs/{id}` | planned |
+| 176 | Agent run, failed or partial | `/runs/{id}`, `/runs/{id}/retry` | planned |
+| 177 | Pause agent confirmation | `P/agent/pause` | planned |
+| 178 | Resume agent with overdue actions | `P/agent/resume-preview`, `P/agent/resume` | planned |
+| 179 | Workspace agent activity | `W/agent-activity` | planned |
+| 180 | Agent controls: assisted autonomy | `P/agent` | planned |
+| 181 | Agent preferences | `P/agent/preferences` | planned |
+
+## Product settings
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 182 | Product settings, general | `P` | planned |
+| 183 | Product danger zone | `P/archive`, `P/restore`, `DELETE P` | planned |
+| 184 | Delete product confirmation | `DELETE P` | planned |
+
+## Workspace, members, AI usage, billing, notifications and audit
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 185 | Workspace settings, general | `W` | planned |
+| 186 | Workspace members overview | `W/members`, `W/invitations` | planned |
+| 187 | Invite member | `W/invitations` | planned |
+| 188 | Member product access permissions | `W/members` | planned |
+| 189 | Pending invitations | `W/invitations` | planned |
+| 190 | Role change or removal confirmation | `W/members` | planned |
+| 191 | AI usage, workspace overview | `W/usage` | planned |
+| 192 | AI usage by product | `W/usage/products` | planned |
+| 193 | Detailed AI usage records | `W/usage/records` | planned |
+| 194 | Configure AI budget limits | `W/budget` | planned |
+| 195 | AI usage limit reached | `W/usage`, `W/budget` | planned |
+| 196 | Billing and plan | `W/billing` | planned |
+| 197 | Notification center | `W/notifications`, `W/notifications/read-all` | planned |
+| 198 | Notifications, empty state | `W/notifications` | planned |
+| 199 | Notification preferences | `W/notifications/preferences` | planned |
+| 208 | Workspace audit history | `W/audit` | planned |
+
+## Authentication and account
+
+| # | Screen | Planned endpoints | Status |
+|---|---|---|---|
+| 200 | Sign in | `/auth/login` | planned |
+| 201 | Create account | `/auth/register` | planned |
+| 202 | Forgot password | `/auth/forgot-password` | planned |
+| 203 | Reset password | `/auth/reset-password` | planned |
+| 204 | Email verification | `/auth/verify-email`, `/auth/resend-verification` | planned |
+| 205 | Workspace setup: create or join | `/workspaces`, `/invitations/{token}/accept` | planned |
+| 206 | Account profile | `/me`, `/me/email` | planned |
+| 207 | Account security and sessions | `/me/password`, `/me/sessions`, `/auth/logout` | planned |
