@@ -16,7 +16,9 @@ from apps.products.selectors import missing_profile
 from apps.reports.models import Goal
 
 EXCERPT = 2000
-CHECKLIST_FACTS = tuple(key for key in FactKey if key != FactKey.OTHER)
+KEY_FACTS = tuple(key for key in FactKey if key != FactKey.OTHER)
+# A product without stated limitations is not incomplete.
+CHECKLIST_FACTS = tuple(key for key in KEY_FACTS if key != FactKey.LIMITATIONS)
 
 
 def sources(product, *, type=None, status=None, q=""):
@@ -83,7 +85,7 @@ def _fact_state(fact) -> str:
 
 def overview(product) -> dict:
     """Screen 25: what is known, what is waiting, and what is still missing."""
-    key_facts = list(facts(product).filter(key__in=CHECKLIST_FACTS).order_by("created_at"))
+    key_facts = list(facts(product).filter(key__in=KEY_FACTS).order_by("created_at"))
     by_key = {fact.key: fact for fact in key_facts}
     audiences = list(Audience.objects.filter(product=product).values_list("status", flat=True))
     competitors = Competitor.objects.filter(product=product).count()

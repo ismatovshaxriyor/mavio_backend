@@ -8,7 +8,10 @@ from apps.intelligence.models import (
     AudienceKind,
     BrandGuideline,
     Competitor,
+    ConflictStatus,
     Fact,
+    FactConflict,
+    FactKey,
     KnowledgeSource,
     Origin,
     ReviewStatus,
@@ -98,9 +101,26 @@ def _fact_text(fact) -> str:
     return "; ".join(fact.value) if isinstance(fact.value, list) else str(fact.value)
 
 
+def _limitations(product, facts) -> tuple[list[str], list[str]]:
+    """(confirmed, not confirmed). What waits in a conflict counts as not confirmed: a caution
+    is respected before anyone has looked at it."""
+    fact = next((fact for fact in facts if fact.key == FactKey.LIMITATIONS), None)
+    if fact is None:
+        return [], []
+    confirmed = fact.value if fact.status == ReviewStatus.CONFIRMED else []
+    waiting = [] if confirmed else list(fact.value)
+    for conflict in FactConflict.objects.filter(
+        product=product, fact=fact, status=ConflictStatus.OPEN
+    ):
+        waiting += [item for item in conflict.detected_value if item not in confirmed + waiting]
+    return list(confirmed), waiting
+
+
 def knowledge(product, *, audience_id=None) -> dict:
     """What a model may be told about the product, split by whether a person has confirmed it."""
-    facts = list(Fact.objects.filter(product=product).order_by("created_at", "pk"))
+    every = list(Fact.objects.filter(product=product).order_by("created_at", "pk"))
+    facts = [fact for fact in every if fact.key != FactKey.LIMITATIONS]
+    cautions, unconfirmed_cautions = _limitations(product, every)
     confirmed, unconfirmed = [], []
     for fact in facts:
         target = confirmed if fact.status == ReviewStatus.CONFIRMED else unconfirmed
@@ -119,6 +139,8 @@ def knowledge(product, *, audience_id=None) -> dict:
         "unconfirmed": unconfirmed,
         "audience": audience,
         "brand": brand,
+        "limitations": cautions,
+        "unconfirmed_limitations": unconfirmed_cautions,
     }
 
 

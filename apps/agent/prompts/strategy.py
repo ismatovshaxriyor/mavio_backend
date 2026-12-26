@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from apps.strategy import plan_content, sections
 
-VERSION = 2
+VERSION = 3
 
 _RULES = """You help a small company plan its marketing on a Telegram channel.
 
@@ -28,8 +28,14 @@ Rules:
 - `confirmed_facts` is what you may state as fact. `unconfirmed_facts` nobody has checked: never
   state them as facts, only as assumptions.
 - Never invent a number, a price, a statistic, a customer, a quote, a case study or a result.
-  Use a figure only if a block other than `unconfirmed_facts` states it. You know nothing about
-  current traffic or past results.
+  Use a figure only if a block other than `unconfirmed_facts` states it. A figure that only
+  `instructions`, `restrictions`, `focus` or `revision_request` states is not a fact: do not
+  write it. You know nothing about current traffic or past results.
+- `limitations` and `unconfirmed_limitations` say what the product does not do, where it is not
+  available, what is only planned, what has ended and what is not proven. Never write anything
+  that contradicts one of them, whether or not someone has confirmed it.
+- A claim about health, safety, a legal matter or money that someone gains or saves needs support
+  in `confirmed_facts`. Never advise anyone to stop, change or delay a treatment or a medicine.
 - Social proof may only use material that the confirmed facts hold.
 - Write every text in {language}. Keep names of products and companies as they are."""
 

@@ -14,12 +14,15 @@ from apps.agent.pipelines.generate_strategy import (
     REASONING,
     _ask,
     _lines,
+    limitation_blocks,
+    limitation_notes,
+    request_notes,
 )
 from apps.agent.pipelines.generate_strategy import verifier as verifier_of
 from apps.agent.prompts import strategy as prompts
 from apps.core.errors import APIError
 from apps.products.models import Product
-from apps.strategy import checks, plan_content, plan_drafts, sections, selectors
+from apps.strategy import checks, phrases, plan_content, plan_drafts, sections, selectors
 from apps.strategy.models import PlanBrief
 from apps.tasks import times
 
@@ -64,6 +67,7 @@ def _blocks(brief, product):
         "product": " ".join(product.name.split()),
         "confirmed_facts": _lines(known["confirmed"], MAX_FACTS),
         "unconfirmed_facts": _lines(known["unconfirmed"], MAX_UNCONFIRMED),
+        **limitation_blocks(known),
         "strategy": json.dumps(strategy, ensure_ascii=False),
         "week": (
             f"Week {plan_drafts.week_number(version, brief.week_start)}: "
@@ -150,13 +154,27 @@ def propose_tasks(context):
     if not proposed:
         raise StageError("ai_invalid_output")
     summary, rationale = verify.text(answer.summary), verify.text(answer.rationale)
+    language = brief.config["language"]
+    written = [summary, rationale]
+    for task in proposed:
+        written += [task["title"], task["description"], task["expected_output"]]
+    notes = request_notes(blocks, verify, language)
+    notes += limitation_notes(written, blocks, language)
+    if blocks["unconfirmed_limitations"]:
+        notes.append(phrases.text(language, "limitations_unconfirmed"))
 
     def apply(product):
         content = plan_drafts.skeleton(
             brief.strategy_version, brief.week_start, brief.config["language"]
         )
         content = plan_content.clean(
-            {**content, "summary": summary, "rationale": rationale, "tasks": proposed}
+            {
+                **content,
+                "summary": summary,
+                "rationale": rationale,
+                "tasks": proposed,
+                "notes": [note[:500] for note in notes][:10],
+            }
         )
         current = _brief(context)
         plan = plan_drafts.fill(product, current, content)

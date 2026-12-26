@@ -220,9 +220,11 @@ def _figures(text: str, pattern) -> list:
         # "10-20 ming": both ends of a range are thousands.
         if chunk.factor == 1 and following and text[end : following[0]].strip() == "-":
             chunk = _Chunk(chunk.text, following[2].factor)
+        chunk.shown = text[start : end + (text[end : end + 1] == "%")].strip()
         previous = figures[-1] if figures else None
         if previous and 1 < chunk.factor < previous.factor and not text[last_end:start].strip():
             figures[-1] = _Sum(previous, chunk)
+            figures[-1].shown = f"{previous.shown} {chunk.shown}"
         else:
             figures.append(chunk)
         last_end = end
@@ -251,9 +253,14 @@ class Figures:
                 self.literals.add(figure.key)
                 self.values |= figure.every_value()
 
+    def uncovered(self, text: str) -> list[str]:
+        """The figures of `text` that are not supported, as they are written."""
+        return [
+            figure.shown
+            for figure in self._read(text)
+            if figure.key not in self.literals and not figure.supported(self.values)
+        ]
+
     def covers(self, text: str) -> bool:
         """Whether every figure of `text` is supported."""
-        return all(
-            figure.key in self.literals or figure.supported(self.values)
-            for figure in self._read(text)
-        )
+        return not self.uncovered(text)

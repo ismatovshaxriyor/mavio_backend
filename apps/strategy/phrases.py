@@ -15,6 +15,11 @@ _TEXTS = {
         "confirmed in Product Intelligence.",
         "left_out": "Statements that nothing confirmed supports were left out.",
         "unconfirmed": "Not confirmed in Product Intelligence, so only assumed: {labels}.",
+        "limitations_unconfirmed": "Limitations that nobody has confirmed yet were respected. "
+        "Review them in Product Intelligence.",
+        "request_figures": "Nothing confirms these figures from your request, so they were not "
+        "used: {figures}. To use one, add it as a fact and confirm it.",
+        "check_limitation": "Check against the limitation “{limitation}”: “{sentence}”",
         "objective.grow_signups": "Grow signups",
         "objective.community_awareness": "Build community awareness",
         "objective.launch_feature": "Launch a feature",
@@ -45,6 +50,11 @@ _TEXTS = {
         "left_out": "Tasdiqlangan maʼlumotlarga tayanmaydigan gaplar olib tashlandi.",
         "unconfirmed": "Product Intelligence boʻlimida tasdiqlanmagani uchun faqat faraz "
         "sifatida olindi: {labels}.",
+        "limitations_unconfirmed": "Hali hech kim tasdiqlamagan cheklovlar ham hisobga olindi. "
+        "Ularni Product Intelligence boʻlimida koʻrib chiqing.",
+        "request_figures": "Soʻrovingizdagi bu raqamlarni hech narsa tasdiqlamaydi, shuning uchun "
+        "ishlatilmadi: {figures}. Ishlatish uchun uni fakt sifatida qoʻshib tasdiqlang.",
+        "check_limitation": "«{limitation}» cheklovi bilan solishtirib koʻring: «{sentence}»",
         "objective.grow_signups": "Roʻyxatdan oʻtishlarni koʻpaytirish",
         "objective.community_awareness": "Hamjamiyatda tanilishni oshirish",
         "objective.launch_feature": "Yangi funksiyani ishga tushirish",
@@ -75,6 +85,12 @@ _TEXTS = {
         "left_out": "Утверждения, не подкреплённые подтверждёнными данными, удалены.",
         "unconfirmed": "Не подтверждено в Product Intelligence, поэтому принято только как "
         "предположение: {labels}.",
+        "limitations_unconfirmed": "Учтены и ограничения, которые ещё никто не подтвердил. "
+        "Проверьте их в Product Intelligence.",
+        "request_figures": "Эти цифры из вашего запроса ничем не подтверждены, поэтому не "
+        "использованы: {figures}. Чтобы использовать цифру, добавьте её как факт и "
+        "подтвердите.",
+        "check_limitation": "Сверьте с ограничением «{limitation}»: «{sentence}»",
         "objective.grow_signups": "Увеличить число регистраций",
         "objective.community_awareness": "Повысить узнаваемость в сообществе",
         "objective.launch_feature": "Запустить новую функцию",

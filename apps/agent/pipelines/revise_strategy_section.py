@@ -13,6 +13,9 @@ from apps.agent.pipelines.generate_strategy import (
     REASONING,
     _ask,
     _lines,
+    limitation_blocks,
+    limitation_notes,
+    request_notes,
     verifier,
 )
 from apps.agent.prompts import strategy as prompts
@@ -108,6 +111,7 @@ def revise_section(context):
         "product": " ".join(context.product.name.split()),
         "confirmed_facts": _lines(known["confirmed"], MAX_FACTS),
         "unconfirmed_facts": _lines(known["unconfirmed"], MAX_UNCONFIRMED),
+        **limitation_blocks(known),
         "other_sections": json.dumps(others, ensure_ascii=False),
         "section": json.dumps(base, ensure_ascii=False),
         "restrictions": version.config.get("brand_restrictions", ""),
@@ -134,14 +138,19 @@ def revise_section(context):
     if section == "themes" and sections.outside_period({**content, "themes": value}):
         raise StageError("ai_invalid_output")
 
+    notes = request_notes(blocks, verify, language)
+    notes += limitation_notes(checks.strings(value), blocks, language)
+
     def apply(product):
         # A suggestion that was discarded meanwhile stays discarded.
         SectionSuggestion.objects.filter(pk=suggestion.pk, status=SuggestionStatus.PENDING).update(
-            status=SuggestionStatus.READY, content=value
+            status=SuggestionStatus.READY, content=value, notes=notes
         )
         summary = "A suggestion is ready. The draft is unchanged until you accept it."
         if verify.dropped:
             summary += f" Unsupported statements left out: {verify.dropped}."
+        if notes:
+            summary += f" Notes to check: {len(notes)}."
         return summary
 
     return pipelines.Outcome(apply=apply)

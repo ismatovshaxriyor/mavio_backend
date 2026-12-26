@@ -6,10 +6,11 @@ random code the text cannot know, and never into the system text.
 """
 
 import secrets
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
-VERSION = 2
+VERSION = 3
 
 _RULES = """You help a small company describe its own product from its website and documents.
 
@@ -24,6 +25,9 @@ Rules for every item you return:
 - `source` is the number N of the source the item comes from.
 - `quote` is one short passage of 10 to 300 characters copied exactly, character for character,
   from that source, in the source's own language. It must show that the item is true.
+- Extract nothing from a text marked as internal, confidential or not for publication.
+- A claim about health, safety, a legal matter or money is taken only as the source states it,
+  never made stronger. Never turn any text into advice to stop or change a treatment.
 - Write every other text in {language}. Keep names of products and companies as they are."""
 
 _TASKS = {
@@ -32,10 +36,17 @@ _TASKS = {
 - category: the kind of product, a few words.
 - pricing: one item per plan or price that is stated, with its name and price.
 - competitors: other products or companies that the sources themselves name as alternatives or
-  compare the product with. `value` is the name, and the quote must contain it.""",
+  compare the product with. `value` is the name, and the quote must contain it.
+- disagreements: where the sources state different values for the same thing, above all different
+  prices for the same plan. `chosen` is the value you take, the newest or the one not marked as
+  old; `other` is the one you do not take. Each has its own quote, which must show the value.
+  Do not list `other` under pricing.""",
     "features": """Identify:
 - features: up to 12 concrete features, each a short phrase.
 - differentiators: up to 4 things the sources say set this product apart.
+- limitations: up to 12 things a writer must not contradict: what the product does not do or
+  replace, where or on what it is not available, what is only planned, what has ended or was
+  cancelled, what is not finished or not proven. One per item, each with its quote.
 - value_proposition: the main benefit for the customer in one sentence.""",
     "audience": """Suggest up to 3 customer segments this product is for, the most important first.
 Base each on what the sources say about who it helps. `name` describes the segment in a few words;
@@ -50,17 +61,25 @@ class Item(BaseModel):
     quote: str
 
 
+class Disagreement(BaseModel):
+    key: Literal["pricing", "product_summary", "category"]
+    chosen: Item
+    other: Item
+
+
 class Information(BaseModel):
     summary: Item | None
     category: Item | None
     pricing: list[Item]
     competitors: list[Item]
+    disagreements: list[Disagreement]
 
 
 class Features(BaseModel):
     features: list[Item]
     differentiators: list[Item]
     value_proposition: Item | None
+    limitations: list[Item]
 
 
 class Segment(BaseModel):

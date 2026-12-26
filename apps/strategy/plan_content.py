@@ -45,6 +45,8 @@ class PlanContent(_Model):
     summary: _text(2000, 0) = ""
     rationale: _text(2000, 0) = ""
     tasks: Annotated[list[PlannedTask], Field(max_length=30)] = []
+    # What the reviewer should check; written by the server with a proposal.
+    notes: Annotated[list[_text(500)], Field(max_length=10)] = []
 
     @model_validator(mode="after")
     def _links(self):

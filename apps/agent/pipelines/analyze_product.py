@@ -5,6 +5,8 @@ is written only with the last stage, so a run that stops before it changes nothi
 one duplicates nothing.
 """
 
+import re
+
 from django.http import Http404
 from django.utils import timezone
 from rest_framework import status
@@ -28,6 +30,7 @@ from apps.intelligence.models import (
     Audience,
     AudienceKind,
     Competitor,
+    Fact,
     FactKey,
     KnowledgeSource,
     Origin,
@@ -35,7 +38,9 @@ from apps.intelligence.models import (
     SourceStatus,
     SourceType,
 )
+from apps.intelligence.values import LIST_KEYS, MAX_ITEMS, new_items
 from apps.products.models import Onboarding, OnboardingMode
+from apps.strategy.checks import sentences
 
 NAME = "analyze_product"
 # Text sent to a model, in characters: about 12,000 tokens. Shared between pages.
@@ -47,6 +52,30 @@ MAX_QUOTE = 300
 FAST, REASONING = "fast-extract", "reasoning-standard"
 # Output limits, thinking included. Each is reserved in full before its call.
 FAST_OUTPUT, REASONING_OUTPUT = 8000, 10_000
+# Phrases by which a text says of itself that it is not to be published. The prompt says so too;
+# this holds where a model does not listen. A word that describes a product or names a policy
+# ("confidentiality", "maxfiylik") is no mark.
+_MARK = re.compile(
+    r"\b(?:not for publication|do not publish(?! your| their)|internal use only|"
+    r"не для публикации|не публиковать|для внутреннего использования|"
+    r"для служебного пользования|nashr uchun emas|e'lon qilish uchun emas|e'lon qilinmasin|"
+    r"chop etilmasin|ichki foydalanish uchun|ichki ma'lumot)\b|\[internal\]"
+)
+# The words that mark only as a label at the start of a line.
+_LABEL = re.compile(
+    r"^\W{0,5}(?:(?i:confidential|конфиденциально|maxfiy)\s{0,3}:"
+    r"|(?:CONFIDENTIAL|КОНФИДЕНЦИАЛЬНО|MAXFIY)\b)"
+)
+# A first line that is a mark and little else is a heading: it speaks for the whole page.
+_HEADING_LENGTH, _HEADING_WORDS = 80, 3
+# A sentence that names a sum which is not the product's price.
+_NOT_A_PRICE = re.compile(r"deliver|shipping|yetkaz|доставк|orders? (?:over|above|from)\b")
+# Bounded on purpose: a source can hold very long runs of digits.
+_PRICE = re.compile(
+    r"(?:[$€]\s?\d(?:[ ,.]?\d){0,14}|(?<!\d)\d(?:[ ,.]?\d){0,14}(?:\s?(?:ming|mln|тыс\.?|k))?"
+    r"\s?(?:so'm|сум|сўм|uzs|usd|\$|€|руб|dollars?))",
+    re.IGNORECASE,
+)
 _READ = (SourceStatus.READY, SourceStatus.PARTIAL)
 _WEB = (SourceType.WEBSITE, SourceType.PAGE)
 
@@ -261,6 +290,20 @@ def _excerpts(sources) -> list[str]:
     return ["\n\n".join(block) for block in blocks]
 
 
+def _is_marked(line: str) -> bool:
+    return bool(_LABEL.search(line.strip()) or _MARK.search(flat(line)))
+
+
+def _is_heading(line: str) -> bool:
+    line = line.strip()
+    if len(line) > _HEADING_LENGTH or not _is_marked(line) or any(c.isdigit() for c in line):
+        return False
+    if line.partition(":")[2].strip():
+        return False  # "Confidential: ..." with something said after it
+    rest = _MARK.sub(" ", flat(_LABEL.sub(" ", line)))
+    return len(re.findall(r"\w+", rest)) <= _HEADING_WORDS
+
+
 class _Checker:
     """Accepts an item only if its quote is in the text of the source it names."""
 
@@ -268,7 +311,38 @@ class _Checker:
         self.sources = sources
         self.pages = [[(url, flat(text)) for url, text in _pages(s)] for s in sources]
         self.figures = [Figures(source.text) for source in sources]
+        self.private = [[self._private(text) for _, text in _pages(s)] for s in sources]
+        self.withheld = 0  # left out because the text is marked
         self.dropped = 0
+
+    @staticmethod
+    def _private(text) -> list[tuple[int, int]]:
+        """Where the flattened text of a page is not for publication."""
+        lines = [line for line in text.split("\n") if line.strip()]
+        if not lines:
+            return []
+        whole = flat(text)
+        if _is_heading(lines[0]):
+            return [(0, len(whole))]
+        blocks = re.split(r"\n[ \t\r]*\n", text)
+        # Without blank lines a mark reaches its own line only, never the whole text.
+        units = lines if len(blocks) == 1 else blocks
+        spans, at = [], 0
+        for unit in units:
+            part = flat(unit)
+            start = whole.find(part, at)
+            at = start + len(part)
+            if any(map(_is_marked, unit.split("\n"))):
+                spans.append((start, at))
+        return spans
+
+    def public(self, wanted: str, number: int) -> bool:
+        """Whether no part of the quote lies in a marked place."""
+        for (_, page), spans in zip(self.pages[number - 1], self.private[number - 1], strict=True):
+            start = page.find(wanted)
+            if start >= 0:
+                return all(start >= end or start + len(wanted) <= begin for begin, end in spans)
+        return True
 
     def check(self, value: str, number: int, quote: str, *, contains_value=False) -> dict | None:
         value = " ".join(value.replace("\x00", "").split())[:300]
@@ -279,6 +353,9 @@ class _Checker:
         long_enough = len(wanted) >= MIN_QUOTE and len(quote) <= MAX_QUOTE
         if value and long_enough and 1 <= number <= len(self.sources):
             found = next((url for url, text in self.pages[number - 1] if wanted in text), None)
+        if found is not None and not self.public(wanted, number):
+            self.withheld += 1
+            return None
         if found is not None:
             source = self.sources[number - 1]
             # A figure that is nowhere in the source was made up, however good the quote.
@@ -328,24 +405,93 @@ def _found(checker, items: dict, noun: str) -> pipelines.Outcome:
     summary = f"{noun} found: {count}."
     if checker.dropped:
         summary += f" {checker.dropped} could not be verified in the text and were left out."
+    if checker.withheld:
+        summary += f" {checker.withheld} left out: the text is marked as not for publication."
     return pipelines.Outcome(summary, items)
 
 
 # Stages 2 to 4
 
 
+def _priced(checker, item):
+    """A disputed price has to be visible in its own quote."""
+    result = checker.check(item.value, item.source, item.quote)
+    if result and not Figures(result["quote"]).covers(result["value"]):
+        checker.dropped += 1
+        return None
+    return result
+
+
+def _joined(items) -> str:
+    return "; ".join(dict.fromkeys(item["value"] for item in items))
+
+
+def _disagreements(checker, reported, items) -> list[dict]:
+    """What the model says the sources disagree on, each side verified. `items` is changed so
+    that it holds the chosen values only; returns the other values as they would replace them."""
+    others = []
+    for entry in reported[:5]:
+        key = FactKey(entry.key)
+        verify = (
+            _priced if key == FactKey.PRICING else lambda c, i: c.check(i.value, i.source, i.quote)
+        )
+        chosen, other = verify(checker, entry.chosen), verify(checker, entry.other)
+        if not chosen or not other or flat(chosen["value"]) == flat(other["value"]):
+            continue
+        kept = [
+            item
+            for item in items[key]
+            if flat(item["value"]) not in (flat(other["value"]), flat(chosen["value"]))
+        ]
+        if key != FactKey.PRICING:
+            kept = []
+        # The chosen one first: the fact shows the quote of its first item.
+        items[key] = [chosen, *kept]
+        others.append({**other, "key": key, "value": _joined([other, *kept])})
+    return others
+
+
+def _unreported_price(checker, items, rivals) -> list[dict]:
+    """Another source names a price that is not among those reported. It is shown as it stands;
+    our code cannot tell which of the two is right."""
+    reported = items[FactKey.PRICING]
+    if not reported:
+        return []
+    known = Figures(*(item["value"] for item in reported))
+    used = {item["source_id"] for item in reported}
+    rivals = [flat(name) for name in [*rivals, *(i["value"] for i in items["competitors"])]]
+    for number, source in enumerate(checker.sources, start=1):
+        if str(source.pk) in used:
+            continue
+        for _, text in _pages(source):
+            for sentence in sentences(text):
+                words = flat(sentence)
+                price = _PRICE.search(words)
+                if price is None or known.covers(price[0]) or _NOT_A_PRICE.search(words):
+                    continue
+                if any(name in words for name in rivals):
+                    continue
+                found = checker.check(sentence[:300], number, sentence[:300])
+                if found:
+                    return [{**found, "key": FactKey.PRICING}]
+    return []
+
+
 def extract_information(context):
     data, checker = _ask(context, "information", prompts.Information, FAST, FAST_OUTPUT)
-    return _found(
-        checker,
-        {
-            FactKey.PRODUCT_SUMMARY: checker.one(data.summary),
-            FactKey.CATEGORY: checker.one(data.category),
-            FactKey.PRICING: checker.items(data.pricing, 10),
-            "competitors": checker.items(data.competitors, 10, contains_value=True),
-        },
-        "Details",
-    )
+    items = {
+        FactKey.PRODUCT_SUMMARY: checker.one(data.summary),
+        FactKey.CATEGORY: checker.one(data.category),
+        FactKey.PRICING: checker.items(data.pricing, 10),
+        "competitors": checker.items(data.competitors, 10, contains_value=True),
+    }
+    others = _disagreements(checker, data.disagreements, items)
+    if not any(other["key"] == FactKey.PRICING for other in others):
+        rivals = context.product.competitors.values_list("name", flat=True)
+        others += _unreported_price(checker, items, list(rivals))
+    outcome = _found(checker, items, "Details")
+    outcome.result = {**items, "alternatives": others}
+    return outcome
 
 
 def identify_features(context):
@@ -354,6 +500,7 @@ def identify_features(context):
         checker,
         {
             FactKey.KEY_FEATURES: checker.items(data.features, 12),
+            FactKey.LIMITATIONS: checker.items(data.limitations, 12),
             FactKey.DIFFERENTIATORS: checker.items(data.differentiators, 4),
             FactKey.VALUE_PROPOSITION: checker.one(data.value_proposition),
         },
@@ -390,17 +537,20 @@ def identify_audience(context):
 _JUDGED = (FactKey.VALUE_PROPOSITION, FactKey.DIFFERENTIATORS)
 
 
-def _write_facts(product, found) -> int:
+def _write_facts(product, found, *, single) -> tuple[int, int]:
+    """(facts proposed, values that sources disagree on)."""
     existing = {
         str(source.pk): source for source in KnowledgeSource.objects.filter(product=product)
     }
-    written = 0
+    written, facts = 0, {}
     for key in FactKey:
         items = [item for item in found.get(key, []) if item["source_id"] in existing]
         if not items:
             continue
-        if key == FactKey.KEY_FEATURES:
+        if key in LIST_KEYS:
             value = [item["value"] for item in items]
+            if key == FactKey.LIMITATIONS and single:
+                value = _with_earlier(product, value)
         elif key in (FactKey.PRICING, FactKey.DIFFERENTIATORS):
             value = "; ".join(item["value"] for item in items)
         else:
@@ -419,7 +569,34 @@ def _write_facts(product, found) -> int:
         except (ValidationError, APIError, Http404):
             continue  # too long for a fact, or the product has no room for one
         written += fact is not None
-    return written
+        facts[key] = fact
+    disputed = 0
+    for other in found.get("alternatives", []):
+        fact = facts.get(other["key"])
+        if fact is None or other["source_id"] not in existing:
+            continue
+        try:
+            disputed += intelligence.propose_alternative(
+                product,
+                fact,
+                other["value"],
+                existing[other["source_id"]],
+                other["evidence_url"],
+                other["quote"],
+            )
+        except (ValidationError, APIError, Http404):
+            continue
+    return written, disputed
+
+
+def _with_earlier(product, items) -> list[str]:
+    """One source on its own does not take away what others cautioned about."""
+    fact = Fact.objects.filter(
+        product=product, key=FactKey.LIMITATIONS, status=ReviewStatus.NEEDS_REVIEW
+    ).first()
+    if fact is None:
+        return items
+    return [*fact.value, *new_items(fact, items)][:MAX_ITEMS]
 
 
 def _write_competitors(product, items) -> int:
@@ -478,13 +655,16 @@ def organise_knowledge(context):
     single = bool(context.run.input.get("source_id"))
 
     def apply(product):
-        facts = _write_facts(product, found)
+        facts, disputed = _write_facts(product, found, single=single)
         competitors = _write_competitors(product, found.get("competitors", []))
         audiences = _write_audiences(product, segments, replace=not single)
-        return (
+        summary = (
             f"Ready for review. Facts: {facts}, audience suggestions: {audiences}, "
             f"competitors: {competitors}."
         )
+        if disputed:
+            summary += f" Sources disagree on {disputed} value(s): see the conflicts."
+        return summary
 
     return pipelines.Outcome(apply=apply)
 

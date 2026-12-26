@@ -2087,6 +2087,7 @@ paths:
           - category
           - pricing
           - differentiators
+          - limitations
           - other
           type: string
           minLength: 1
@@ -2097,6 +2098,7 @@ paths:
           * `category` - Category
           * `pricing` - Pricing
           * `differentiators` - Differentiators
+          * `limitations` - Limitations
           * `other` - Other
       - name: page_size
         required: false
@@ -9046,6 +9048,7 @@ components:
       - category
       - pricing
       - differentiators
+      - limitations
       - other
       type: string
       description: |-
@@ -9055,6 +9058,7 @@ components:
         * `category` - Category
         * `pricing` - Pricing
         * `differentiators` - Differentiators
+        * `limitations` - Limitations
         * `other` - Other
     Goal:
       type: object
@@ -12266,6 +12270,11 @@ components:
         base: {}
         content:
           nullable: true
+        notes:
+          type: array
+          items:
+            type: string
+          description: What to check before accepting.
         run_id:
           type: string
           format: uuid
@@ -12280,6 +12289,7 @@ components:
       - created_at
       - id
       - instructions
+      - notes
       - section
       - status
       - version_id
@@ -13239,6 +13249,13 @@ components:
                 - date
                 type: object
               maxItems: 30
+              type: array
+            notes:
+              items:
+                maxLength: 500
+                minLength: 1
+                type: string
+              maxItems: 10
               type: array
           required:
           - title

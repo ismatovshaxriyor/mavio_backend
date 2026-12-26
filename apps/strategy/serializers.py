@@ -136,6 +136,9 @@ class SuggestionSerializer(serializers.ModelSerializer):
     status = serializers.ChoiceField(choices=SuggestionStatus.choices)
     base = serializers.JSONField()
     content = serializers.JSONField(allow_null=True)
+    notes = serializers.ListField(
+        child=serializers.CharField(), help_text="What to check before accepting."
+    )
 
     class Meta:
         model = SectionSuggestion
@@ -147,6 +150,7 @@ class SuggestionSerializer(serializers.ModelSerializer):
             "status",
             "base",
             "content",
+            "notes",
             "run_id",
             "created_at",
         ]

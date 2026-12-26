@@ -111,6 +111,7 @@ class SectionSuggestion(TimeStampedUUIDModel):
     # What was revised: the section as the person saw it, unsaved changes included.
     base = models.JSONField()
     content = models.JSONField(null=True)
+    notes = models.JSONField(default=list)  # what the reviewer should check
     status = models.CharField(
         max_length=9, choices=SuggestionStatus, default=SuggestionStatus.PENDING
     )

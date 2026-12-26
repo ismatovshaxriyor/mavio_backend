@@ -141,9 +141,18 @@ Show this to the reviewer as the meaning of the draft:
 
 - Only confirmed knowledge is used as fact. If unconfirmed facts exist, `risks.assumptions` names
   them.
-- Sentences with a figure that nothing confirmed, asked for or set as a goal supports are removed;
+- Sentences with a figure that no confirmed knowledge, goal or plan setting supports are removed;
   `risks.risks` then says that statements were left out. This check covers figures written as
   digits and unconfirmed values repeated word for word. **A person still has to read the draft.**
+- **A figure in `instructions`, `brand_restrictions` or a revision request is not a fact.** It is
+  not used, and `risks.risks` names it ("Nothing confirms these figures from your request…"). How
+  much to plan ("3 posts", "2 weeks") is taken as asked. To use a figure, add it as a fact and
+  confirm it (`intelligence.md`).
+- Every generation and revision is told the product's `limitations`, confirmed or not
+  (`intelligence.md`). If unconfirmed ones were used, `risks.assumptions` says so. A sentence that
+  speaks of the same thing as a limitation without denying it is **not removed**: `risks.risks`
+  quotes it with the limitation, for you to check. This finds only shared words: a contradiction in
+  other words is not found.
 - The primary objective is the goal as it is. A target that Mavio proposes has
   `target_source: "assumption"`: label it as illustrative.
 - `baseline` is always `null` until a person enters it.
@@ -338,6 +347,7 @@ operation `revise_strategy_section`), then `GET V/suggestions/{id}`:
   "status": "ready",
   "base": { "items": [] },
   "content": { "items": [] },
+  "notes": [],
   "run_id": "299bfd56-96a1-47d1-b438-92918ab2c203",
   "created_at": "2026-12-26T07:27:12.766416Z"
 }
@@ -345,7 +355,9 @@ operation `revise_strategy_section`), then `GET V/suggestions/{id}`:
 
 `base` is what was revised, `content` the proposal (both in the section's shape, shortened here;
 `content` is `null` while `pending`). `status`: `pending`, `ready`, `accepted`, `discarded`. A
-failed run leaves it `pending`; retry the run or ask again. A revision never changes targets,
+failed run leaves it `pending`; retry the run or ask again. `notes` (strings in the content
+language) says what to check before accepting: figures of the request that were not used, and
+sentences to compare with a limitation. Show them above "Accept". A revision never changes targets,
 baselines, the channel or the posting frequency.
 
 Errors: `400 validation_error`, `409 version_not_editable`, `409 section_empty` (nothing to revise),

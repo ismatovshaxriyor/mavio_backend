@@ -30,6 +30,9 @@ FAST, REASONING = "fast-extract", "reasoning-standard"
 FAST_OUTPUT, DIRECTION_OUTPUT, RECOMMENDATION_OUTPUT = 4000, 10_000, 10_000
 # Of the knowledge sent with each request, in characters.
 MAX_FACTS, MAX_UNCONFIRMED = 12_000, 4000
+# What a person asks for. A figure that only these state is not thereby true.
+REQUEST_BLOCKS = ("instructions", "restrictions", "focus", "revision_request")
+MAX_FLAGS = 5
 
 
 def _require_ready(product, config):
@@ -96,6 +99,7 @@ def _blocks(context, brief) -> tuple[dict, checks.Verifier]:
         "product": " ".join(product.name.split()),
         "confirmed_facts": _lines(known["confirmed"], MAX_FACTS),
         "unconfirmed_facts": _lines(known["unconfirmed"], MAX_UNCONFIRMED),
+        **limitation_blocks(known),
         "audience": _lines(
             [
                 ("Segment", audience.name),
@@ -120,17 +124,59 @@ def _blocks(context, brief) -> tuple[dict, checks.Verifier]:
     return blocks, verifier(blocks)
 
 
+def limitation_blocks(known) -> dict:
+    return {
+        name: _lines([("-", item) for item in known[name]], MAX_UNCONFIRMED)
+        for name in ("limitations", "unconfirmed_limitations")
+    }
+
+
+def limitations_of(blocks) -> list[str]:
+    lines = [
+        line
+        for name in ("limitations", "unconfirmed_limitations")
+        for line in blocks.get(name, "").splitlines()
+    ]
+    return [line.partition(": ")[2] for line in lines]
+
+
 def verifier(blocks) -> checks.Verifier:
-    """Figures may come from anything sent except the unconfirmed facts."""
-    trusted = [text for name, text in blocks.items() if name != "unconfirmed_facts"]
-    confirmed = blocks.get("confirmed_facts", "").casefold()
+    """Figures may come from anything sent except what nobody has confirmed and what the person
+    merely asks for; of the latter, how much to plan ("3 posts") is taken."""
+    untrusted = ("unconfirmed_facts", "unconfirmed_limitations", *REQUEST_BLOCKS)
+    trusted = [text for name, text in blocks.items() if name not in untrusted]
+    allowed = Figures(*trusted, skip_names=True)
+    for name in REQUEST_BLOCKS:
+        allowed.add(*checks.quantities(blocks.get(name, "")))
+    stated = " ".join([blocks.get("confirmed_facts", ""), *limitations_of(blocks)]).casefold()
     unconfirmed = [
         value
         for line in blocks.get("unconfirmed_facts", "").splitlines()
         for value in line.partition(": ")[2].split("; ")
-        if value.casefold() not in confirmed
+        if value.casefold() not in stated
     ]
-    return checks.Verifier(Figures(*trusted, skip_names=True), unconfirmed)
+    return checks.Verifier(allowed, unconfirmed)
+
+
+def request_notes(blocks, verify, language) -> list[str]:
+    """What the reviewer is told about figures of the request."""
+    figures = [
+        figure
+        for name in REQUEST_BLOCKS
+        for figure in verify.allowed.uncovered(blocks.get(name, ""))
+    ]
+    if not figures:
+        return []
+    shown = ", ".join(dict.fromkeys(figures))[:300]
+    return [phrases.text(language, "request_figures", figures=shown)]
+
+
+def limitation_notes(texts, blocks, language) -> list[str]:
+    found = checks.contradictions(texts, limitations_of(blocks), product=blocks["product"])
+    return [
+        phrases.text(language, "check_limitation", sentence=s[:200], limitation=c[:200])
+        for s, c in found[:MAX_FLAGS]
+    ]
 
 
 def _objecting_once(schema, problem):
@@ -353,7 +399,7 @@ def develop_direction(context):
     return pipelines.Outcome(result={"dropped": verify.dropped}, apply=apply, warnings=warnings)
 
 
-def _risks(content, data, verify, unconfirmed, *, language, dropped_before) -> dict:
+def _risks(content, data, verify, unconfirmed, *, blocks, language, dropped_before) -> dict:
     """What our code knows to be true comes first; the model's sentences follow."""
     assumptions, limits = [], [phrases.text(language, "no_baseline")]
     for item in content["objectives"]["items"] if content.get("objectives") else []:
@@ -365,14 +411,23 @@ def _risks(content, data, verify, unconfirmed, *, language, dropped_before) -> d
     if unconfirmed:
         labels = ", ".join(dict.fromkeys(phrases.label(language, name) for name in unconfirmed))
         assumptions.append(phrases.text(language, "unconfirmed", labels=labels)[:500])
+    if blocks.get("unconfirmed_limitations"):
+        assumptions.append(phrases.text(language, "limitations_unconfirmed"))
     pillars = (content.get("pillars") or {}).get("items", [])
     if any(pillar["social_proof"] for pillar in pillars):
         assumptions.append(phrases.text(language, "social_proof"))
-    assumptions += verify.texts(data.assumptions)
+    own = verify.texts(data.assumptions)
+    assumptions += own
     limits += verify.texts(data.tracking_limits)
     risks = verify.texts(data.risks)
+    written = checks.strings(
+        [content.get(name) or {} for name in ("direction", "pillars", "themes")]
+    )
+    flags = limitation_notes([*written, *own, *risks], blocks, language)
+    notes = request_notes(blocks, verify, language) + flags
     if dropped_before or verify.dropped:
-        risks.insert(0, phrases.text(language, "left_out"))
+        notes.insert(0, phrases.text(language, "left_out"))
+    risks = [*(note[:500] for note in notes), *risks]
     return {"assumptions": assumptions[:15], "tracking_limits": limits[:10], "risks": risks[:10]}
 
 
@@ -447,6 +502,7 @@ def prepare_recommendations(context):
             data,
             verify,
             unconfirmed,
+            blocks=blocks,
             language=_language(context, brief),
             dropped_before=dropped_before,
         )

@@ -34,7 +34,14 @@ from apps.intelligence.models import (
     SourceStatus,
     SourceType,
 )
-from apps.intelligence.values import clean_value, is_rejected, reject, same
+from apps.intelligence.values import (
+    MAX_ITEMS,
+    clean_value,
+    is_rejected,
+    new_items,
+    reject,
+    same,
+)
 from apps.products.locking import lock_product, product_write
 
 MAX_SOURCES = 50
@@ -442,6 +449,8 @@ def propose_fact(
             evidence_quote=evidence_quote,
         )
     if fact.status != ReviewStatus.CONFIRMED:
+        if is_rejected(fact, value):
+            return fact
         if not same(value, fact.value):
             fact.value = value
             fact.version += 1
@@ -450,8 +459,13 @@ def propose_fact(
         fact.evidence_url = evidence_url
         fact.evidence_quote = evidence_quote
         fact.save()
+        _close_if_agreeing(fact)
         return fact
 
+    if key == FactKey.LIMITATIONS:
+        # A caution is never dropped by accepting what was detected: the new ones are added.
+        added = new_items(fact, value)
+        value = [*fact.value, *added][:MAX_ITEMS] if added else fact.value
     open_conflict = FactConflict.objects.filter(fact=fact, status=ConflictStatus.OPEN).first()
     if same(value, fact.value) or is_rejected(fact, value):
         # The source that disagreed no longer says what the conflict asks about.
@@ -468,6 +482,28 @@ def propose_fact(
             conflict.evidence_quote = evidence_quote
             conflict.save()
     return fact
+
+
+@transaction.atomic
+def propose_alternative(product, fact, value, source, evidence_url="", evidence_quote="") -> bool:
+    """Another value that a source states for `fact`, shown to the reviewer beside the chosen one.
+    Returns whether it waits for them. A fact holds one open conflict; an earlier one stays."""
+    lock_product(product.pk)
+    value = clean_value(fact.key, value)
+    if same(value, fact.value) or is_rejected(fact, value):
+        return False
+    if FactConflict.objects.filter(fact=fact, status=ConflictStatus.OPEN).exists():
+        return False
+    FactConflict.objects.create(
+        product=fact.product,
+        fact=fact,
+        detected_value=value,
+        origin=Origin.SOURCE,
+        source=source,
+        evidence_url=evidence_url[:2000],
+        evidence_quote=evidence_quote[:300],
+    )
+    return True
 
 
 def resolve_conflict(

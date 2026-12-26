@@ -37,6 +37,7 @@ def information(**changes):
         "category": None,
         "pricing": [item("Pro: $29 per month", PRICE)],
         "competitors": [item("Beamer", RIVAL)],
+        "disagreements": [],
         **changes,
     }
 
@@ -46,6 +47,7 @@ def features(**changes):
         "features": [item("GitHub integration", FEATURE)],
         "differentiators": [],
         "value_proposition": None,
+        "limitations": [],
         **changes,
     }
 

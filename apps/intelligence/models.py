@@ -59,6 +59,9 @@ class FactKey(models.TextChoices):
     CATEGORY = "category", "Category"
     PRICING = "pricing", "Pricing"
     DIFFERENTIATORS = "differentiators", "Differentiators"
+    # What the product does not do, where it is not available, what is only planned, has ended
+    # or is not proven. Every generation is told, confirmed or not.
+    LIMITATIONS = "limitations", "Limitations"
     OTHER = "other", "Other"
 
 
@@ -77,7 +80,7 @@ class Fact(TimeStampedUUIDModel):
     product = models.ForeignKey("products.Product", models.CASCADE, related_name="facts")
     key = models.CharField(max_length=20, choices=FactKey)
     label = models.CharField(max_length=120)
-    value = models.JSONField()  # text, or a list of strings for key_features
+    value = models.JSONField()  # text, or a list of strings for the keys in values.LIST_KEYS
     origin = models.CharField(max_length=6, choices=Origin)
     status = models.CharField(max_length=12, choices=ReviewStatus)
     source = models.ForeignKey(
@@ -118,7 +121,8 @@ class Resolution(models.TextChoices):
 
 
 class FactConflict(TimeStampedUUIDModel):
-    """A detected value that differs from a confirmed fact and waits for a person."""
+    """A detected value that waits for a person: it differs from a confirmed fact, or another
+    source said something else than the value proposed."""
 
     product = models.ForeignKey("products.Product", models.CASCADE, related_name="+")
     fact = models.ForeignKey(Fact, models.CASCADE, related_name="conflicts")
