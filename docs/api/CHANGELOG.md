@@ -4,6 +4,11 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Home screens (`overview.md`): `P/overview`, `W/overview`. Products have `pending_approvals`
+  and `telegram_status`. Task details have `run` and `posts`; cancelling a task stops its run;
+  retrying a writing run puts its task back in progress. `P/weekly-reports?week_start=`.
+- The automatic weekly report now comes on `report_day` at `report_time`, not as soon as the
+  week ends.
 - AI on weekly reports (`reports.md`): report details have `ai`;
   `POST P/weekly-reports/{id}/insights`, `GET P/recommendations`,
   `POST recommendations/{id}/take` and `dismiss`. Run operation `weekly_report`, trigger

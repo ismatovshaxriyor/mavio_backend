@@ -11,9 +11,11 @@ from datetime import date, timedelta
 
 from django.db import transaction
 from django.db.models import Max
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 
+from apps.agent.models import AgentState, Weekday
 from apps.core.errors import APIError
 from apps.notifications.models import Category
 from apps.notifications.services import notify
@@ -40,6 +42,13 @@ def last_finished_week(product) -> date:
 
 def _born(product) -> date:
     return figures.local_day(product, product.created_at)
+
+
+def _due(product, week: date, preferences) -> bool:
+    """Whether the report of a finished week is due: on the product's report day and time of
+    the week after it."""
+    day = week + timedelta(days=7 + Weekday.values.index(preferences.report_day))
+    return timezone.now() >= times.to_utc(product, day, preferences.report_time)
 
 
 def _partial(data) -> list:
@@ -125,11 +134,18 @@ def create(user, product_id, *, week_start: date | None = None) -> WeeklyReport:
 def _missing(products) -> list[tuple]:
     """(product, week) with no report: the finished weeks of the catch-up span, oldest first."""
     wanted = []
+    states = {s.product_id: s for s in AgentState.objects.filter(product__in=products)}
     for product in products:
         last = last_finished_week(product)
         born = _born(product)
         weeks = (last - timedelta(weeks=n) for n in range(CATCH_UP - 1, -1, -1))
-        wanted += [(product, week) for week in weeks if week + timedelta(days=6) >= born]
+        preferences = states.get(product.pk) or AgentState(product=product)
+        wanted += [
+            (product, week)
+            for week in weeks
+            if week + timedelta(days=6) >= born
+            and (week != last or _due(product, week, preferences))
+        ]
     if not wanted:
         return []
     have = set(

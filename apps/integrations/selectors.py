@@ -28,6 +28,28 @@ def connection(product) -> TelegramConnection | None:
     return TelegramConnection.objects.filter(product=product).first()
 
 
+def with_telegram(products) -> list:
+    """The products with what `telegram_state` and `is_broken` read."""
+    return list(products.select_related("telegram", "onboarding"))
+
+
+def telegram_state(product) -> dict:
+    """For a product from `with_telegram`."""
+    found = getattr(product, "telegram", None)
+    status = found.status if found and found.bot_id else "not_connected"
+    return {
+        "status": status,
+        "connected": bool(found and found.channel_id and status in USABLE),
+        "channel_title": (found.channel_title or None) if found else None,
+        "channel_username": (found.channel_username or None) if found else None,
+        "failure_code": (found.failure_code or None) if found else None,
+    }
+
+
+def is_broken(product) -> bool:
+    return telegram_state(product)["status"] in _BROKEN
+
+
 def channel_id(product) -> int | None:
     """The channel the product publishes to, also while the connection is broken."""
     found = connection(product)

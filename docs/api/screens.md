@@ -15,18 +15,18 @@ is the frontend's work; the backend only stores the choice.
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 01 | Overview, active product (light) | `P/overview`, `P/agent/pause` | planned |
-| 02 | Overview, active product (dark) | `P/overview`, `P/agent/pause` | planned |
-| 03 | Overview, first-time workspace | `W/overview`, `W/products` (the product list and creation work) | planned |
-| 04 | Overview, waiting for approval | `P/overview` | planned |
-| 05 | Overview, paused and failed | `P/overview`, `P/agent/resume` | planned |
-| 06 | Overview, collapsed sidebar | `P/overview` | planned |
-| 07 | Workspace overview, multiple products | `W/overview`, `GET W/products` (works) | planned |
-| 08 | All products, grid view | `GET W/products`, `P/archive`, `P/restore`, `W/agent-activity` work; approvals and Telegram do not exist yet | planned |
-| 09 | All products, list view | `GET W/products`, `P/archive`, `P/restore`, `W/agent-activity` work; approvals and Telegram do not exist yet | planned |
-| 10 | Product switcher, expanded | `GET W/products?q=`, `W/agent-activity` (agent status) work | planned |
-| 11 | Product switcher, search | `GET W/products?q=`, `W/agent-activity` (agent status) work | planned |
-| 12 | Workspace overview, no products | `W/overview`, `GET W/products` (works) | planned |
+| 01 | Overview, active product (light) | `P/overview`, `P/agent/pause` | ready (no explanation of why the agent does what it does, and no charts beyond clicks by day) |
+| 02 | Overview, active product (dark) | `P/overview`, `P/agent/pause` | ready (as screen 01) |
+| 03 | Overview, first-time workspace | `W/overview`, `POST W/products` | ready |
+| 04 | Overview, waiting for approval | `P/overview`, `P/content/{id}/approve`, `P/strategies/versions/{id}/approve`, `P/weekly-plans/{id}/approve` | ready (the post's text is read from the post) |
+| 05 | Overview, paused and failed | `P/overview`, `P/agent/resume`, `P/publications/{id}/retry`, `P/integrations/telegram/token` | ready |
+| 06 | Overview, collapsed sidebar | `P/overview` | ready (as screen 01) |
+| 07 | Workspace overview, multiple products | `W/overview` | ready (AI use is in money, not tokens) |
+| 08 | All products, grid view | `GET W/products`, `W/overview`, `P/archive`, `P/restore` | ready (filtering by agent state or Telegram is the frontend's) |
+| 09 | All products, list view | `GET W/products`, `W/overview`, `P/archive`, `P/restore` | ready (as screen 08) |
+| 10 | Product switcher, expanded | `GET W/products?q=`, `W/agent-activity` | ready |
+| 11 | Product switcher, search | `GET W/products?q=`, `W/agent-activity` | ready |
+| 12 | Workspace overview, no products | `W/overview`, `POST W/products` | ready |
 | 13 | Archive product dialog | `POST P/archive` (there are no scheduled posts yet) | ready |
 
 ## Onboarding
@@ -37,13 +37,13 @@ is the frontend's work; the backend only stores the choice.
 | 15 | Onboarding 1: create product manually | `POST W/products`, `GET`/`PATCH P/onboarding`, `PUT P/icon`, `POST P/facts` (main features) | ready |
 | 16 | Onboarding 2: AI analysis in progress | `POST P/analysis`, `GET /runs/{id}`, `/runs/{id}/events`, `P/onboarding` | ready |
 | 17 | Onboarding 2: AI analysis partially failed | `GET /runs/{id}` (`warnings`), `POST P/analysis`, `/runs/{id}/retry`, `P/onboarding` | ready |
-| 18 | Onboarding 3: review intelligence | `GET P/onboarding`, `GET`/`POST`/`PATCH P/facts`, `POST P/facts/{id}/confirm` ("Reset to source" is not available) | ready |
+| 18 | Onboarding 3: review intelligence | `GET P/onboarding`, `GET`/`POST P/facts`, `PATCH P/facts/{id}`, `POST P/facts/{id}/confirm` | ready |
 | 19 | Onboarding 4: audience and positioning | `P/audiences` (suggestions from the analysis), `P/competitors`, `P/facts` (differentiators), `GET P/onboarding` | ready |
 | 20 | Onboarding 5: marketing goals | `P/goals`, `GET`/`PATCH P/onboarding` (Telegram views, reactions and subscribers cannot be measured) | ready |
 | 21 | Onboarding 6: brand preferences | `GET`/`PUT P/brand`, `P/onboarding` (no sample post yet; Telegram is connected later) | ready |
 | 22 | Onboarding 7: review and finish | `GET P`, `GET P/onboarding`, `GET P/intelligence`, `POST P/onboarding/finish` | ready |
-| 23 | Onboarding setup completed | `POST P/onboarding/finish`, `P/overview`; finishing and `GET P/intelligence` work | planned |
-| 24 | Onboarding 3: review intelligence (dark) | `GET P/onboarding`, `GET`/`POST`/`PATCH P/facts`, `POST P/facts/{id}/confirm` ("Reset to source" is not available) | ready |
+| 23 | Onboarding setup completed | `POST P/onboarding/finish`, `P/overview`, `GET P/intelligence` | ready |
+| 24 | Onboarding 3: review intelligence (dark) | `GET P/onboarding`, `GET`/`POST P/facts`, `PATCH P/facts/{id}`, `POST P/facts/{id}/confirm` | ready |
 
 ## Product Intelligence
 
@@ -59,7 +59,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 28 | Add knowledge source dialog | `POST P/sources` | ready |
 | 29 | Source details drawer | `GET P/sources/{id}`, `POST P/sources/{id}/resync`, `POST P/analysis` (`source_id`), `DELETE P/sources/{id}` | ready |
 | 30 | Conflict review dialog | `GET P/conflicts`, `POST P/conflicts/{id}/resolve` | ready |
-| 31 | Audience | `GET`/`POST`/`PATCH`/`DELETE P/audiences` | ready |
+| 31 | Audience | `GET`/`POST P/audiences`, `PATCH`/`DELETE P/audiences/{id}` | ready |
 | 32 | Competitors | `P/competitors` | ready |
 | 33 | Brand guidelines | `GET`/`PUT P/brand` (no sample draft yet) | ready |
 | 34 | Knowledge base (dark) | `GET P/sources`, `P/sources/{id}/resync`, `DELETE P/sources/{id}` | ready |
@@ -73,18 +73,18 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 37 | Strategy generation in progress | `GET /runs/{id}`, `/runs/{id}/events`, `/runs/{id}/cancel`, `GET P/strategies/current` | ready |
 | 38 | Strategy generation failed or partial | `/runs/{id}/retry`, `GET P/strategies/versions/{id}`, `PUT …/sections/{section}` | ready |
 | 39 | Review generated strategy draft | `GET P/strategies/versions/{id}`, `PUT …/sections/{section}`, `…/approve`, `…/reject`, `POST P/strategies/generate` | ready |
-| 40 | Strategy section AI revision drawer | `PUT P/strategies/versions/{id}/sections/{section}`, `…/revise-section`, `…/suggestions/{id}`, `/accept`, `/discard` | ready |
+| 40 | Strategy section AI revision drawer | `PUT P/strategies/versions/{id}/sections/{section}`, `POST P/strategies/versions/{id}/revise-section`, `GET P/strategies/versions/{id}/suggestions/{id}`, `P/strategies/versions/{id}/suggestions/{id}/accept`, `P/strategies/versions/{id}/suggestions/{id}/discard` | ready |
 | 41 | Strategy approval confirmation | `POST P/strategies/versions/{id}/approve` (`generate_week_01`) | ready |
 | 42 | Active strategy overview | `GET P/strategies/current`, `…/versions`, `…/versions/{id}/draft`, `P/weekly-plans` (no pause of a strategy, measured visits or improvement proposals) | ready |
 | 43 | Active strategy overview (dark) | `GET P/strategies/current`, `…/versions/{id}/draft` (as screen 42) | ready |
 | 44 | Weekly plans list and history | `GET P/weekly-plans` | ready |
 | 45 | Generate weekly plan configuration | `POST P/weekly-plans/generate` (no previous UTM results) | ready |
-| 46 | Weekly plan draft review | `GET`/`PUT P/weekly-plans/{id}`, `/approve`, `/reject` | ready |
+| 46 | Weekly plan draft review | `GET`/`PUT P/weekly-plans/{id}`, `P/weekly-plans/{id}/approve`, `P/weekly-plans/{id}/reject` | ready |
 | 47 | Weekly plan task editing drawer | `PUT P/weekly-plans/{id}` (tasks of a draft) | ready |
 | 48 | Weekly plan approval confirmation | `POST P/weekly-plans/{id}/approve` | ready |
-| 49 | Weekly plan in execution | `GET P/weekly-plans/{id}`, `/pause`, `/resume`, `GET P/tasks?plan_id=` | ready |
-| 50 | Weekly plan with blocked or failed tasks | `GET P/tasks?attention=true`, `…/retry`, `…/schedule`, `…/cancel` | ready |
-| 51 | Completed weekly plan: review and optimization | `GET P/weekly-plans/{id}`, `GET P/tasks?plan_id=` (results, observations and recommendations do not exist yet) | planned |
+| 49 | Weekly plan in execution | `GET P/weekly-plans/{id}`, `P/weekly-plans/{id}/pause`, `P/weekly-plans/{id}/resume`, `GET P/tasks?plan_id=` | ready |
+| 50 | Weekly plan with blocked or failed tasks | `GET P/tasks?attention=true`, `P/tasks/{id}/retry`, `P/tasks/{id}/schedule`, `P/tasks/{id}/cancel` | ready |
+| 51 | Completed weekly plan: review and optimization | `GET P/weekly-plans/{id}`, `GET P/tasks?plan_id=`, `GET P/weekly-reports?week_start=`, `GET P/weekly-reports/{id}`, `/recommendations/{id}/take` | ready (clicks, not visits; sign-ups are not measured) |
 | 52 | Strategy history | `GET P/strategies/versions`, `…/versions/{id}`, `…/versions/{id}/draft` | ready |
 | 53 | Strategy version comparison and change impact | `GET P/strategies/versions/{id}/compare/{other_id}`, `…/versions/{id}/draft` | ready |
 
@@ -120,17 +120,17 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 74 | Tasks, empty state | `GET P/tasks` | ready |
 | 75 | Tasks needing attention, filtered | `GET P/tasks?attention=true` | ready |
 | 76 | Create task drawer | `POST P/tasks` (no marketing objective field, no "Run now" for Mavio) | ready |
-| 77 | Task details: planned | `GET P/tasks/{id}`, `/schedule`, `/start`, `PATCH`, `/cancel` | ready |
-| 78 | Task details: agent working | `GET P/tasks/{id}` (Mavio cannot execute tasks yet: no run stages) | planned |
-| 79 | Task details: waiting for approval | `GET P/tasks/{id}`, `/approve`, `/schedule` (the content draft does not exist yet) | planned |
-| 80 | Task details: completed with result | `GET P/tasks/{id}` (publication records do not exist yet) | ready |
-| 81 | Task details: blocked by dependency | `GET P/tasks/{id}`, `/schedule`, `/cancel` | ready |
-| 82 | Task details: failed, with recovery | `POST P/tasks/{id}/retry`, `/cancel` (no execution errors or Telegram yet) | planned |
+| 77 | Task details: planned | `GET P/tasks/{id}`, `P/tasks/{id}/schedule`, `P/tasks/{id}/start`, `PATCH P/tasks/{id}`, `P/tasks/{id}/cancel` | ready |
+| 78 | Task details: agent working | `GET P/tasks/{id}` (`run`), `/runs/{id}/events`, `P/tasks/{id}/cancel` | ready (writing tasks only; Mavio runs no other type) |
+| 79 | Task details: waiting for approval | `GET P/tasks/{id}` (`posts`), `P/content/{id}/submit`, `P/content/{id}/approve`, `P/content/{id}/request-changes` | ready (a written draft is sent for review by a person) |
+| 80 | Task details: completed with result | `GET P/tasks/{id}` (publication records do not exist yet) | ready (publications are read at `P/publications`) |
+| 81 | Task details: blocked by dependency | `GET P/tasks/{id}`, `P/tasks/{id}/schedule`, `P/tasks/{id}/cancel` | ready |
+| 82 | Task details: failed, with recovery | `GET P/tasks/{id}` (`run`), `/runs/{id}/retry`, `P/tasks/{id}/retry`, `P/tasks/{id}/cancel` | ready (writing tasks; no syncing of channel figures: Telegram gives none) |
 | 83 | Calendar, month view | `GET P/calendar?from&to` | ready |
 | 84 | Calendar, week view | `GET P/calendar?from&to` | ready |
 | 85 | Calendar, day view | `GET P/calendar?from&to` | ready |
 | 86 | Calendar with unscheduled activities | `GET P/calendar?from&to`, `POST P/tasks/{id}/schedule` | ready |
-| 87 | Calendar event details | `GET P/tasks/{id}`, `/schedule`, `/cancel` (publishing details do not exist yet) | ready |
+| 87 | Calendar event details | `GET P/tasks/{id}`, `P/tasks/{id}/schedule`, `P/tasks/{id}/cancel` | ready |
 | 88 | Reschedule dialog with approval impact | `POST P/tasks/{id}/schedule` (no conflict check for posts) | ready |
 | 89 | Tasks, list view (dark) | `GET P/tasks` | ready |
 | 90 | Calendar, week view (dark) | `GET P/calendar?from&to` | ready |
@@ -140,7 +140,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 92 | Content Studio, list view | `P/content`, `P/content/summary` | ready (publishing date is `scheduled_at`; nothing is published yet) |
+| 92 | Content Studio, list view | `P/content`, `P/content/summary` | ready (publishing date is `scheduled_at`) |
 | 93 | Content Studio, grid view | `P/content` | ready |
 | 94 | Content Studio, empty state | `P/content` | ready |
 | 95 | Needs review queue | `P/content` | ready (no warning summary in the list: load the checks) |
@@ -153,7 +153,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 102 | Editor: inline AI revision | `P/content/{id}/revise` | ready (whole text, not a selection) |
 | 103 | Editor: revision comparison | `P/content/{id}/versions`, `P/content/{id}/revise` | ready |
 | 104 | Editor: Telegram preview | `P/content/{id}/versions` | ready |
-| 105 | Editor: brand and quality warnings | `P/content/{id}/checks`, `P/content/{id}/fact-check` | ready (rule checks and the comparison with confirmed facts; no other AI recommendations) |
+| 105 | Editor: brand and quality warnings | `P/content/{id}/versions/{number}/checks`, `P/content/{id}/fact-check` | ready (rule checks and the comparison with confirmed facts; no other AI recommendations) |
 | 106 | Editor: version history | `P/content/{id}/versions`, `P/content/{id}/restore` | ready |
 | 107 | Editor: version comparison | `P/content/{id}/versions` | ready |
 | 108 | Content review, awaiting approval | `P/content/{id}/approve`, `P/content/{id}/request-changes` | ready |
@@ -166,7 +166,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 115 | Publishing failed, with recovery | `P/publications/{id}/retry` | ready |
 | 116 | Publishing outcome uncertain | `P/publications/{id}/mark-published`, `P/publications/{id}/confirm-not-sent` | ready |
 | 117 | Content editor (dark) | `P/content/{id}/versions`, `P/content/{id}/submit` | ready |
-| 118 | Content Studio (dark) | `P/content` | planned |
+| 118 | Content Studio (dark) | `P/content`, `P/content/summary` | ready |
 | 119 | Editor without a connected Telegram channel | `P/content/{id}/versions`, `P/integrations/telegram` | ready |
 
 ## Integrations, Telegram and tracking
@@ -244,7 +244,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 178 | Resume agent with overdue actions | `P/agent/resume-preview`, `P/agent/resume`, `P/publications/{id}/retry` | ready (posts only; handle each with the publication and content calls) |
 | 179 | Workspace agent activity | `W/agent-activity` (pending approvals count strategy drafts) | ready |
 | 180 | Agent controls: assisted autonomy | `GET P/agent/controls` | ready |
-| 181 | Agent preferences | `GET`/`PUT P/agent/preferences` (schedules and switches have no effect yet) | ready |
+| 181 | Agent preferences | `GET`/`PUT P/agent/preferences` (schedules and switches have no effect yet) | ready (content drafts are not prepared automatically; the planning day and time have no effect) |
 
 ## Product settings
 

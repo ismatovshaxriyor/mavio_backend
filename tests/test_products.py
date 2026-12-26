@@ -108,7 +108,8 @@ def test_list_filters_and_query_count(setup, django_assert_num_queries):
     assert_error(client.get(url + "?status=gone"), 400, "validation_error")
     assert client.get(url + "?page_size=2").json()["next"]
     client.get(url)  # the session is written on the first request
-    with django_assert_num_queries(4) as captured:
+    # Four for the page, and five for what every row says beside its fields.
+    with django_assert_num_queries(9) as captured:
         client.get(url)
     queries = len(captured)
     for number in range(10):

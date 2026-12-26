@@ -1,10 +1,11 @@
 """Rows as the product's own code would leave them, at chosen moments."""
 
 import itertools
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from django.utils import timezone
 
+from apps.agent.models import AgentState
 from apps.content import drafts
 from apps.content.models import Approval
 from apps.products.models import Product
@@ -21,6 +22,10 @@ def born(product, days_ago=400) -> Product:
         created_at=timezone.now() - timedelta(days=days_ago)
     )
     product.refresh_from_db()
+    # The weekly report is due as soon as the week ends, whatever day the tests run on.
+    AgentState.objects.update_or_create(
+        product=product, defaults={"report_day": "monday", "report_time": time(0, 0)}
+    )
     return product
 
 

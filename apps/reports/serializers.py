@@ -351,6 +351,10 @@ class WeeklyReportDetailSerializer(WeeklyReportSerializer):
         return ReportAISerializer(ai.state(report)).data
 
 
+class WeekFilterSerializer(serializers.Serializer):
+    week_start = serializers.DateField(required=False, help_text="A Monday: that week only.")
+
+
 class WeeklyReportRequestSerializer(serializers.Serializer):
     week_start = serializers.DateField(required=False, help_text="A Monday of a finished week.")
 

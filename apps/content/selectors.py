@@ -7,8 +7,9 @@ import json
 from django.db.models import Case, CharField, Count, Exists, F, OuterRef, Q, Subquery, Value, When
 from django.http import Http404
 
+from apps.agent.models import AgentRun
 from apps.content import telegram
-from apps.content.models import Content, ContentVersion
+from apps.content.models import Content, ContentBrief, ContentVersion
 from apps.publishing.models import Publication
 
 GENERATE, REVISE = "generate_content", "revise_content"
@@ -118,3 +119,17 @@ def compare(older, newer) -> dict:
         "image_changed": images[0] != images[1],
         "diff": list(difflib.unified_diff(*lines, lineterm="", n=2))[2:],
     }
+
+
+def task_run(product, task_id) -> AgentRun | None:
+    """The latest run that wrote, or is writing, for a task."""
+    run_id = (
+        ContentBrief.objects.filter(product=product, config__task_id=str(task_id))
+        .exclude(run_id=None)
+        .order_by("-created_at")
+        .values_list("run_id", flat=True)
+        .first()
+    )
+    if run_id is None:
+        return None
+    return AgentRun.objects.prefetch_related("stages").filter(pk=run_id).first()

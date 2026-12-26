@@ -18,7 +18,18 @@ from apps.products.api import (
     validated,
     write_errors,
 )
-from apps.reports import ai, export, figures, goals, periods, serializers, services, weekly
+from apps.reports import (
+    ai,
+    export,
+    figures,
+    goals,
+    home,
+    home_serializers,
+    periods,
+    serializers,
+    services,
+    weekly,
+)
 from apps.reports.definitions import METRICS
 from apps.reports.models import Goal, KpiEntry, Recommendation, WeeklyReport
 from apps.workspaces.access import accessible_products, get_workspace_or_404
@@ -236,14 +247,20 @@ class WeeklyReportListView(APIView):
 
     @endpoint(
         responses={200: serializers.WeeklyReportSerializer(many=True)},
-        errors=READ_ERRORS,
+        errors={**READ_ERRORS, 400: "validation_error"},
+        parameters=[serializers.WeekFilterSerializer],
         tags=_TAGS,
     )
     def get(self, request, product_id):
         product = product_for(request, product_id)
         paginator = WeekPagination()
         page = paginator.paginate_queryset(
-            WeeklyReport.objects.filter(product=product), request, view=self
+            WeeklyReport.objects.filter(
+                product=product,
+                **validated(serializers.WeekFilterSerializer, request.query_params),
+            ),
+            request,
+            view=self,
         )
         data = serializers.WeeklyReportSerializer(page, many=True).data
         return paginator.get_paginated_response(data)
@@ -373,3 +390,22 @@ class DismissRecommendationView(APIView):
     def post(self, request, recommendation_id):
         ai.dismiss(request.user, recommendation_id)
         return _recommendation(request, recommendation_id)
+
+
+class ProductHomeView(APIView):
+    @endpoint(
+        responses={200: home_serializers.ProductHomeSerializer}, errors=READ_ERRORS, tags=_TAGS
+    )
+    def get(self, request, product_id):
+        data = home.product_home(product_for(request, product_id))
+        return Response(home_serializers.ProductHomeSerializer(data).data)
+
+
+class WorkspaceHomeView(APIView):
+    @endpoint(
+        responses={200: home_serializers.WorkspaceHomeSerializer}, errors=READ_ERRORS, tags=_TAGS
+    )
+    def get(self, request, workspace_id):
+        membership = get_workspace_or_404(request.user, workspace_id).membership
+        data = home.workspace_home(membership)
+        return Response(home_serializers.WorkspaceHomeSerializer(data).data)

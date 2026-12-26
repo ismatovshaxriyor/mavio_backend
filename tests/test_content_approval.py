@@ -348,10 +348,10 @@ def test_lists_counters_and_pending_approvals():
     for name in ("draft", "needs_review", "approved", "scheduled"):
         found = client.get(url(product, "/content"), {"status": name}).json()["results"]
         assert [item["status"] for item in found] == [name]
-    from apps.agent.selectors import _waiting
+    from apps.agent.selectors import waiting_for_approval
 
     # The post in review and its waiting task are one thing to approve.
-    assert _waiting([product])[product.pk] == 1
+    assert waiting_for_approval([product])[product.pk] == 1
 
 
 # Mavio's own writing tasks

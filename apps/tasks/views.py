@@ -153,6 +153,7 @@ CancelView = _action(
     f"{_ACTION_409}, nothing_to_stop",
     with_ip=True,
 )
+CancelView.service = staticmethod(content.cancel_task)
 
 
 class CancelImpactView(APIView):

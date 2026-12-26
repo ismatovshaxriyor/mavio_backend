@@ -3,11 +3,12 @@
 import csv
 import io
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import time, timedelta
 
 import pytest
 from django.db import DatabaseError, connection, transaction
 
+from apps.agent.models import AgentState
 from apps.notifications.models import Notification
 from apps.reports import weekly
 from apps.reports.models import Goal, WeeklyReport
@@ -260,3 +261,17 @@ def test_the_export_is_in_the_reader_s_language_and_local_time(shop, language, m
     text = response.content.decode("utf-8-sig")
     assert metric in text and unknown in text
     assert f"{week + timedelta(days=1)} 17:00" in text and "Asia/Tashkent" in text
+
+
+@pytest.mark.parametrize("day, made_now", [("monday", True), ("sunday", False)])
+def test_the_newest_week_waits_for_the_report_day(shop, day, made_now):
+    _, _, product = shop
+    # Sunday 23:59 has not come unless it is that very minute.
+    at_time = time(0, 0) if made_now else time(23, 59)
+    AgentState.objects.filter(product=product).update(report_day=day, report_time=at_time)
+
+    weekly.make_due()
+
+    weeks = set(WeeklyReport.objects.values_list("week_start", flat=True))
+    assert (last_week(product) in weeks) is made_now
+    assert last_week(product) - timedelta(days=7) in weeks

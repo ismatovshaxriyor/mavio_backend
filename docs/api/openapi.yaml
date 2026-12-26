@@ -6271,6 +6271,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived, onboarding_incomplete
+  /api/v1/products/{product_id}/overview:
+    get:
+      operationId: products_overview_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductHome'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
   /api/v1/products/{product_id}/publications:
     get:
       operationId: products_publications_list
@@ -9949,6 +9988,12 @@ paths:
           type: string
           format: uuid
         required: true
+      - in: query
+        name: week_start
+        schema:
+          type: string
+          format: date
+        description: 'A Monday: that week only.'
       tags:
       - reports
       security:
@@ -9978,6 +10023,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
     post:
       operationId: products_weekly_reports_create
       parameters:
@@ -12141,6 +12192,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+  /api/v1/workspaces/{workspace_id}/overview:
+    get:
+      operationId: workspaces_overview_retrieve
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkspaceHome'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
   /api/v1/workspaces/{workspace_id}/performance:
     get:
       operationId: workspaces_performance_list
@@ -13121,6 +13211,50 @@ components:
       required:
       - number
       - started_at
+    Attention:
+      type: object
+      properties:
+        total:
+          type: integer
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttentionItem'
+      required:
+      - counts
+      - items
+      - total
+    AttentionItem:
+      type: object
+      properties:
+        kind:
+          type: string
+        product_id:
+          type: string
+          format: uuid
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+      required:
+      - at
+      - id
+      - kind
+      - label
+      - product_id
+      - reason
     Audience:
       type: object
       properties:
@@ -15013,6 +15147,318 @@ components:
           type: integer
       required:
       - queued
+    HomeGoal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        objective:
+          type: string
+        objective_text:
+          type: string
+        kpi:
+          type: string
+        kpi_label:
+          type: string
+        target:
+          type: integer
+        progress:
+          $ref: '#/components/schemas/Progress'
+      required:
+      - id
+      - kpi
+      - kpi_label
+      - objective
+      - objective_text
+      - progress
+      - target
+    HomeGoalFields:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        objective:
+          type: string
+        objective_text:
+          type: string
+        kpi:
+          type: string
+        kpi_label:
+          type: string
+        target:
+          type: integer
+      required:
+      - id
+      - kpi
+      - kpi_label
+      - objective
+      - objective_text
+      - target
+    HomePlan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        week_number:
+          type: integer
+        week_start:
+          type: string
+          format: date
+        status:
+          type: string
+        tasks_total:
+          type: integer
+        tasks_completed:
+          type: integer
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeTask'
+      required:
+      - id
+      - status
+      - tasks
+      - tasks_completed
+      - tasks_total
+      - week_number
+      - week_start
+    HomePost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        content_id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - content_id
+      - id
+      - number
+      - published_at
+      - scheduled_at
+      - status
+      - title
+    HomeProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+        onboarding_completed:
+          type: boolean
+        missing:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - missing
+      - name
+      - onboarding_completed
+      - status
+    HomeResults:
+      type: object
+      properties:
+        published_posts:
+          $ref: '#/components/schemas/Metric'
+        tracked_clicks:
+          $ref: '#/components/schemas/Metric'
+        planned_tasks:
+          $ref: '#/components/schemas/Metric'
+        completed_tasks:
+          $ref: '#/components/schemas/Metric'
+      required:
+      - completed_tasks
+      - planned_tasks
+      - published_posts
+      - tracked_clicks
+    HomeRow:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        domain:
+          type: string
+        status:
+          type: string
+        onboarding_completed:
+          type: boolean
+        state:
+          $ref: '#/components/schemas/AgentState'
+        current_run:
+          allOf:
+          - $ref: '#/components/schemas/Run'
+          nullable: true
+        last_activity_at:
+          type: string
+          format: date-time
+          nullable: true
+        pending_approvals:
+          $ref: '#/components/schemas/Metric'
+        telegram_status:
+          type: string
+        goal:
+          allOf:
+          - $ref: '#/components/schemas/HomeGoalFields'
+          nullable: true
+        results:
+          $ref: '#/components/schemas/HomeResults'
+        execution_problems:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - current_run
+      - domain
+      - execution_problems
+      - goal
+      - last_activity_at
+      - name
+      - onboarding_completed
+      - pending_approvals
+      - product_id
+      - results
+      - state
+      - status
+      - telegram_status
+    HomeRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        operation:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+        error_code:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - error_code
+      - finished_at
+      - id
+      - operation
+      - product_id
+      - status
+      - title
+    HomeTask:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+        type:
+          type: string
+        assignee_type:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - assignee_type
+      - id
+      - number
+      - scheduled_at
+      - status
+      - title
+      - type
+    HomeTotals:
+      type: object
+      properties:
+        products:
+          type: integer
+        active:
+          type: integer
+        archived:
+          type: integer
+        agents_paused:
+          type: integer
+        agents_working:
+          type: integer
+        pending_approvals:
+          type: integer
+      required:
+      - active
+      - agents_paused
+      - agents_working
+      - archived
+      - pending_approvals
+      - products
+    HomeUsage:
+      type: object
+      properties:
+        month:
+          type: string
+        currency:
+          type: string
+        scope:
+          type: string
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,6})?$
+        limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        remaining:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,6})?$
+          nullable: true
+      required:
+      - cost
+      - currency
+      - limit
+      - month
+      - remaining
+      - scope
     IconRequest:
       type: object
       properties:
@@ -16988,6 +17434,12 @@ components:
         onboarding_completed:
           type: boolean
           readOnly: true
+        pending_approvals:
+          type: integer
+          readOnly: true
+        telegram_status:
+          type: string
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -17002,6 +17454,8 @@ components:
       - id
       - name
       - onboarding_completed
+      - pending_approvals
+      - telegram_status
       - updated_at
       - workspace_id
     ProductCap:
@@ -17066,6 +17520,59 @@ components:
       - telegram_status
       - tracking_destination
       - tracking_status
+    ProductHome:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date-time
+        product:
+          $ref: '#/components/schemas/HomeProduct'
+        setup:
+          type: array
+          items:
+            $ref: '#/components/schemas/SetupStep'
+        agent:
+          $ref: '#/components/schemas/Agent'
+        telegram:
+          $ref: '#/components/schemas/TelegramState'
+        attention:
+          $ref: '#/components/schemas/Attention'
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/HomePlan'
+          nullable: true
+        goal:
+          allOf:
+          - $ref: '#/components/schemas/HomeGoal'
+          nullable: true
+        results:
+          $ref: '#/components/schemas/PerformanceOverview'
+        upcoming:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomePost'
+        recent_posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomePost'
+        recent_runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeRun'
+      required:
+      - agent
+      - as_of
+      - attention
+      - goal
+      - plan
+      - product
+      - recent_posts
+      - recent_runs
+      - results
+      - setup
+      - telegram
+      - upcoming
     ProductLimitRequest:
       type: object
       properties:
@@ -18092,6 +18599,16 @@ components:
       - current
       - id
       - signed_in_at
+    SetupStep:
+      type: object
+      properties:
+        step:
+          $ref: '#/components/schemas/StepEnum'
+        done:
+          type: boolean
+      required:
+      - done
+      - step
     Snapshot:
       type: object
       properties:
@@ -18475,6 +18992,18 @@ components:
       required:
       - label
       - status
+    StepEnum:
+      enum:
+      - product
+      - intelligence
+      - telegram
+      - first_plan
+      type: string
+      description: |-
+        * `product` - product
+        * `intelligence` - intelligence
+        * `telegram` - telegram
+        * `first_plan` - first_plan
     StepStatusEnum:
       enum:
       - done
@@ -19887,6 +20416,17 @@ components:
           items:
             $ref: '#/components/schemas/Event'
           readOnly: true
+        run:
+          allOf:
+          - $ref: '#/components/schemas/TaskRun'
+          nullable: true
+          readOnly: true
+          description: Mavio's latest run for this task.
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskPost'
+          readOnly: true
       required:
       - approved
       - approved_by
@@ -19899,7 +20439,9 @@ components:
       - number
       - overdue
       - plan
+      - posts
       - required_by
+      - run
       - status
       - title
       - type
@@ -19918,6 +20460,27 @@ components:
       - id
       - status
       - week_number
+    TaskPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          readOnly: true
+        title:
+          type: string
+        status:
+          type: string
+        current_version:
+          type: integer
+      required:
+      - current_version
+      - id
+      - number
+      - status
+      - title
     TaskRef:
       type: object
       properties:
@@ -19936,6 +20499,52 @@ components:
       - number
       - status
       - title
+    TaskRun:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        error_code:
+          type: string
+        retryable:
+          type: boolean
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskRunStage'
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - error_code
+      - finished_at
+      - id
+      - retryable
+      - stages
+      - started_at
+      - status
+    TaskRunStage:
+      type: object
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        status:
+          type: string
+      required:
+      - label
+      - name
+      - status
     TaskStatusEnum:
       enum:
       - planned
@@ -20059,6 +20668,28 @@ components:
       - days
       - window_from
       - window_to
+    TelegramState:
+      type: object
+      properties:
+        status:
+          type: string
+        connected:
+          type: boolean
+        channel_title:
+          type: string
+          nullable: true
+        channel_username:
+          type: string
+          nullable: true
+        failure_code:
+          type: string
+          nullable: true
+      required:
+      - channel_title
+      - channel_username
+      - connected
+      - failure_code
+      - status
     TelegramStatusEnum:
       enum:
       - not_connected
@@ -21032,6 +21663,41 @@ components:
       - membership
       - name
       - owner
+    WorkspaceHome:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date-time
+        setup:
+          type: array
+          items:
+            $ref: '#/components/schemas/SetupStep'
+        totals:
+          $ref: '#/components/schemas/HomeTotals'
+        usage:
+          $ref: '#/components/schemas/HomeUsage'
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeRow'
+        more_products:
+          type: boolean
+        attention:
+          $ref: '#/components/schemas/Attention'
+        recent_runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeRun'
+      required:
+      - as_of
+      - attention
+      - more_products
+      - products
+      - recent_runs
+      - setup
+      - totals
+      - usage
     WorkspaceRef:
       type: object
       properties:

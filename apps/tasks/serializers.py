@@ -2,8 +2,10 @@ from datetime import timedelta
 
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.content import selectors as content
 from apps.tasks import services
 from apps.tasks.models import AssigneeType, Channel, Priority, Task, TaskStatus, TaskType
 
@@ -192,12 +194,54 @@ class EventSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
 
 
+class TaskRunStageSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    label = serializers.CharField()
+    status = serializers.CharField()
+
+
+class TaskRunSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    status = serializers.CharField()
+    error_code = serializers.CharField(allow_blank=True)
+    retryable = serializers.BooleanField()
+    stages = serializers.SerializerMethodField()
+    started_at = serializers.DateTimeField(allow_null=True)
+    finished_at = serializers.DateTimeField(allow_null=True)
+
+    def get_stages(self, run) -> TaskRunStageSerializer(many=True):
+        stages = sorted(run.stages.all(), key=lambda stage: stage.position)
+        return TaskRunStageSerializer(stages, many=True).data
+
+
+class TaskPostSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.SerializerMethodField()
+    title = serializers.CharField()
+    status = serializers.CharField()
+    current_version = serializers.IntegerField()
+
+    def get_number(self, content) -> str:
+        return f"CNT-{content.number}"
+
+
 class TaskDetailSerializer(TaskSerializer):
+    run = serializers.SerializerMethodField(help_text="Mavio's latest run for this task.")
+    posts = serializers.SerializerMethodField()
     history = serializers.SerializerMethodField()
     required_by = serializers.SerializerMethodField()
 
     class Meta(TaskSerializer.Meta):
-        fields = [*TaskSerializer.Meta.fields, "required_by", "history"]
+        fields = [*TaskSerializer.Meta.fields, "required_by", "history", "run", "posts"]
+
+    @extend_schema_field(TaskRunSerializer(allow_null=True))
+    def get_run(self, task):
+        run = content.task_run(task.product_id, task.pk)
+        return TaskRunSerializer(run).data if run else None
+
+    def get_posts(self, task) -> TaskPostSerializer(many=True):
+        found = content.contents(task.product_id, task_id=task.pk)
+        return TaskPostSerializer(found, many=True).data
 
     def get_history(self, task) -> EventSerializer(many=True):
         return EventSerializer(task.events.all(), many=True).data

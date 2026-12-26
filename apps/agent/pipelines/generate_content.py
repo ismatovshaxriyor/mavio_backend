@@ -2,6 +2,8 @@
 
 import re
 
+from rest_framework import status
+
 from apps.agent import pipelines
 from apps.agent.errors import StageError
 from apps.agent.pipelines.generate_strategy import (
@@ -27,12 +29,13 @@ from apps.content.models import (
     Writer,
 )
 from apps.core.choices import content_language
+from apps.core.errors import APIError
 from apps.products.models import Product
 from apps.strategy import phrases
 from apps.strategy import selectors as strategy
 from apps.strategy.checks import sentences
 from apps.tasks import states
-from apps.tasks.models import Task
+from apps.tasks.models import CLOSED, Task
 from apps.tracking import links as tracked
 
 OUTPUT = 6000
@@ -198,6 +201,32 @@ def _prepare(product, input):
     ContentBrief.objects.get(pk=input["brief_id"], product=product)
 
 
+def _on_start(run):
+    """Again after a failure: the task it writes for is in progress again."""
+    brief = ContentBrief.objects.filter(pk=run.input.get("brief_id")).first()
+    if brief and brief.config.get("task_id"):
+        states.mavio_resumed(run.product, brief.config["task_id"])
+
+
+def _check_retry(run):
+    brief = ContentBrief.objects.filter(pk=run.input.get("brief_id")).first()
+    task_id = brief and brief.config.get("task_id")
+    if not task_id:
+        return
+    task = Task.objects.filter(pk=task_id, product=run.product).first()
+    if task and task.status in CLOSED:
+        raise APIError("task_closed", "Its task is closed.", status.HTTP_409_CONFLICT)
+    newer = ContentBrief.objects.filter(
+        product=run.product, config__task_id=task_id, created_at__gt=brief.created_at
+    )
+    if newer.exists():
+        raise APIError(
+            "run_not_retryable",
+            "The task was started again since.",
+            status.HTTP_409_CONFLICT,
+        )
+
+
 def _on_finish(run):
     brief = ContentBrief.objects.filter(pk=run.input.get("brief_id")).first()
     if brief and brief.config.get("task_id"):
@@ -357,7 +386,9 @@ pipelines.register(
         aliases=(REASONING,),
         title=lambda product, input: f"Write a post for {product.name}",
         prepare=_prepare,
+        on_start=_on_start,
         on_finish=_on_finish,
+        check_retry=_check_retry,
     )
 )
 pipelines.register(

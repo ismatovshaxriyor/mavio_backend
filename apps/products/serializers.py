@@ -2,8 +2,10 @@ from urllib.parse import urlsplit
 
 from rest_framework import serializers
 
+from apps.agent import selectors as agent
 from apps.agent.models import RunStatus
 from apps.core.validators import validate_timezone
+from apps.integrations import selectors as integrations
 from apps.products.models import BusinessModel, Onboarding, OnboardingMode, Product, ProductStatus
 
 
@@ -45,13 +47,34 @@ class ProductWriteSerializer(serializers.Serializer):
     timezone = serializers.CharField(max_length=64, required=False, validators=[validate_timezone])
 
 
+class _ProductListSerializer(serializers.ListSerializer):
+    """One set of queries for what a whole page of products says beside its fields."""
+
+    def to_representation(self, data):
+        products = list(data.all() if hasattr(data, "all") else data)
+        self.child.beside = _beside(products)
+        return super().to_representation(products)
+
+
+def _beside(products) -> dict:
+    ids = [product.pk for product in products]
+    waiting = agent.waiting_for_approval(ids)
+    found = integrations.with_telegram(Product.objects.filter(pk__in=ids))
+    states = {item.pk: integrations.telegram_state(item)["status"] for item in found}
+    return {pk: (waiting.get(pk, 0), states[pk]) for pk in ids}
+
+
 class ProductSerializer(serializers.ModelSerializer):
     workspace_id = serializers.UUIDField()
     icon_url = serializers.SerializerMethodField()
     onboarding_completed = serializers.SerializerMethodField()
+    pending_approvals = serializers.SerializerMethodField()
+    telegram_status = serializers.SerializerMethodField()
+    beside = None
 
     class Meta:
         model = Product
+        list_serializer_class = _ProductListSerializer
         fields = [
             "id",
             "workspace_id",
@@ -67,6 +90,8 @@ class ProductSerializer(serializers.ModelSerializer):
             "status",
             "archived_at",
             "onboarding_completed",
+            "pending_approvals",
+            "telegram_status",
             "created_at",
             "updated_at",
         ]
@@ -77,6 +102,17 @@ class ProductSerializer(serializers.ModelSerializer):
         # The version changes with the file, so a cached old icon is not shown.
         version = product.icon.rsplit("/", 1)[-1][:8]
         return f"/api/v1/products/{product.pk}/icon?v={version}"
+
+    def _beside_of(self, product):
+        if self.beside is None or product.pk not in self.beside:
+            self.beside = _beside([product])
+        return self.beside[product.pk]
+
+    def get_pending_approvals(self, product) -> int:
+        return self._beside_of(product)[0]
+
+    def get_telegram_status(self, product) -> str:
+        return self._beside_of(product)[1]
 
     def get_onboarding_completed(self, product) -> bool:
         return product.onboarding.completed_at is not None

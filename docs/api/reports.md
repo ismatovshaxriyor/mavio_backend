@@ -9,7 +9,7 @@ server from what is stored. AI only writes about a weekly report, beside it (bel
 | `GET P/reports/content?from=&to=` | member | screens 152-155 |
 | `GET P/reports/execution?from=&to=` | member | screens 159, 160 |
 | `GET W/performance?from=&to=` | member | every product you may see (171), paged by name |
-| `GET P/weekly-reports`, `GET P/weekly-reports/{id}` | member | screens 161, 164-166 |
+| `GET P/weekly-reports?week_start=`, `GET P/weekly-reports/{id}` | member | screens 51, 161, 164-166 |
 | `POST P/weekly-reports` `{week_start?}` | `content.edit` | make one (`201`), `Idempotency-Key` |
 | `GET P/weekly-reports/{id}/export.csv?separator=` | member | screen 167 |
 | `POST P/weekly-reports/{id}/insights` | `content.edit` | ask AI to write about it (`202`) |
@@ -85,7 +85,8 @@ Making a week again adds a `version`; earlier ones stay. It is made at once, wit
 `week_start` defaults to the last finished week; it must be a Monday of a finished week in which
 the product existed. `409 report_limit_reached` (50 versions), `429 throttled` (30 an hour).
 
-Mavio also makes it by itself within minutes of the week ending in the product's time zone
+Mavio also makes it by itself on the product's `report_day` at `report_time` (agent preferences;
+Thursday 08:20 by default) of the following week, in the product's time zone
 (`created_by_name`: `Mavio`), with a notification (`target_type`: `weekly_report`). After an
 outage it makes up to 4 missed weeks. A paused agent or a spent budget does not stop this; an
 archived product gets none.

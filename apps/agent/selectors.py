@@ -86,20 +86,27 @@ def _measured(value, source):
     return {"value": value, "status": "measured", "source": source, "reason": None}
 
 
-def _waiting(products) -> dict:
-    """By product id: complete strategy and weekly plan drafts, and tasks, that wait for a
-    person's approval."""
-    totals = {}
+def approval_queries() -> dict:
+    """By kind, what waits for a person's approval: complete strategy and weekly plan drafts,
+    posts sent for review, and tasks. Filter each by product."""
     posts = Content.objects.filter(approval=None, submitted_version=F("current_version"))
-    for queryset in (
-        posts,
-        StrategyVersion.objects.filter(status=VersionStatus.DRAFT, complete=True),
-        WeeklyPlan.objects.filter(status=PlanStatus.DRAFT, complete=True),
+    return {
+        "content_approval": posts,
+        "strategy_approval": StrategyVersion.objects.filter(
+            status=VersionStatus.DRAFT, complete=True
+        ),
+        "plan_approval": WeeklyPlan.objects.filter(status=PlanStatus.DRAFT, complete=True),
         # Not the task of a post that is counted already.
-        Task.objects.filter(status=TaskStatus.WAITING).exclude(
+        "task_approval": Task.objects.filter(status=TaskStatus.WAITING).exclude(
             pk__in=posts.exclude(task=None).values("task_id")
         ),
-    ):
+    }
+
+
+def waiting_for_approval(products) -> dict:
+    """By product id: how much waits for a person's approval."""
+    totals = {}
+    for queryset in approval_queries().values():
         rows = (
             queryset.filter(product__in=products)
             .values("product_id")
@@ -162,7 +169,9 @@ def overview(product) -> dict:
         "last_activity_at": counts["last_activity"],
         "metrics": {
             "active_runs": _measured(counts["active"], "agent_runs"),
-            "waiting_for_approval": _measured(_waiting([product]).get(product.pk, 0), "approvals"),
+            "waiting_for_approval": _measured(
+                waiting_for_approval([product]).get(product.pk, 0), "approvals"
+            ),
             "completed_7d": _measured(counts["completed"], "agent_runs"),
             "failed_or_partial_7d": _measured(counts["unfinished"], "agent_runs"),
             "ai_cost_month": _measured(f"{cost:.6f}", "usage_records"),
@@ -175,7 +184,7 @@ def activity(membership) -> list[dict]:
     products = list(accessible_products(membership).order_by("name", "pk"))
     counts = _run_counts(products)
     costs = _month_costs(membership.workspace, products)
-    waiting = _waiting(products)
+    waiting = waiting_for_approval(products)
     states = {
         state.product_id: state
         for state in AgentState.objects.select_related("paused_by").filter(product__in=products)

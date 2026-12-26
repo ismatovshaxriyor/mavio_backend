@@ -7,6 +7,8 @@ G = f"{P}/goals/<uuid:goal_id>"
 R = f"{P}/weekly-reports/<uuid:report_id>"
 
 urlpatterns = [
+    path(f"{P}/overview", views.ProductHomeView.as_view()),
+    path("workspaces/<uuid:workspace_id>/overview", views.WorkspaceHomeView.as_view()),
     path(f"{P}/goals", views.GoalListView.as_view()),
     path(f"{P}/goals/<uuid:goal_id>", views.GoalDetailView.as_view()),
     path(f"{G}/kpi-entries", views.EntryListView.as_view()),

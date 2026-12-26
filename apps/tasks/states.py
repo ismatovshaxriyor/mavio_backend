@@ -144,6 +144,15 @@ def mavio_started(task) -> None:
         move(task, S.IN_PROGRESS, "started", "Mavio")
 
 
+def mavio_resumed(product, task_id) -> None:
+    """A run for the task goes on after a failure."""
+    task = Task.objects.filter(pk=task_id, product=product).first()
+    if task is None or task.status != S.FAILED or not is_mavios_writing(task):
+        return
+    move(task, resting(task, task.pk in blocked_ids(product)), "retried", "Mavio")
+    mavio_started(task)
+
+
 def mavio_ended(product, task_id, outcome) -> None:
     """A run that writes for the task ended: "failed", "cancelled" or anything that wrote."""
     task = Task.objects.filter(pk=task_id, product=product).first()

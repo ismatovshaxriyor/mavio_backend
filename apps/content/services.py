@@ -7,7 +7,7 @@ from rest_framework import status
 from rest_framework.exceptions import ValidationError
 
 from apps.agent import services as agent
-from apps.agent.models import Trigger
+from apps.agent.models import ACTIVE_STATUSES, Trigger
 from apps.content import checks, drafts, factcheck, images, selectors, telegram, voiding
 from apps.content.models import (
     Acknowledgement,
@@ -330,6 +330,16 @@ def start_task(user, product_id, task_id, *, version) -> Task:
         if task and states.is_mavios_writing(task):
             return execute_task(user, product_id, task_id, version=version)
         return tasks.start(user, product_id, task_id, version=version)
+
+
+def cancel_task(user, product_id, task_id, *, ip, version, scope) -> Task:
+    """Stopping a task also stops the run that writes for it."""
+    with product_write(user, product_id, "content.edit") as product:
+        task = tasks.cancel(user, product_id, task_id, ip=ip, version=version, scope=scope)
+        run = selectors.task_run(product, task.pk)
+        if run and run.status in ACTIVE_STATUSES:
+            agent.cancel(user, product_id, run.pk)
+    return Task.objects.select_related("plan").get(pk=task.pk)
 
 
 def execute_task(user, product_id, task_id, *, version):
