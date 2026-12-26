@@ -21,6 +21,7 @@ _ERRORS = {
     "ai_output_truncated": (True, "The answer was too long to finish."),
     "ai_invalid_output": (True, "The AI did not give a usable answer."),
     "worker_lost": (True, "The work was interrupted."),
+    "access_lost": (False, "You no longer have access to this product."),
     "not_started": (True, "The work could not be started."),
     "sync_in_progress": (True, "The source was still being read."),
     "source_limit_reached": (True, "The product has too many sources to add its website."),

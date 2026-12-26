@@ -7,15 +7,16 @@ from datetime import timedelta
 from threading import Barrier, BrokenBarrierError
 
 import pytest
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.utils import timezone
 
 from apps.agent import engine, lifecycle, pipelines, services
-from apps.agent.models import AgentRun, RunStage
+from apps.agent.models import CHAT_TURN, AgentRun, RunStage
+from apps.chat import services as chat
 from apps.core.errors import APIError
 from apps.intelligence.models import Fact
 from tests.helpers import make_product, make_user, make_workspace
-from tests.product_helpers import make_fact
+from tests.product_helpers import make_fact, make_run
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -213,3 +214,60 @@ def test_the_lease_is_renewed_while_a_stage_runs(queued, settings):
         services.recover_runs()
         queued.refresh_from_db()
         assert queued.status == "running" and queued.lease_expires_at > timezone.now()
+
+
+def test_only_chat_turns_may_run_beside_each_other():
+    pipelines.find("analyze_product")
+    assert [p.name for p in pipelines._registry.values() if p.concurrent] == [CHAT_TURN]
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "analyze_product",
+        "generate_content",
+        "revise_content",
+        "generate_strategy",
+        "generate_weekly_plan",
+        "revise_strategy_section",
+    ],
+)
+def test_two_workers_cannot_both_make_an_active_run(operation):
+    """Past every check, straight into the table: the database still keeps one."""
+    product = make_product(make_workspace(make_user()))
+    assert pipelines.find(operation) is not None
+
+    def insert(number):
+        def run():
+            try:
+                make_run(product, operation=operation, status="queued", number=number)
+                return "made"
+            except IntegrityError as error:
+                assert "agent_one_active_run" in str(error)
+                return "refused"
+
+        return run
+
+    assert sorted(race(insert(1), insert(2))) == ["made", "refused"]
+
+
+def test_chat_turns_of_one_product_run_beside_each_other():
+    product = make_product(make_workspace(make_user()))
+    for number in (1, 2):
+        make_run(product, operation=CHAT_TURN, status="running", number=number)
+    assert AgentRun.objects.count() == 2
+
+
+def test_two_messages_at_once_make_one_turn(provider, monkeypatch):
+    owner = make_user()
+    product = make_product(make_workspace(owner))
+    conversation = chat.create(owner, product.pk)
+    monkeypatch.setattr(chat.agent, "_dispatch", lambda run: None)
+    hold(monkeypatch, chat, "_attached")
+
+    def ask():
+        chat.send(owner, product.pk, conversation.pk, text="hi")
+        return "sent"
+
+    assert sorted(race(ask, ask)) == ["sent", "turn_in_progress"]
+    assert AgentRun.objects.count() == 1 and conversation.messages.count() == 2

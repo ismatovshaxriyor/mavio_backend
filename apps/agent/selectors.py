@@ -10,6 +10,7 @@ from django.utils import timezone
 from apps.agent import controls, lifecycle
 from apps.agent.models import (
     ACTIVE_STATUSES,
+    CHAT_TURN,
     AgentRun,
     AgentState,
     AgentStatus,
@@ -34,12 +35,19 @@ def _runs():
     return AgentRun.objects.select_related("requested_by").prefetch_related(_STAGES)
 
 
+def _agent_runs():
+    """What the agent did for the product; chats are each person's own."""
+    return _runs().exclude(operation=CHAT_TURN)
+
+
 def run_for(user, run_id) -> AgentRun:
     """The run with its product and the user's membership as `run.product.membership`."""
     run = _runs().filter(pk=run_id).first()
     if run is None:
         raise Http404
     run.product = get_product_or_404(user, run.product_id)
+    if run.operation == CHAT_TURN and run.requested_by_id != user.pk:
+        raise Http404
     return run
 
 
@@ -50,7 +58,7 @@ def runs(product, *, status=None, operation=None, start=None, end=None):
         "created_at__gte": start,
         "created_at__lte": end,
     }
-    return _runs().filter(
+    return _agent_runs().filter(
         product=product, **{name: value for name, value in filters.items() if value is not None}
     )
 
@@ -62,7 +70,12 @@ def run_usage(run) -> dict:
 
 def current_run(product) -> AgentRun | None:
     # "running" sorts after "queued".
-    return _runs().filter(product=product, status__in=ACTIVE_STATUSES).order_by("-status").first()
+    return (
+        _agent_runs()
+        .filter(product=product, status__in=ACTIVE_STATUSES)
+        .order_by("-status")
+        .first()
+    )
 
 
 def latest_run(product, operation) -> AgentRun | None:
@@ -103,6 +116,7 @@ def _run_counts(products) -> dict:
     since = timezone.now() - RECENT
     rows = (
         AgentRun.objects.filter(product__in=products)
+        .exclude(operation=CHAT_TURN)
         .values("product_id")
         .annotate(
             active=Count("pk", filter=Q(status__in=ACTIVE_STATUSES)),
@@ -167,7 +181,7 @@ def activity(membership) -> list[dict]:
         for state in AgentState.objects.select_related("paused_by").filter(product__in=products)
     }
     current = {}
-    active = _runs().filter(product__in=products, status__in=ACTIVE_STATUSES)
+    active = _agent_runs().filter(product__in=products, status__in=ACTIVE_STATUSES)
     for run in active.order_by("status"):  # a running one replaces a queued one
         current[run.product_id] = run
     results = []

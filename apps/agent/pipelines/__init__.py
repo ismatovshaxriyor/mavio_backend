@@ -42,6 +42,12 @@ class Pipeline:
     prepare: Callable  # (product, input): raise APIError if there is nothing to do
     on_start: Callable = lambda run: None  # in the transaction that creates the run
     on_finish: Callable = lambda run: None  # in the transaction that ends it
+    capability: str = "structured_output"  # what the models must be able to do
+    # Several may be active for one product, and it brings its own limit on starts.
+    concurrent: bool = False
+    starts_per_hour: tuple[int, int] | None = None  # (of a person, of a product)
+    quiet: bool = False  # its end is not announced
+    check_retry: Callable = lambda run: None  # raises when this run must not be retried
 
 
 _registry: dict[str, Pipeline] = {}

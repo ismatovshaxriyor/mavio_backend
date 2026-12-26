@@ -141,10 +141,10 @@ def finish(run, status, *, error_code="", stage="", details=None) -> None:
     run.save()
     if pipeline := pipelines.find(run.operation):
         pipeline.on_finish(run)
-    _tell(run)
+    _tell(run, pipeline)
 
 
-def _tell(run) -> None:
+def _tell(run, pipeline) -> None:
     """Cancelled runs were stopped by a person, who knows."""
     titles = {
         RunStatus.COMPLETED: (Category.REPORT, "Finished"),
@@ -156,7 +156,7 @@ def _tell(run) -> None:
     workspace = run.product.workspace
     if run.error_code == "ai_budget_exceeded":
         announce_refusal(workspace, run.product, run.error_details["scope"])
-    if run.requested_by_id is None:
+    if run.requested_by_id is None or (pipeline and pipeline.quiet):
         return
     category, word = titles[run.status]
     reason = f" {errors.message(run.error_code)}" if run.error_code else ""

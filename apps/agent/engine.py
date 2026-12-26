@@ -50,11 +50,17 @@ class Context:
         )
 
     @contextmanager
-    def writing(self):
-        """A transaction with the locked product, only while the run is still this worker's."""
+    def owned(self):
+        """A transaction with the locked run, only while it is still this worker's."""
         with _owned(self.run.pk, self.token) as run:
             if run is None:
                 raise Stopped
+            yield run
+
+    @contextmanager
+    def writing(self):
+        """The same, for what needs the locked product."""
+        with self.owned() as run:
             yield run.product
 
 

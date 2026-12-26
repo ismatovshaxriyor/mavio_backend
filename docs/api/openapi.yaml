@@ -3817,6 +3817,472 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+  /api/v1/products/{product_id}/conversations:
+    get:
+      operationId: products_conversations_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+      tags:
+      - chat
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedConversationList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_conversations_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+  /api/v1/products/{product_id}/conversations/{conversation_id}:
+    get:
+      operationId: products_conversations_retrieve
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_conversations_partial_update
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRenameRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+    delete:
+      operationId: products_conversations_destroy
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
+  /api/v1/products/{product_id}/conversations/{conversation_id}/messages:
+    get:
+      operationId: products_conversations_messages_list
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMessageList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_conversations_messages_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sent'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, turn_in_progress, agent_paused
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_budget_exceeded
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured, service_unavailable
+  /api/v1/products/{product_id}/conversations/{conversation_id}/stop:
+    post:
+      operationId: products_conversations_stop_create
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived
   /api/v1/products/{product_id}/facts:
     get:
       operationId: products_facts_list
@@ -5918,6 +6384,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: validation_error
+  /api/v1/products/{product_id}/search:
+    get:
+      operationId: products_search_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: type
+        schema:
+          enum:
+          - strategy_version
+          - weekly_plan
+          - task
+          - content
+          - goal
+          - fact
+          type: string
+          minLength: 1
+        description: |-
+          * `strategy_version` - strategy_version
+          * `weekly_plan` - weekly_plan
+          * `task` - task
+          * `content` - content
+          * `goal` - goal
+          * `fact` - fact
+      tags:
+      - chat
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResults'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
   /api/v1/products/{product_id}/sources:
     get:
       operationId: products_sources_list
@@ -11269,6 +11798,21 @@ components:
           type: string
           format: uuid
           description: 'Analyze this source only. Absent: the whole product.'
+    AnswerSource:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        label:
+          type: string
+      required:
+      - id
+      - label
+      - type
     Approval:
       type: object
       properties:
@@ -11342,6 +11886,20 @@ components:
       description: |-
         * `mavio` - Mavio
         * `user` - User
+    Attached:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/ReferenceTypeEnum'
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+      required:
+      - id
+      - label
+      - type
     Attempt:
       type: object
       properties:
@@ -12438,6 +12996,26 @@ components:
       - approval_required
       - autonomy
       - restricted
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        last_message_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
     Counts:
       type: object
       properties:
@@ -12726,6 +13304,23 @@ components:
       required:
       - code
       - detail
+    Found:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/ReferenceTypeEnum'
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        detail:
+          type: string
+      required:
+      - detail
+      - id
+      - label
+      - type
     GenerateRequest:
       type: object
       properties:
@@ -13314,6 +13909,83 @@ components:
       - products
       - role
       - user
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        role:
+          $ref: '#/components/schemas/MessageRoleEnum'
+        text:
+          type: string
+        status:
+          $ref: '#/components/schemas/MessageStatusEnum'
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attached'
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnswerSource'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+        missing:
+          type: array
+          items:
+            type: string
+        error:
+          allOf:
+          - $ref: '#/components/schemas/ErrorInfo'
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - error
+      - id
+      - missing
+      - number
+      - references
+      - role
+      - run_id
+      - sources
+      - steps
+    MessageRoleEnum:
+      enum:
+      - user
+      - assistant
+      type: string
+      description: |-
+        * `user` - User
+        * `assistant` - Assistant
+    MessageStatusEnum:
+      enum:
+      - pending
+      - complete
+      - stopped
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `complete` - Complete
+        * `stopped` - Stopped
+        * `failed` - Failed
     Metric:
       type: object
       properties:
@@ -13695,6 +14367,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Content'
+    PaginatedConversationList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
     PaginatedFactList:
       type: object
       required:
@@ -13790,6 +14481,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Member'
+    PaginatedMessageList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
     PaginatedMyInvitationList:
       type: object
       required:
@@ -14172,6 +14882,13 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+    PatchedRenameRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
     PatchedSourceUpdateRequest:
       type: object
       properties:
@@ -14871,6 +15588,33 @@ components:
           minimum: 1
       required:
       - version
+    ReferenceRequest:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/ReferenceTypeEnum'
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+      - type
+    ReferenceTypeEnum:
+      enum:
+      - strategy_version
+      - weekly_plan
+      - task
+      - content
+      - goal
+      - fact
+      type: string
+      description: |-
+        * `strategy_version` - strategy_version
+        * `weekly_plan` - weekly_plan
+        * `task` - task
+        * `content` - content
+        * `goal` - goal
+        * `fact` - fact
     RegisterRequest:
       type: object
       properties:
@@ -15248,6 +15992,15 @@ components:
       required:
       - scheduled_at
       - version
+    SearchResults:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Found'
+      required:
+      - results
     SectionEnum:
       enum:
       - direction
@@ -15275,6 +16028,33 @@ components:
       required:
       - content
       - revision
+    SendRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        references:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferenceRequest'
+      required:
+      - text
+    Sent:
+      type: object
+      properties:
+        run_id:
+          type: string
+          format: uuid
+        message:
+          $ref: '#/components/schemas/Message'
+        reply:
+          $ref: '#/components/schemas/Message'
+      required:
+      - message
+      - reply
+      - run_id
     Session:
       type: object
       properties:
@@ -15640,6 +16420,24 @@ components:
         * `accepted` - Accepted
         * `revoked` - Revoked
         * `expired` - Expired
+    Step:
+      type: object
+      properties:
+        label:
+          type: string
+        status:
+          $ref: '#/components/schemas/StepStatusEnum'
+      required:
+      - label
+      - status
+    StepStatusEnum:
+      enum:
+      - done
+      - failed
+      type: string
+      description: |-
+        * `done` - done
+        * `failed` - failed
     StrategyApproveRequest:
       type: object
       properties:

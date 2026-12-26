@@ -92,24 +92,24 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 54 | New conversation | `P/conversations`, `P/conversations/{id}/messages` | planned |
-| 55 | Active conversation | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | planned |
-| 56 | Active conversation (dark) | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | planned |
-| 57 | Conversation history, expanded | `P/conversations` | planned |
-| 58 | Conversation history search | `P/conversations` | planned |
-| 59 | Context reference picker | `P/search` | planned |
-| 60 | Agent working: activity summary | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | planned |
+| 54 | New conversation | `P/conversations`, `P/conversations/{id}/messages` | ready (suggested questions are the frontend's own) |
+| 55 | Active conversation | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | ready (to regenerate, send the question again) |
+| 56 | Active conversation (dark) | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | ready (to regenerate, send the question again) |
+| 57 | Conversation history, expanded | `P/conversations` | ready |
+| 58 | Conversation history search | `P/conversations` | ready |
+| 59 | Context reference picker | `P/search` | ready |
+| 60 | Agent working: activity summary | `P/conversations/{id}/messages`, `P/conversations/{id}/stop` | ready (steps appear as they are done; no pending ones are known ahead) |
 | 61 | Task proposal confirmation | `/proposals/{id}/confirm`, `/proposals/{id}/dismiss` | planned |
 | 62 | Task created from proposal | `/proposals/{id}/confirm`, `P/tasks` | planned |
 | 63 | Content proposal cards | `/proposals/{id}/confirm`, `/proposals/{id}/dismiss` | planned |
 | 64 | Weekly plan proposal | `/proposals/{id}/confirm`, `/proposals/{id}/dismiss` | planned |
 | 65 | Strategy improvement proposal | `/proposals/{id}/confirm`, `/proposals/{id}/dismiss` | planned |
-| 66 | Publishing approval required | `P/conversations/{id}/messages`, `P/content/{id}/approve` | planned |
-| 67 | Performance summary with sources | `P/conversations/{id}/messages` | planned |
-| 68 | Tool execution failed or partially completed | `P/conversations/{id}/messages`, `/runs/{id}/retry` | planned |
-| 69 | Missing product context | `P/conversations/{id}/messages`, `P/sources` | planned |
-| 70 | AI usage limit reached | `P/conversations/{id}/messages`, `W/usage` | planned |
-| 71 | Product switching with isolated history | `W/products`, `P/conversations` | planned |
+| 66 | Publishing approval required | `P/conversations/{id}/messages`, `P/content/{id}/approve` | ready (Mavio says who publishes; the approve button is the post's own) |
+| 67 | Performance summary with sources | `P/conversations/{id}/messages` | ready |
+| 68 | Tool execution failed or partially completed | `P/conversations/{id}/messages`, `/runs/{id}/retry` | ready (a step that failed is shown; ask again to repeat it) |
+| 69 | Missing product context | `P/conversations/{id}/messages`, `P/sources` | ready |
+| 70 | AI usage limit reached | `P/conversations/{id}/messages`, `W/usage` | ready |
+| 71 | Product switching with isolated history | `W/products`, `P/conversations` | ready |
 
 ## Tasks and calendar
 

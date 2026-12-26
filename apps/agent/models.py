@@ -64,6 +64,8 @@ class RunStatus(models.TextChoices):
 
 
 ACTIVE_STATUSES = (RunStatus.QUEUED, RunStatus.RUNNING)
+# A turn of a chat. It belongs to the person who asked: others neither see nor list its run.
+CHAT_TURN = "chat_turn"
 
 
 class Trigger(models.TextChoices):
@@ -104,7 +106,8 @@ class AgentRun(TimeStampedUUIDModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["product", "operation"],
-                condition=Q(status__in=["queued", "running"]),
+                # Chats keep their own rule: one turn at a time in each conversation.
+                condition=Q(status__in=["queued", "running"]) & ~Q(operation="chat_turn"),
                 name="agent_one_active_run",
             ),
             models.UniqueConstraint(fields=["product", "number"], name="agent_run_number"),

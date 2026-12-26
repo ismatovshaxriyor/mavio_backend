@@ -119,13 +119,18 @@ def _check_can_start(product, pipeline):
         raise _conflict("agent_paused", "The agent of this product is paused.")
     # Said now, not after waiting in the queue.
     for alias in pipeline.aliases:
-        if not router.candidates(alias, "structured_output"):
+        if not router.candidates(alias, pipeline.capability):
             raise AINotConfigured()
 
 
-def _limit_starts(user, product):
-    ratelimit.hit("run-start-user", str(user.pk), USER_STARTS_PER_HOUR, 60 * 60)
-    ratelimit.hit("run-start", str(product.pk), PRODUCT_STARTS_PER_HOUR, 60 * 60)
+def _limit_starts(user, product, pipeline):
+    scope = f"-{pipeline.name}" if pipeline.starts_per_hour else ""
+    of_user, of_product = pipeline.starts_per_hour or (
+        USER_STARTS_PER_HOUR,
+        PRODUCT_STARTS_PER_HOUR,
+    )
+    ratelimit.hit(f"run-start-user{scope}", str(user.pk), of_user, 60 * 60)
+    ratelimit.hit(f"run-start{scope}", str(product.pk), of_product, 60 * 60)
 
 
 def _check_no_active(product, operation):
@@ -180,10 +185,11 @@ def _next_number(product) -> int:
 def start(user, product_id, operation, *, input, trigger) -> AgentRun:
     pipeline = pipelines.find(operation)
     with product_write(user, product_id, "content.edit") as product:
-        _check_no_active(product, operation)
+        if not pipeline.concurrent:
+            _check_no_active(product, operation)
         pipeline.prepare(product, input)
         _check_can_start(product, pipeline)
-        _limit_starts(user, product)
+        _limit_starts(user, product, pipeline)
         number = _next_number(product)
         now = timezone.now()
         run = AgentRun(
@@ -238,9 +244,11 @@ def retry(user, product_id, run_id) -> None:
         pipeline = pipelines.find(run.operation)
         if run.status in ACTIVE_STATUSES or not run.retryable or pipeline is None:
             raise _conflict("run_not_retryable", "This run cannot be retried.")
-        _check_no_active(product, run.operation)
+        if not pipeline.concurrent:
+            _check_no_active(product, run.operation)
         _check_can_start(product, pipeline)
-        _limit_starts(user, product)
+        pipeline.check_retry(run)
+        _limit_starts(user, product, pipeline)
         run.status = RunStatus.QUEUED
         run.requested_by = user
         run.queued_at = run.dispatched_at = timezone.now()

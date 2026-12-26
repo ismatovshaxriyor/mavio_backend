@@ -18,6 +18,7 @@ from tests.test_tenancy import PARAMETER, scoped_routes, url_for
 pytestmark = pytest.mark.django_db
 
 OBJECT_IDS = (
+    "conversation_id",
     "source_id",
     "fact_id",
     "conflict_id",
@@ -46,6 +47,7 @@ C = f"{P}/content/<uuid:content_id>"
 CS = f"{C}/suggestions/<uuid:revision_id>"
 
 # A valid body for every write under a product, so that validation never answers first.
+CHAT = f"{P}/conversations/<uuid:conversation_id>"
 WRITES = {
     ("patch", P): {"name": "Renamed"},
     ("delete", P): {"confirm_name": "LaunchKit"},
@@ -143,6 +145,11 @@ WRITES = {
     ("post", f"{TG}/test-post"): None,
     ("put", f"{TG}/preferences"): {"days": ["mon"], "window_from": None, "window_to": None},
     ("post", f"{TG}/disconnect"): {"confirm": "LaunchKit"},
+    ("post", f"{P}/conversations"): None,
+    ("patch", CHAT): {"title": "Renamed"},
+    ("delete", CHAT): None,
+    ("post", f"{CHAT}/messages"): {"text": "hello"},
+    ("post", f"{CHAT}/stop"): None,
 }
 ALLOWED_WHEN_ARCHIVED = {("delete", P), ("post", f"{P}/archive"), ("post", f"{P}/restore")}
 

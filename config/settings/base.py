@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.integrations",
     "apps.publishing",
     "apps.tracking",
+    "apps.chat",
 ]
 
 MIDDLEWARE = [
@@ -232,6 +233,9 @@ SPECTACULAR_SETTINGS = {
         "SuggestionStatusEnum": "apps.strategy.models.SuggestionStatus",
         "PlanStatusEnum": "apps.strategy.models.PlanStatus",
         "TaskStatusEnum": "apps.tasks.models.TaskStatus",
+        "ReferenceTypeEnum": "apps.chat.reading.REFERENCES",
+        "MessageStatusEnum": "apps.chat.models.MessageStatus",
+        "MessageRoleEnum": "apps.chat.models.Role",
         "TaskTypeEnum": "apps.tasks.models.TaskType",
         "PriorityEnum": "apps.tasks.models.Priority",
         "AssigneeTypeEnum": "apps.tasks.models.AssigneeType",

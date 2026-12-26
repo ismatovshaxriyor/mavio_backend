@@ -236,13 +236,16 @@ Har bosqich o'z testlari, migratsiyasi va API hujjati bilan tugaydi.
 | 5b | Tasdiq | Ko'rib chiqish, tasdiqlash, jadval, vazifalarga bog'lash | Tahrir tasdiqni bekor qiladi; Editor tasdiqlay olmaydi; ogohlantirishlar ko'rilmaguncha tasdiq yo'q |
 | 6a | Telegram | Kanalni ulash, jadval bo'yicha e'lon, `uncertain`, kechikkan postlar, pauza va davom ettirish | Sinov kanaliga post chiqadi; worker o'chirilganda dublikat yo'q |
 | 6b | Tracking | Kuzatiladigan havolalar, redirect, bosishlar hisobi, integratsiyalar holati | Havola tasdiqdan oldin almashadi; bosish hisoblanadi, bot va preview alohida |
-| 7 | Ask Mavio | Chat, kontekst, taklif kartalari, qidiruv | Taklif faqat tasdiqdan keyin yozuv yaratadi, takror bosish dublikat bermaydi |
+| 7a | Ask Mavio: suhbat | Chat, kontekst, faqat o'qiydigan vositalar, manbalar, qidiruv | Boshqa mahsulotdan hech narsa o'qilmaydi, suhbat hech narsani o'zgartirmaydi |
+| 7b | Ask Mavio: takliflar | Taklif kartalari, tasdiqlash va rad etish | Taklif faqat tasdiqdan keyin yozuv yaratadi, takror bosish dublikat bermaydi |
 | 8 | Hisobot va maqsadlar | Metrikalar, haftalik hisobot, insight, tavsiya, CSV | AI ishlamasa ham deterministik hisobot chiqadi |
 | 9 | Ishga tushirish | Prod compose, zaxira va tiklash, monitoring, yuklama va xavfsizlik tekshiruvi, OpenAPI yakuni | Staging'da to'liq oqim o'tadi |
 
 Birinchi ko'rsatsa bo'ladigan natija 6-bosqich oxirida: mahsulotdan haqiqiy Telegram postgacha. Tasdiqdan keyin **0-bosqichdan** boshlayman va har bosqich oxirida natijani ko'rsataman.
 
 **MVP'ga kirmaydi** (dizaynda ham shunday): boshqa kanallar, 2FA/SSO, to'lov, PDF eksport, email digest, konversiya tracking'i.
+
+**Keyingi g'oya, jamoa bilan kelishilmagan:** mijozlar bilan suhbat (Telegram'da). Bosqichlari: AI javob tayyorlaydi, odam yuboradi → tasdiqlangan faktlarga o'zi javob beradi → to'liq suhbat. MVP ishga tushgach muhokama qilinadi.
 
 ### Ish taqsimoti: 2 agent va yakuniy tekshiruv
 

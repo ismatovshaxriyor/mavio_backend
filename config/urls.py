@@ -28,6 +28,7 @@ API_APPS = (
     "integrations",
     "publishing",
     "tracking",
+    "chat",
 )
 
 urlpatterns = [
