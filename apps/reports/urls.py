@@ -17,5 +17,12 @@ urlpatterns = [
     path(f"{P}/weekly-reports", views.WeeklyReportListView.as_view()),
     path(f"{R}", views.WeeklyReportView.as_view()),
     path(f"{R}/export.csv", views.ExportView.as_view()),
+    path(f"{R}/insights", views.InsightsView.as_view()),
+    path(f"{P}/recommendations", views.RecommendationListView.as_view()),
+    path("recommendations/<uuid:recommendation_id>/take", views.TakeView.as_view()),
+    path(
+        "recommendations/<uuid:recommendation_id>/dismiss",
+        views.DismissRecommendationView.as_view(),
+    ),
     path("workspaces/<uuid:workspace_id>/performance", views.PerformanceView.as_view()),
 ]

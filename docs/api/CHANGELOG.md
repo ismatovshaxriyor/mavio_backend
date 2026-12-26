@@ -4,6 +4,11 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- AI on weekly reports (`reports.md`): report details have `ai`;
+  `POST P/weekly-reports/{id}/insights`, `GET P/recommendations`,
+  `POST recommendations/{id}/take` and `dismiss`. Run operation `weekly_report`, trigger
+  `scheduled` (`requested_by` null). `auto_weekly_report` and `notify_recommendations` now work.
+- The report CSV is in the user's language, with times in the product's time zone.
 - Reports and goals (`reports.md`): `P/reports/{overview,content,execution}`, `W/performance`,
   `P/weekly-reports` and its CSV, `P/goals/{id}/kpi-entries`. Goals have `progress`; `current`
   of a `published_posts` goal is measured now, of a `manual` one comes from the entries (status

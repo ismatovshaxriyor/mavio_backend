@@ -192,7 +192,7 @@ def test_the_export_is_safe_and_reads_as_written(shop):
     assert not [c for c in cells if c.lstrip(" ").startswith(("=", "+", "@"))]
     assert {"'=HYPERLINK(1)", "'+1", "'-2+3", "'@SUM(A1)", "' =cmd"} <= set(cells)
     assert "Gul — ўзбекча, «привет»" in cells and "'=EVIL(): x" in cells
-    assert "not_configured" in cells and "unavailable" in cells
+    assert "not configured" in cells and "unavailable" in cells
     by_semicolon = read(client.get(path, {"separator": "semicolon"}), ";")
     assert by_semicolon[0] == ["Product", product.name]
 
@@ -236,3 +236,27 @@ def test_a_report_is_made_with_a_bounded_number_of_queries(shop, django_assert_m
         task(product, "failed", scheduled_at=at(week))
 
     assert count() == few
+
+
+@pytest.mark.parametrize(
+    "language, metric, unknown",
+    [
+        ("en-US", "Published posts", "not configured"),
+        ("uz", "Eʼlon qilingan postlar", "sozlanmagan"),
+        ("ru", "Опубликованные посты", "не настроено"),
+    ],
+)
+def test_the_export_is_in_the_reader_s_language_and_local_time(shop, language, metric, unknown):
+    owner, client, product = shop
+    product.timezone = "Asia/Tashkent"
+    product.save(update_fields=["timezone"])
+    type(owner).objects.filter(pk=owner.pk).update(lang_id=language)
+    week = last_week(product)
+    publication(product, at(week + timedelta(days=1), 12))
+    made = make(client, product).json()
+
+    response = client.get(url(product, f"/weekly-reports/{made['id']}/export.csv"))
+
+    text = response.content.decode("utf-8-sig")
+    assert metric in text and unknown in text
+    assert f"{week + timedelta(days=1)} 17:00" in text and "Asia/Tashkent" in text

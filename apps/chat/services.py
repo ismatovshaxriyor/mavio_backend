@@ -22,6 +22,7 @@ from apps.chat.models import (
 from apps.core.errors import APIError
 from apps.core.ratelimit import hit
 from apps.products.locking import product_write
+from apps.reports.models import Recommendation, RecommendationStatus
 
 PERMISSION = "content.edit"
 CREATED_PER_HOUR = 60
@@ -135,7 +136,7 @@ def send(user, product_id, conversation_id, *, text, references=()):
 @contextmanager
 def _card(user, proposal_id):
     """The card of its owner, as it is under the product lock."""
-    product_id = selectors.proposal(user, proposal_id).message.conversation.product_id
+    product_id = selectors.proposal(user, proposal_id).product_of
     with product_write(user, product_id, PERMISSION) as product:
         # Read again: a parallel click may have decided it while this one waited.
         yield product, selectors.proposal(user, proposal_id)
@@ -186,4 +187,8 @@ def dismiss(user, proposal_id) -> Proposal:
         if card.status == ProposalStatus.OPEN:
             card.status, card.decided_at = ProposalStatus.DISMISSED, timezone.now()
             card.save(update_fields=["status", "decided_at", "updated_at"])
+            # Its recommendation can be taken again.
+            Recommendation.objects.filter(
+                pk=card.recommendation_id, status=RecommendationStatus.TAKEN
+            ).update(status=RecommendationStatus.OPEN, decided_by_name="", decided_at=None)
     return card

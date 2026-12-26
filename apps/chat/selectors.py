@@ -34,16 +34,17 @@ def conversation(user, product, conversation_id) -> Conversation:
 
 
 def proposal(user, proposal_id) -> Proposal:
-    """A card of this person's own conversation, in a product they may still reach; with the
-    product and the membership as `card.product`."""
+    """A card of this person's own conversation, or of a report, in a product they may still
+    reach; with the product and the membership as `card.product`."""
+    owned = Q(message__conversation__owner=user) | Q(recommendation__isnull=False)
     card = (
         Proposal.objects.select_related("message__conversation")
-        .filter(pk=proposal_id, message__conversation__owner=user)
+        .filter(owned, pk=proposal_id)
         .first()
     )
     if card is None:
         raise Http404
-    card.product = get_product_or_404(user, card.message.conversation.product_id)
+    card.product = get_product_or_404(user, card.product_of)
     return card
 
 

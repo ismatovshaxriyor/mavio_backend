@@ -2,13 +2,15 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core.metrics import MetricSerializer
-from apps.reports import goals
+from apps.reports import ai, goals
 from apps.reports.models import (
     KPI,
     Cadence,
     Goal,
     KpiEntry,
     Objective,
+    Recommendation,
+    RecommendationStatus,
     Timeframe,
     WeeklyReport,
 )
@@ -281,15 +283,72 @@ class SnapshotSerializer(serializers.Serializer):
     definitions = DefinitionSerializer(many=True)
 
 
+class InsightSerializer(serializers.Serializer):
+    text = serializers.CharField()
+    figures = serializers.ListField(child=serializers.CharField())
+    small_sample = serializers.BooleanField()
+
+
+class RecommendationSerializer(serializers.ModelSerializer):
+    report_id = serializers.UUIDField(source="summary.report_id")
+    week_start = serializers.DateField(source="summary.report.week_start")
+    figures = serializers.ListField(source="grounds", child=serializers.CharField())
+    card = serializers.SerializerMethodField(help_text="The card made from it, if it was taken.")
+
+    class Meta:
+        model = Recommendation
+        fields = [
+            "id",
+            "report_id",
+            "week_start",
+            "text",
+            "expected_effect",
+            "action",
+            "figures",
+            "status",
+            "card",
+            "decided_by_name",
+            "decided_at",
+            "created_at",
+        ]
+
+    @extend_schema_field(serializers.JSONField(allow_null=True))
+    def get_card(self, item):
+        cards = sorted(item.cards.all(), key=lambda card: card.created_at)
+        return {"id": str(cards[-1].pk), "status": cards[-1].status} if cards else None
+
+
+class ReportAISerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=["not_made", "nothing_to_say", "running", "ready", "failed"]
+    )
+    reason = serializers.CharField(allow_null=True)
+    run_id = serializers.UUIDField(allow_null=True)
+    summary = serializers.CharField(allow_blank=True)
+    insights = InsightSerializer(many=True)
+    recommendations = RecommendationSerializer(many=True)
+
+
+class RecommendationFilterSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=RecommendationStatus.choices, required=False)
+
+
 class WeeklyReportDetailSerializer(WeeklyReportSerializer):
     data = serializers.SerializerMethodField()
+    ai = serializers.SerializerMethodField(
+        help_text="Written by AI on top of `data`; the report is complete without it."
+    )
 
     class Meta(WeeklyReportSerializer.Meta):
-        fields = [*WeeklyReportSerializer.Meta.fields, "data"]
+        fields = [*WeeklyReportSerializer.Meta.fields, "data", "ai"]
 
     @extend_schema_field(SnapshotSerializer)
     def get_data(self, report):
         return report.data
+
+    @extend_schema_field(ReportAISerializer)
+    def get_ai(self, report):
+        return ReportAISerializer(ai.state(report)).data
 
 
 class WeeklyReportRequestSerializer(serializers.Serializer):

@@ -220,15 +220,15 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 159 | Execution performance | `P/reports/execution` | ready |
 | 160 | Execution problems and bottlenecks | `P/reports/execution` | ready |
 | 161 | Weekly reports list and history | `P/weekly-reports` | ready |
-| 162 | Generate report configuration | `P/weekly-reports` | ready (data only: no AI mode, sections or instructions yet) |
-| 163 | Report generation in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
-| 164 | Weekly report details | `P/weekly-reports/{id}` | ready (no AI summary yet) |
-| 165 | Weekly report with partial data | `P/weekly-reports/{id}` | ready (partial data is marked; no AI retry yet) |
-| 166 | Weekly report details (dark) | `P/weekly-reports/{id}` | ready (no AI recommendations yet) |
+| 162 | Generate report configuration | `P/weekly-reports` | ready (no sections or instructions; AI is asked for afterwards) |
+| 163 | Report generation in progress | `/runs/{id}`, `/runs/{id}/events` | ready |
+| 164 | Weekly report details | `P/weekly-reports/{id}` | ready |
+| 165 | Weekly report with partial data | `P/weekly-reports/{id}` | ready (partial data is marked; a failed AI part can be asked for again) |
+| 166 | Weekly report details (dark) | `P/weekly-reports/{id}` | ready |
 | 167 | Weekly report export | `P/weekly-reports/{id}/export.csv` | ready (CSV; copying the summary is the frontend's) |
-| 168 | AI insights and evidence | `P/weekly-reports`, `P/recommendations` | planned |
-| 169 | Optimization recommendations | `P/recommendations` | planned |
-| 170 | Proposed plan adjustment | `P/recommendations`, `P/weekly-plans/{id}/approve` | planned |
+| 168 | AI insights and evidence | `P/weekly-reports/{id}`, `…/insights` | ready |
+| 169 | Optimization recommendations | `P/recommendations` | ready |
+| 170 | Proposed plan adjustment | `P/recommendations`, `/recommendations/{id}/take`, `/proposals/{id}` | ready (a new draft or task from a card; an approved plan is not edited) |
 | 171 | Workspace performance summary | `W/performance` | ready |
 
 ## Agent activity and controls

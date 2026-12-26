@@ -16,6 +16,7 @@ from apps.agent.models import (
     RunStage,
     RunStatus,
     StageStatus,
+    Trigger,
 )
 from apps.ai import router
 from apps.ai.errors import AINotConfigured
@@ -23,7 +24,8 @@ from apps.audit.models import Action
 from apps.audit.services import record
 from apps.core import ratelimit
 from apps.core.errors import APIError
-from apps.products.locking import product_write
+from apps.products.locking import lock_product, product_write
+from apps.products.models import Product
 from apps.publishing import schedule as publications
 
 USER_STARTS_PER_HOUR = 20
@@ -190,31 +192,49 @@ def start(user, product_id, operation, *, input, trigger) -> AgentRun:
         pipeline.prepare(product, input)
         _check_can_start(product, pipeline)
         _limit_starts(user, product, pipeline)
-        number = _next_number(product)
-        now = timezone.now()
-        run = AgentRun(
-            workspace_id=product.workspace_id,
-            product=product,
-            operation=operation,
-            title=pipeline.title(product, input)[:200],
-            trigger=trigger,
-            requested_by=user,
-            input=input,
-            number=number,
-            ref=_ref(product, number),
-            prompt_version=pipeline.prompt_version,
-            queued_at=now,
-            dispatched_at=now,
-        )
-        _save_active(run, force_insert=True)
-        RunStage.objects.bulk_create(
-            RunStage(run=run, position=position, name=stage.name, label=stage.label)
-            for position, stage in enumerate(pipeline.stages, start=1)
-        )
-        lifecycle.emit_run(run)
-        run.save()
-        pipeline.on_start(run)
-        _dispatch(run)
+        return _create(product, pipeline, input=input, trigger=trigger, user=user)
+
+
+def start_scheduled(product_id, operation, *, input) -> AgentRun:
+    """A run that the clock asks for: the same checks, but for a person's rights and limits."""
+    pipeline = pipelines.find(operation)
+    with transaction.atomic():
+        lock_product(product_id)
+        product = Product.objects.select_related("workspace").get(pk=product_id)
+        if not pipeline.concurrent:
+            _check_no_active(product, operation)
+        pipeline.prepare(product, input)
+        _check_can_start(product, pipeline)
+        return _create(product, pipeline, input=input, trigger=Trigger.SCHEDULED, user=None)
+
+
+def _create(product, pipeline, *, input, trigger, user) -> AgentRun:
+    """Call under the product lock, after the checks."""
+    number = _next_number(product)
+    now = timezone.now()
+    run = AgentRun(
+        workspace_id=product.workspace_id,
+        product=product,
+        operation=pipeline.name,
+        title=pipeline.title(product, input)[:200],
+        trigger=trigger,
+        requested_by=user,
+        input=input,
+        number=number,
+        ref=_ref(product, number),
+        prompt_version=pipeline.prompt_version,
+        queued_at=now,
+        dispatched_at=now,
+    )
+    _save_active(run, force_insert=True)
+    RunStage.objects.bulk_create(
+        RunStage(run=run, position=position, name=stage.name, label=stage.label)
+        for position, stage in enumerate(pipeline.stages, start=1)
+    )
+    lifecycle.emit_run(run)
+    run.save()
+    pipeline.on_start(run)
+    _dispatch(run)
     return run
 
 

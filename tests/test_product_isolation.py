@@ -56,6 +56,7 @@ WRITES = {
     ("patch", f"{ENTRIES}/<uuid:entry_id>"): {"value": 2},
     ("delete", f"{ENTRIES}/<uuid:entry_id>"): None,
     ("post", f"{P}/weekly-reports"): {},
+    ("post", f"{P}/weekly-reports/<uuid:report_id>/insights"): None,
     ("post", f"{C}/fact-check"): {"version": 2},
     ("patch", P): {"name": "Renamed"},
     ("delete", P): {"confirm_name": "LaunchKit"},

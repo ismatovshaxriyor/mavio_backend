@@ -19,7 +19,7 @@ from apps.notifications.models import Category
 from apps.notifications.services import notify
 from apps.products.locking import lock_product, product_write
 from apps.products.models import Product, ProductStatus
-from apps.reports import figures, goals
+from apps.reports import ai, figures, goals
 from apps.reports.definitions import METRICS
 from apps.reports.models import Goal, WeeklyReport
 from apps.reports.periods import period
@@ -148,6 +148,9 @@ def _make_due(product_id, week: date) -> None:
         if WeeklyReport.objects.filter(product=product, week_start=week).exists():
             return
         report = _store(product, week, TICK_NAME)
+        # Only of the newest week: catching up spends nothing on the old ones.
+        if week == last_finished_week(product):
+            ai.offer(product, report)
         # One notice, of the newest week only: catching up does not flood.
         if week == last_finished_week(product):
             notify(

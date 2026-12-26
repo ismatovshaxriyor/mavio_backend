@@ -357,8 +357,12 @@ The response adds `effective_content_language`.
 - `content_language`: `uz` (Uzbek, Latin script), `ru`, `en-US`, or `""` for the workspace's default. **It applies to the next
   analysis**: proposed texts are written in it; evidence quotes stay as in the source.
 - Days are `monday` to `sunday`; times `HH:MM` in the product's time zone.
-- The schedules and switches are saved for later: **nothing is scheduled or prepared
-  automatically yet.** Say so in the UI.
+- `auto_weekly_report`: AI writes about each new weekly report (`reports.md`), in a run with
+  `operation` `weekly_report`, `trigger` `scheduled` and `requested_by` null.
+  `notify_recommendations`: notify of its recommendations.
+- The other schedules and switches are saved for later: nothing else is scheduled or prepared
+  automatically yet (`report_day` and `report_time` included: the report comes when the week
+  ends). Say so in the UI.
 - The other fields of screen 181 live elsewhere: tone in `P/brand`, time zone on the product, budget
   cap in `W/budget`.
 

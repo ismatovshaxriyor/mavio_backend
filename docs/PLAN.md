@@ -241,6 +241,7 @@ Har bosqich o'z testlari, migratsiyasi va API hujjati bilan tugaydi.
 | 7c | Ziddiyat ogohlantirishi | Post matni yoki vaqti tasdiqlangan faktga zid bo'lsa, so'raydi (vaqt, joy, narx, muddat, shart va h.k.), to'xtatmaydi | Har xil biznes va uch tilda sinov: nechtasi topildi, nechtasi bekorchi |
 | 8a | Hisobot va maqsadlar | Metrikalar, bajarilish, maqsadlar, o'zgarmas haftalik hisobot, CSV, hammasi AI'siz | Noma'lum raqam hech qayerda `0` emas; bitta haftaga bitta hisobot, ikki worker bilan ham |
 | 8b | Xulosa va tavsiyalar | AI xulosasi, insight, tavsiya, reja o'zgarishi taklifi | Har bir xulosa hisobotdagi raqamga bog'langan; AI ishlamasa ham hisobot to'liq chiqadi |
+| 8c | Bosh sahifa va qolgan ekranlar | `W/overview`, `P/overview`, Mavio bajaradigan vazifalar, haftalik reja yakuni | `docs/api/screens.md` da `planned` ekran qolmaydi yoki sababi yozilgan |
 | 9 | Ishga tushirish | Prod compose, zaxira va tiklash, monitoring, yuklama va xavfsizlik tekshiruvi, OpenAPI yakuni | Staging'da to'liq oqim o'tadi |
 
 Birinchi ko'rsatsa bo'ladigan natija 6-bosqich oxirida: mahsulotdan haqiqiy Telegram postgacha. Tasdiqdan keyin **0-bosqichdan** boshlayman va har bosqich oxirida natijani ko'rsataman.

@@ -22,7 +22,13 @@ from apps.intelligence.models import (
     KnowledgeSource,
 )
 from apps.publishing.models import Publication
-from apps.reports.models import Goal, KpiEntry, WeeklyReport
+from apps.reports.models import (
+    Goal,
+    KpiEntry,
+    Recommendation,
+    ReportSummary,
+    WeeklyReport,
+)
 from apps.strategy import drafts, plan_content, plan_drafts
 from apps.strategy.models import SectionSuggestion
 from apps.tasks.models import Task
@@ -295,6 +301,16 @@ def fill_product(product) -> dict:
         "goal_id": goal.pk,
         "entry_id": entry.pk,
         "report_id": report.pk,
+        "recommendation_id": Recommendation.objects.create(
+            summary=ReportSummary.objects.create(
+                report=report, product=report.product, status="ready", language="en-US"
+            ),
+            product=report.product,
+            text="Publish on Friday",
+            action="task",
+            details={"title": "A post", "description": "Write it", "type": "research"},
+            grounds=["published_posts"],
+        ).pk,
         "run_id": run.pk,
         "version_id": version.pk,
         "other_id": version.pk,

@@ -83,7 +83,17 @@ class Message(TimeStampedUUIDModel):
 class Proposal(TimeStampedUUIDModel):
     """A card: what Mavio prepared. Nothing exists until its owner confirms it."""
 
-    message = models.ForeignKey(Message, models.CASCADE, related_name="proposals")
+    # A card of a conversation (its owner's alone), or of a report's recommendation (the
+    # team's, like the report).
+    message = models.ForeignKey(
+        Message, models.CASCADE, null=True, blank=True, related_name="proposals"
+    )
+    recommendation = models.ForeignKey(
+        "reports.Recommendation", models.CASCADE, null=True, blank=True, related_name="cards"
+    )
+    product = models.ForeignKey(
+        "products.Product", models.CASCADE, null=True, blank=True, related_name="+"
+    )  # of a recommendation's card
     kind = models.CharField(max_length=15, choices=ProposalKind)
     status = models.CharField(max_length=9, choices=ProposalStatus, default=ProposalStatus.OPEN)
     data = models.JSONField()  # what would be created; after confirming, what was
@@ -95,8 +105,21 @@ class Proposal(TimeStampedUUIDModel):
     class Meta:
         ordering = ("created_at", "pk")
         constraints = [
-            models.UniqueConstraint(fields=["message", "fingerprint"], name="chat_card_once")
+            models.UniqueConstraint(fields=["message", "fingerprint"], name="chat_card_once"),
+            models.CheckConstraint(
+                condition=Q(message__isnull=False, recommendation__isnull=True)
+                | Q(
+                    message__isnull=True,
+                    recommendation__isnull=False,
+                    product__isnull=False,
+                ),
+                name="chat_card_origin",
+            ),
         ]
 
     def __str__(self):
-        return f"{self.kind} proposal of {self.message_id}"
+        return f"{self.kind} proposal of {self.message_id or self.recommendation_id}"
+
+    @property
+    def product_of(self):
+        return self.product_id or self.message.conversation.product_id

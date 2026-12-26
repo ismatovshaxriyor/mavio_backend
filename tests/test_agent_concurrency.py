@@ -232,6 +232,7 @@ def test_only_chat_turns_may_run_beside_each_other():
         "generate_strategy",
         "generate_weekly_plan",
         "revise_strategy_section",
+        "weekly_report",
     ],
 )
 def test_two_workers_cannot_both_make_an_active_run(operation):

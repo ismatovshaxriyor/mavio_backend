@@ -5,6 +5,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.chat.serializers import ProposalSerializer
 from apps.core.client_ip import client_ip_or_none
 from apps.core.idempotency import idempotent
 from apps.core.pagination import CursorPagination
@@ -17,9 +18,9 @@ from apps.products.api import (
     validated,
     write_errors,
 )
-from apps.reports import export, figures, goals, periods, serializers, services, weekly
+from apps.reports import ai, export, figures, goals, periods, serializers, services, weekly
 from apps.reports.definitions import METRICS
-from apps.reports.models import Goal, KpiEntry, WeeklyReport
+from apps.reports.models import Goal, KpiEntry, Recommendation, WeeklyReport
 from apps.workspaces.access import accessible_products, get_workspace_or_404
 
 _GOAL = serializers.GoalProgressSerializer
@@ -289,10 +290,86 @@ class ExportView(APIView):
         query = validated(serializers.ExportSerializer, request.query_params)
         delimiter = ";" if query["separator"] == "semicolon" else ","
         response = HttpResponse(
-            export.csv_of(report, product, delimiter=delimiter),
+            export.csv_of(report, product, delimiter=delimiter, language=request.user.lang_id),
             content_type="text/csv; charset=utf-8",
         )
         name = f"weekly-report-{report.week_start}-v{report.version}.csv"
         response["Content-Disposition"] = f'attachment; filename="{name}"'
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+class InsightsView(APIView):
+    @endpoint(
+        request=None,
+        responses={202: serializers.WeeklyReportDetailSerializer},
+        errors=write_errors(
+            c402="ai_budget_exceeded",
+            c409="nothing_to_report, agent_paused, run_in_progress",
+            c429="throttled",
+            c503="ai_not_configured, service_unavailable",
+        ),
+        tags=_TAGS,
+    )
+    def post(self, request, product_id, report_id):
+        _report(request, product_id, report_id)
+        product_for(request, product_id, "content.edit")
+        ai.request(request.user, product_id, report_id)
+        _, report = _report(request, product_id, report_id)
+        body = serializers.WeeklyReportDetailSerializer(report).data
+        return Response(body, status=status.HTTP_202_ACCEPTED)
+
+
+class RecommendationPagination(CursorPagination):
+    ordering = ("-created_at", "-id")
+
+
+class RecommendationListView(APIView):
+    serializer_class = serializers.RecommendationSerializer
+    pagination_class = RecommendationPagination
+
+    @endpoint(
+        responses={200: serializers.RecommendationSerializer(many=True)},
+        errors={**READ_ERRORS, 400: "validation_error"},
+        parameters=[serializers.RecommendationFilterSerializer],
+        tags=_TAGS,
+    )
+    def get(self, request, product_id):
+        product = product_for(request, product_id)
+        query = validated(serializers.RecommendationFilterSerializer, request.query_params)
+        found = Recommendation.objects.filter(product=product, **query)
+        found = found.select_related("summary__report").prefetch_related("cards")
+        paginator = RecommendationPagination()
+        page = paginator.paginate_queryset(found, request, view=self)
+        data = serializers.RecommendationSerializer(page, many=True).data
+        return paginator.get_paginated_response(data)
+
+
+def _recommendation(request, recommendation_id):
+    item = ai.recommendation(request.user, recommendation_id)
+    return Response(serializers.RecommendationSerializer(item).data)
+
+
+class TakeView(APIView):
+    @endpoint(
+        request=None,
+        responses={200: ProposalSerializer},
+        errors=write_errors(c409="recommendation_dismissed, recommendation_not_applicable"),
+        tags=_TAGS,
+    )
+    def post(self, request, recommendation_id):
+        card = ai.take(request.user, recommendation_id)
+        product = ai.recommendation(request.user, recommendation_id).product
+        return Response(ProposalSerializer(card, context={"product": product}).data)
+
+
+class DismissRecommendationView(APIView):
+    @endpoint(
+        request=None,
+        responses={200: serializers.RecommendationSerializer},
+        errors=write_errors(c409="recommendation_taken"),
+        tags=_TAGS,
+    )
+    def post(self, request, recommendation_id):
+        ai.dismiss(request.user, recommendation_id)
+        return _recommendation(request, recommendation_id)

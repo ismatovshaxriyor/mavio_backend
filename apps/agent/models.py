@@ -72,6 +72,7 @@ class Trigger(models.TextChoices):
     ONBOARDING = "onboarding"
     KNOWLEDGE_BASE = "knowledge_base"
     MANUAL = "manual"
+    SCHEDULED = "scheduled"  # by the clock, for nobody in particular
 
 
 class AgentRun(TimeStampedUUIDModel):
