@@ -6,7 +6,7 @@ Guide for the frontend. It describes only what exists today.
 onboarding, knowledge sources, facts, conflicts, audiences, competitors, brand guidelines, goals,
 the AI budget with its usage pages, agent runs with live progress, agent controls, the website and
 source analysis, the marketing strategy, weekly plans, tasks and the calendar. The analysis, the
-strategy and weekly plans use AI. Content, chat, Telegram, reports and overviews are not available.
+strategy and weekly plans use AI. Tracked links, chat, reports and overviews are not available.
 
 | File | Contents |
 |---|---|
@@ -22,6 +22,8 @@ strategy and weekly plans use AI. Content, chat, Telegram, reports and overviews
 | `weekly-plans.md` | Weekly plans: generation, editing, approval, pause |
 | `tasks.md` | Tasks, their states, dependencies and approvals |
 | `content.md` | Posts: versions, Telegram text, images, checks, generation and revision |
+| `telegram.md` | Connecting a bot and a channel, activity |
+| `publishing.md` | Sending posts, their states, recovery, pause and resume |
 | `calendar.md` | The calendar of a product |
 | `screens.md` | Every UI screen number with its endpoints |
 | `openapi.yaml` | Generated schema for types and clients |

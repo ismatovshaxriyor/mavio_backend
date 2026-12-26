@@ -4,8 +4,8 @@ Screens 72 to 82, 89 and 91. `P` = `/api/v1/products/{product_id}`, `T` = `P/tas
 Reading: any member of the product. Everything that writes: `content.edit`; approving a time:
 `content.approve` (owner, admin).
 
-Content, publishing and Telegram do not exist yet, and Mavio cannot execute tasks yet. Such a task
-says why in `cannot_run_reason`; nothing is ever reported as published.
+A publishing task is completed when its post is published (`publishing.md`). Such a task is not
+"run": it says why in `cannot_run_reason`.
 
 ## The object
 
@@ -98,5 +98,5 @@ on it stays blocked until its `depends_on` is changed.
 
 ## Not available yet
 
-"Run now" for Mavio's other kinds of task, publishing and publication records, Telegram errors and the board's
+"Run now" for Mavio's other kinds of task and the board's
 drag-and-drop between states (use the endpoints above).

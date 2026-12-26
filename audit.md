@@ -22,7 +22,11 @@ Actions today: `workspace.created`, `workspace.updated`, `member.invited`, `invi
 `weekly_plan.approved`, `weekly_plan.rejected`, `weekly_plan.paused`, `weekly_plan.resumed`,
 `task.approved`, `task.cancelled`, `content.submitted`, `content.approved`,
 `content.changes_requested`, `content.scheduled`, `content.unscheduled`,
-`content.approval_ended` (a change ended an approval). `source.added` has `actor_type: "agent"` when the
+`content.approval_ended` (a change ended an approval), `telegram.token_saved`,
+`telegram.channel_saved`, `telegram.verified`, `telegram.health_changed`, `telegram.test_post`,
+`telegram.preferences_saved`, `telegram.disconnected`, `publication.published`,
+`publication.failed`, `publication.blocked`, `publication.uncertain`,
+`publication.marked_published`, `publication.confirmed_not_sent`. `source.added` has `actor_type: "agent"` when the
 analysis added the website.
 More arrive with later modules, so show `summary` and tolerate unknown values.
 
