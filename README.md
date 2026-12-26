@@ -4,8 +4,9 @@ Guide for the frontend. It describes only what exists today.
 
 **Status:** accounts, workspaces, members, invitations, notifications, audit history, products,
 onboarding by hand, knowledge sources, facts, conflicts, audiences, competitors, brand guidelines
-and goals work. There is no AI yet: website pages are read into text, but nothing is extracted from
-them automatically. Agent runs, strategy, content, Telegram, reports and overviews are not available.
+goals and the AI budget with its usage pages work. No feature calls AI yet: website pages are read
+into text, but nothing is extracted from them automatically, so usage stays at zero. Agent runs,
+strategy, content, Telegram, reports and overviews are not available.
 
 | File | Contents |
 |---|---|
@@ -15,6 +16,7 @@ them automatically. Agent runs, strategy, content, Telegram, reports and overvie
 | `audit.md` | Audit history |
 | `products.md` | Products, icons, archive and delete, onboarding, goals |
 | `intelligence.md` | Knowledge sources, facts, conflicts, audiences, competitors, brand |
+| `usage.md` | AI budget, usage and billing |
 | `screens.md` | Every UI screen number with its endpoints |
 | `openapi.yaml` | Generated schema for types and clients |
 | `CHANGELOG.md` | What changed; breaking changes are marked |
@@ -87,6 +89,7 @@ Codes specific to an endpoint are listed in the module files.
 | 400 | `parse_error` | The body is not valid JSON | |
 | 400 | `bad_request` | The request was rejected | |
 | 401 | `not_authenticated` | No session: send the user to sign-in | |
+| 402 | `ai_budget_exceeded` | The monthly AI budget is used up; only AI actions stop. Do not retry | `scope`, `resets_at` and more, see `usage.md` |
 | 403 | `permission_denied` | The role does not allow this action | |
 | 403 | `csrf_failed` | CSRF token missing or wrong | |
 | 404 | `not_found` | Does not exist, or you may not see it | |
@@ -97,6 +100,7 @@ Codes specific to an endpoint are listed in the module files.
 | 413 | `file_too_large` | The upload is over its size limit | |
 | 429 | `throttled` | Too many requests | `{"retry_after": 30}` (seconds, also in `Retry-After`) |
 | 500 | `server_error` | Our fault; report the request id | |
+| 503 | `ai_not_configured` | AI features are not set up on this server yet | |
 | 503 | `service_unavailable` | Temporarily unable to process sign-in style requests; retry later | |
 
 Requests and responses are JSON, except uploads and downloads.

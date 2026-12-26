@@ -3322,6 +3322,7 @@ paths:
           - onboarding.finished
           - goal.changed
           - brand.changed
+          - budget.changed
           type: string
           minLength: 1
         description: |-
@@ -3348,6 +3349,7 @@ paths:
           * `onboarding.finished` - Onboarding Finished
           * `goal.changed` - Goal Changed
           * `brand.changed` - Brand Changed
+          * `budget.changed` - Budget Changed
       - in: query
         name: actor_type
         schema:
@@ -3423,6 +3425,134 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: permission_denied, email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/workspaces/{workspace_id}/billing:
+    get:
+      operationId: workspaces_billing_retrieve
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - usage
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Billing'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/workspaces/{workspace_id}/budget:
+    get:
+      operationId: workspaces_budget_retrieve
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - usage
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Budget'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    put:
+      operationId: workspaces_budget_update
+      parameters:
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - usage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BudgetWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Budget'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
         '404':
           content:
             application/json:
@@ -4427,6 +4557,210 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: service_unavailable
+  /api/v1/workspaces/{workspace_id}/usage:
+    get:
+      operationId: workspaces_usage_retrieve
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: string
+          minLength: 1
+          pattern: ^20\d\d-(0[1-9]|1[0-2])$
+        description: YYYY-MM
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - usage
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageOverview'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+  /api/v1/workspaces/{workspace_id}/usage/products:
+    get:
+      operationId: workspaces_usage_products_retrieve
+      parameters:
+      - in: query
+        name: month
+        schema:
+          type: string
+          minLength: 1
+          pattern: ^20\d\d-(0[1-9]|1[0-2])$
+        description: YYYY-MM
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - usage
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageProducts'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+  /api/v1/workspaces/{workspace_id}/usage/records:
+    get:
+      operationId: workspaces_usage_records_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: model
+        schema:
+          enum:
+          - reasoning-standard
+          - fast-extract
+          type: string
+          minLength: 1
+        description: |-
+          * `reasoning-standard` - Reasoning
+          * `fast-extract` - Fast
+      - in: query
+        name: operation
+        schema:
+          enum:
+          - product_analysis
+          - strategy_planning
+          - content_generation
+          - reporting
+          - chat
+          type: string
+          minLength: 1
+        description: |-
+          * `product_analysis` - Product Analysis
+          * `strategy_planning` - Strategy Planning
+          * `content_generation` - Content Generation
+          * `reporting` - Reporting
+          * `chat` - Chat
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: product
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date-time
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - usage
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUsageRecordList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
 components:
   schemas:
     AccountLinkRequest:
@@ -4468,6 +4802,7 @@ components:
       - onboarding.finished
       - goal.changed
       - brand.changed
+      - budget.changed
       type: string
       description: |-
         * `workspace.created` - Workspace Created
@@ -4493,6 +4828,7 @@ components:
         * `onboarding.finished` - Onboarding Finished
         * `goal.changed` - Goal Changed
         * `brand.changed` - Brand Changed
+        * `budget.changed` - Budget Changed
     Actor:
       type: object
       properties:
@@ -4657,6 +4993,51 @@ components:
       - product_id
       - summary
       - target
+    Billing:
+      type: object
+      properties:
+        plan:
+          $ref: '#/components/schemas/Plan'
+        period_start:
+          type: string
+          format: date-time
+        period_end:
+          type: string
+          format: date-time
+        product_count:
+          type: integer
+        ai_budget:
+          $ref: '#/components/schemas/BillingBudget'
+        invoices:
+          type: array
+          items: {}
+          description: Always empty.
+      required:
+      - ai_budget
+      - invoices
+      - period_end
+      - period_start
+      - plan
+      - product_count
+    BillingBudget:
+      type: object
+      properties:
+        currency:
+          type: string
+        limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        spent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,6})?$
+          nullable: true
+      required:
+      - currency
+      - limit
+      - spent
     BlankEnum:
       enum:
       - ''
@@ -4699,6 +5080,47 @@ components:
           maxItems: 50
       required:
       - tone
+    Budget:
+      type: object
+      properties:
+        currency:
+          type: string
+        monthly_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        product_limits:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductCap'
+        warning_thresholds:
+          type: array
+          items:
+            type: integer
+        period_end:
+          type: string
+          format: date-time
+      required:
+      - currency
+      - monthly_limit
+      - period_end
+      - product_limits
+      - warning_thresholds
+    BudgetWriteRequest:
+      type: object
+      properties:
+        monthly_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        product_limits:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductLimitRequest'
+      required:
+      - monthly_limit
+      - product_limits
     BusinessModelEnum:
       enum:
       - b2b_saas_subscription
@@ -5385,6 +5807,14 @@ components:
       description: |-
         * `website` - Website
         * `manual` - Manual
+    ModelAliasEnum:
+      enum:
+      - reasoning-standard
+      - fast-extract
+      type: string
+      description: |-
+        * `reasoning-standard` - Reasoning
+        * `fast-extract` - Fast
     MyInvitation:
       type: object
       properties:
@@ -5522,6 +5952,35 @@ components:
       - met
       - missing
       - step
+    OperationEnum:
+      enum:
+      - product_analysis
+      - strategy_planning
+      - content_generation
+      - reporting
+      - chat
+      type: string
+      description: |-
+        * `product_analysis` - Product Analysis
+        * `strategy_planning` - Strategy Planning
+        * `content_generation` - Content Generation
+        * `reporting` - Reporting
+        * `chat` - Chat
+    OperationUsage:
+      type: object
+      properties:
+        operation:
+          $ref: '#/components/schemas/OperationEnum'
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,6})?$
+        calls:
+          type: integer
+      required:
+      - calls
+      - cost
+      - operation
     OriginEnum:
       enum:
       - source
@@ -5802,6 +6261,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Source'
+    PaginatedUsageRecordList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageRecord'
     PaginatedWorkspaceList:
       type: object
       required:
@@ -6009,6 +6487,19 @@ components:
       - email
       - full_name
       - id
+    Plan:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+      required:
+      - code
+      - name
+      - status
     Preference:
       type: object
       properties:
@@ -6119,6 +6610,37 @@ components:
       - onboarding_completed
       - updated_at
       - workspace_id
+    ProductCap:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        monthly_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - monthly_limit
+      - name
+      - product_id
+    ProductLimitRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        monthly_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - monthly_limit
+      - product_id
     ProductRef:
       type: object
       properties:
@@ -6138,6 +6660,60 @@ components:
       description: |-
         * `active` - Active
         * `archived` - Archived
+    ProductUsage:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        deleted:
+          type: boolean
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,6})?$
+        tokens:
+          $ref: '#/components/schemas/Tokens'
+      required:
+      - cost
+      - deleted
+      - name
+      - product_id
+      - tokens
+    ProductUsageWithCap:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        deleted:
+          type: boolean
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,6})?$
+        tokens:
+          $ref: '#/components/schemas/Tokens'
+        monthly_limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - cost
+      - deleted
+      - monthly_limit
+      - name
+      - product_id
+      - tokens
     ProductWriteRequest:
       type: object
       properties:
@@ -6251,6 +6827,14 @@ components:
         * `admin` - Admin
         * `editor` - Editor
         * `viewer` - Viewer
+    ScopeEnum:
+      enum:
+      - workspace
+      - products
+      type: string
+      description: |-
+        * `workspace` - workspace
+        * `products` - products
     Session:
       type: object
       properties:
@@ -6572,6 +7156,22 @@ components:
           maxLength: 200
       required:
       - token
+    Tokens:
+      type: object
+      properties:
+        input:
+          type: integer
+        cache_read:
+          type: integer
+        cache_write:
+          type: integer
+        output:
+          type: integer
+      required:
+      - cache_read
+      - cache_write
+      - input
+      - output
     ToneEnum:
       enum:
       - clear_technical
@@ -6605,6 +7205,146 @@ components:
           type: integer
       required:
       - unread
+    UsageOverview:
+      type: object
+      properties:
+        month:
+          type: string
+        period_start:
+          type: string
+          format: date-time
+        period_end:
+          type: string
+          format: date-time
+        scope:
+          $ref: '#/components/schemas/ScopeEnum'
+        currency:
+          type: string
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,6})?$
+        reserved:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,6})?$
+        limit:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        remaining:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,6})?$
+          nullable: true
+        tokens:
+          $ref: '#/components/schemas/Tokens'
+        by_product:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductUsage'
+        by_operation:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperationUsage'
+      required:
+      - by_operation
+      - by_product
+      - cost
+      - currency
+      - limit
+      - month
+      - period_end
+      - period_start
+      - remaining
+      - reserved
+      - scope
+      - tokens
+    UsageProducts:
+      type: object
+      properties:
+        month:
+          type: string
+        currency:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductUsageWithCap'
+      required:
+      - currency
+      - month
+      - results
+    UsageRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        operation:
+          $ref: '#/components/schemas/OperationEnum'
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        product_name:
+          type: string
+          nullable: true
+          readOnly: true
+        model:
+          $ref: '#/components/schemas/ModelAliasEnum'
+        input_tokens:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        cache_read_tokens:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        cache_write_tokens:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        output_tokens:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,6})?$
+        status:
+          $ref: '#/components/schemas/UsageRecordStatusEnum'
+        run_id:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - cost
+      - created_at
+      - id
+      - model
+      - operation
+      - product_id
+      - product_name
+      - run_id
+      - status
+    UsageRecordStatusEnum:
+      enum:
+      - recorded
+      - partial
+      - estimated
+      type: string
+      description: |-
+        * `recorded` - Recorded
+        * `partial` - Partial
+        * `estimated` - Estimated
     Workspace:
       type: object
       description: 'Serializes the user''s membership: the workspace as that member

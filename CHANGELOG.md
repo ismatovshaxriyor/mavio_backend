@@ -4,6 +4,13 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- AI budget and usage (`usage.md`): `GET /workspaces/{id}/usage`, `/usage/products`,
+  `/usage/records`, `GET` and `PUT /budget`, `GET /billing`. Every workspace has a monthly limit,
+  50.00 USD by default. Money is a string in USD; token counts are never a measure of the limit.
+- New error codes `ai_budget_exceeded` (402) and `ai_not_configured` (503); no endpoint returns
+  them yet.
+- `budget` notifications at 80, 90 and 100%, new audit action `budget.changed`.
+
 - Products: list, create, update, archive, restore, delete and icon; onboarding state and finish;
   marketing goals (`products.md`).
 - Product Intelligence: knowledge sources (website, page, document, note), facts, conflicts,
