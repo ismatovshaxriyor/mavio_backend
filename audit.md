@@ -22,7 +22,7 @@ Actions today: `workspace.created`, `workspace.updated`, `member.invited`, `invi
 `weekly_plan.approved`, `weekly_plan.rejected`, `weekly_plan.paused`, `weekly_plan.resumed`,
 `task.approved`, `task.cancelled`, `content.submitted`, `content.approved`,
 `content.changes_requested`, `content.scheduled`, `content.unscheduled`,
-`content.approval_ended` (a change ended an approval), `telegram.token_saved`,
+`content.approval_ended` (a change ended an approval), `proposal.confirmed` (a card of Ask Mavio), `telegram.token_saved`,
 `telegram.channel_saved`, `telegram.verified`, `telegram.health_changed`, `telegram.test_post`,
 `telegram.preferences_saved`, `telegram.disconnected`, `publication.published`,
 `publication.failed`, `publication.blocked`, `publication.uncertain`,

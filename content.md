@@ -92,6 +92,7 @@ changes; `pillar` and `post_type` belong to the post.
 - `POST C/restore` `{version, from_version}`: the old text and image as a **new** version.
 - `POST C/duplicate`: a new post with a copy of the text and image, without task or plan.
 - `source`: `manual`, `edit`, `generated`, `revision`, `restore`, `duplicate`, `image`.
+- `proposal_id`: the card of Ask Mavio this version was confirmed from, or `null` (`chat.md`).
 - `notes`: what the reviewer should check, written by the server or Mavio. Editing the text by
   hand clears them.
 

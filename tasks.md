@@ -20,7 +20,7 @@ A publishing task is completed when its post is published (`publishing.md`). Suc
   "scheduled_at": "2027-01-06T05:00:00Z", "deadline_at": null,
   "requires_approval": true, "approved": true, "approved_by": "Alex",
   "cannot_run_reason": null, "overdue": false,
-  "result_note": "", "completed_at": null, "version": 3,
+  "result_note": "", "completed_at": null, "proposal_id": null, "version": 3,
   "created_at": "…", "updated_at": "…"
 }
 ```
