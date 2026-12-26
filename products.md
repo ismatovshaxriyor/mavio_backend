@@ -33,13 +33,16 @@ you: `404 not_found`. These errors are not repeated below.
   "status": "active",
   "archived_at": null,
   "onboarding_completed": false,
+  "pending_approvals": 0,
+  "telegram_status": "not_connected",
   "created_at": "2026-12-26T05:15:18.999572Z",
   "updated_at": "2026-12-26T05:15:18.999671Z"
 }
 ```
 
 `status`: `active` or `archived`. `domain` comes from `website_url`. `icon_url` is a path on the API
-host that changes when the icon changes.
+host that changes when the icon changes. `pending_approvals` is what waits for a person;
+`telegram_status` is `not_connected` or the connection's status (`telegram.md`).
 
 ## GET W/products
 

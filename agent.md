@@ -360,9 +360,9 @@ The response adds `effective_content_language`.
 - `auto_weekly_report`: AI writes about each new weekly report (`reports.md`), in a run with
   `operation` `weekly_report`, `trigger` `scheduled` and `requested_by` null.
   `notify_recommendations`: notify of its recommendations.
-- The other schedules and switches are saved for later: nothing else is scheduled or prepared
-  automatically yet (`report_day` and `report_time` included: the report comes when the week
-  ends). Say so in the UI.
+- `report_day`, `report_time`: when the automatic weekly report of the finished week is made.
+- `planning_day`, `planning_time` and `auto_content_drafts` are saved for later: nothing is
+  planned or drafted by itself yet. Say so in the UI.
 - The other fields of screen 181 live elsewhere: tone in `P/brand`, time zone on the product, budget
   cap in `W/budget`.
 

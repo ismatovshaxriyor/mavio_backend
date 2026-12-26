@@ -24,6 +24,7 @@ strategy and weekly plans use AI. Chat, reports and overviews are not available.
 | `content.md` | Posts: versions, Telegram text, images, checks, generation and revision |
 | `telegram.md` | Connecting a bot and a channel, activity |
 | `publishing.md` | Sending posts, their states, recovery, pause and resume |
+| `overview.md` | The two home screens |
 | `reports.md` | Reports, weekly reports, goal progress, CSV |
 | `chat.md` | Ask Mavio: conversations, answers, search |
 | `tracking.md` | Tracked links, clicks, numbers, integration health |

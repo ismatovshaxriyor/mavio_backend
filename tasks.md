@@ -26,12 +26,32 @@ A publishing task is completed when its post is published (`publishing.md`). Suc
 ```
 
 The single task adds `history` (action, states, who, when) and `required_by` (open tasks that wait
-for it, directly or through others).
+for it, directly or through others). It also adds:
+
+- `posts`: the task's posts `{id, number, title, status, current_version}`.
+- `run`: Mavio's latest run for it, or `null`:
+  `{id, status, error_code, retryable, stages: [{name, label, status}], started_at, finished_at}`.
+  Follow it at `/runs/{id}/events` (screen 78).
 
 - `type`: `research`, `content_creation`, `content_review`, `publishing`, `performance_analysis`,
   `strategy_review`, `manual_action`. `priority`: `high`, `medium`, `low`. `channel`: `telegram`,
   `none`. `assignee.type`: `mavio`, `user`.
 - `cannot_run_reason`: `publishing_unavailable`, `mavio_cannot_run`, or `null`.
+
+## What Mavio runs
+
+Only `content_creation`: it writes the post as a draft. A person reads it and sends it for review
+(`POST content/{id}/submit`), which makes the task `waiting_for_approval`; approving the post
+completes it.
+
+`research`, `content_review`, `performance_analysis`, `strategy_review` and `manual_action` of
+Mavio are `mavio_cannot_run`: offer them to a person (`PATCH` with `assignee_type: "user"`).
+`publishing` is `publishing_unavailable`: it is not run, it completes when its post is published.
+
+**When the writing fails** the task is `failed`. If `run.retryable`, `POST /runs/{run.id}/retry`
+goes on in the same draft and the task is `in_progress` again. `POST T/retry` instead resets the
+task, and the next `start` writes a new draft; the old run then answers `409 run_not_retryable`.
+Stopping or cancelling the task (`POST T/cancel`) also stops its run.
 - Send the current `version` with every change; `409 version_conflict` if it is old.
 - Times are UTC. Send them with an offset (`Z` or `+05:00`); show them in the product's time zone.
 
@@ -98,5 +118,5 @@ on it stays blocked until its `depends_on` is changed.
 
 ## Not available yet
 
-"Run now" for Mavio's other kinds of task and the board's
+"Run now" for Mavio's other kinds of task (above) and the board's
 drag-and-drop between states (use the endpoints above).
