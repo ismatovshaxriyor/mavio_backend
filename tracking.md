@@ -86,16 +86,17 @@ Every number has one shape:
 { "value": 142, "status": "measured", "source": "mavio_link_tracker", "reason": null }
 ```
 
-`value` is `null` unless `status` is `measured`. **Never show `null` as 0.**
+`value` is `null` unless `status` is `measured` or `manual`. **Never show `null` as 0.**
 
 | `status` | `reason` |
 |---|---|
-| `measured` | |
-| `unavailable` | `no_published_link`, `not_published_yet`, `no_tracked_link`, `no_entries` (manual goals), `not_measured_yet` |
+| `measured` | `partly_before_tracking`, `partly_before_product` (reports) |
+| `manual` | entered or confirmed by a person (`reports.md`) |
+| `unavailable` | `no_published_link`, `not_published_yet`, `no_tracked_link`, `no_entries` (manual goals), `not_started`, and in `reports.md`: `before_tracking`, `before_product`, `not_supported`, `no_planned_tasks`, `no_resolved_publications`, `no_approvals_after_review` |
 | `not_configured` | `no_tracking_domain`, `tracking_off` |
 
 Where: `P/tracking` (`clicks`), `P/links` (`clicks`), `P/publications/{id}` (`clicks`, screen 114),
-goals (`current`: this week for a weekly goal, else since the goal was made).
+goals (`current`) and every report (`reports.md`).
 
 `P/links/{id}` has `days`: `day` (in the product's time zone), `clicks`, `repeats`, `bots`,
 `previews`, `heads`, `before_publication`, `tests`. Only `clicks` is a click.

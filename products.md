@@ -234,8 +234,8 @@ Screens: 20, 22.
 | `is_primary` | one goal at most; setting it moves the mark. The first goal gets it by default |
 
 **Telegram post views, reactions and subscriber growth are not offered**, although screen 20 lists
-them: they cannot be measured in this version. `current` is measured for `tracked_clicks` only
-(shape and reasons in `tracking.md`); never show a `null` value as 0.
+them: they cannot be measured in this version. Each goal has `current` (a metric, `tracking.md`)
+and `progress` (window, percent, pace; `reports.md`); never show a `null` value as 0.
 
 - `GET P/goals` (paginated), `GET P/goals/{id}`: any member with access.
 - `POST P/goals` (`201`), `PATCH P/goals/{id}`, `DELETE P/goals/{id}` (`204`): `content.edit`.
