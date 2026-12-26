@@ -4,55 +4,10 @@
 	email {$ACME_EMAIL}
 }
 
-(common) {
-	encode gzip
-	request_body {
-		max_size 12MB
-	}
-	header {
-		-Server
-		X-Content-Type-Options nosniff
-	}
-}
+import api.caddy
 
 {$API_HOST} {
-	import common
-
-	# `route` keeps this order. Outside it Caddy runs `handle` before `respond`, and the
-	# refusals below would never be reached: the admin would be open to everybody.
-	route {
-		# No access log for tracked links anywhere: they are served on their own host only.
-		@links path /lk /lk/*
-		respond @links 404
-
-		# Readiness names internal dependencies; the monitor reads it from inside.
-		respond /readyz 404
-
-		@outsiders {
-			path /admin /admin/*
-			not remote_ip {$ADMIN_ALLOWED_IPS:127.0.0.1/32}
-		}
-		respond @outsiders 404
-
-		handle_path /static/* {
-			root * /srv/static
-			file_server
-		}
-
-		header /api/* Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
-		reverse_proxy web:8000
-	}
-
-	log {
-		output stdout
-		format filter {
-			wrap json
-			# One-time tokens and search words travel in query strings.
-			request>uri regexp \?.* ?…
-			request>headers delete
-			resp_headers delete
-		}
-	}
+	import api
 }
 
 # Short links. No `log` directive: readers' addresses are written nowhere.

@@ -122,8 +122,8 @@ def test_the_proxy_refuses_before_it_forwards():
     dead, and the admin open to everybody. This reads the file; it does not run Caddy."""
     from pathlib import Path
 
-    text = (Path(__file__).parent.parent / "deploy" / "Caddyfile").read_text()
-    api = text.split("{$API_HOST} {")[1].split("\n}")[0]
+    text = (Path(__file__).parent.parent / "deploy" / "api.caddy").read_text()
+    api = text.split("(api) {")[1].split("\n}")[0]
     before, inside = api.split("\troute {")
     inside = inside.split("\n\t}")[0]
 

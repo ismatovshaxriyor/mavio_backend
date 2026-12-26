@@ -29,7 +29,8 @@ x-app: &app
     REDIS_URL: redis://redis:6379/0
     CELERY_BROKER_URL: redis://redis:6379/0
     ALLOWED_HOSTS: ${API_HOST:?},${LINK_HOST:?}
-    TRACKING_BASE_URL: https://${LINK_HOST:?}
+    # Set but empty: no short links yet, and posts keep the plain ones.
+    TRACKING_BASE_URL: ${TRACKING_BASE_URL-https://${LINK_HOST:?}}
     # The proxy, and only the proxy, is believed about a reader's address.
     TRUSTED_PROXIES: 172.31.250.10/32
     BACKUP_DIR: /backups

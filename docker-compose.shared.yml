@@ -1,0 +1,11 @@
+# With docker-compose.prod.yml, on a server where another project's nginx holds ports 80 and 443:
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose.shared.yml ...
+# deploy/nginx-shared.conf is that nginx's part. See docs/RUNBOOK.md.
+services:
+  proxy:
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.shared", "--adapter", "caddyfile"]
+    environment:
+      # How that nginx looks from in here: Docker's gateway, or its own network.
+      OUTER_PROXY: 172.31.250.1/32 ${OUTER_NETWORK:?}
+    # Docker's own address on the server: containers and the server reach it, the internet does not.
+    ports: !override ["172.17.0.1:8020:80"]

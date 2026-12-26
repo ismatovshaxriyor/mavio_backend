@@ -1,0 +1,14 @@
+# For a server whose ports 80 and 443 belong to another project's nginx (docker-compose.shared.yml).
+# That nginx ends the TLS and says who the reader is. There is no host for short links here.
+{
+	auto_https off
+	servers {
+		trusted_proxies static {$OUTER_PROXY}
+	}
+}
+
+import api.caddy
+
+http://{$API_HOST} {
+	import api
+}

@@ -31,7 +31,7 @@ CMD ["uvicorn", "config.asgi:application", "--host=0.0.0.0", "--port=8000", "--w
 
 # The TLS reverse proxy of docker-compose.prod.yml, with the admin's static files.
 FROM caddy:2-alpine AS proxy
-COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY deploy/Caddyfile deploy/Caddyfile.shared deploy/api.caddy /etc/caddy/
 COPY --from=app /app/staticfiles /srv/static
 
 # What a plain `docker build` makes.

@@ -46,6 +46,20 @@ Watch `docker stats` in the first week and correct the limits.
 8. `dc exec web python manage.py monitor` after a few minutes.
 9. Set up the nightly backup and its off-server copy ("Backup and restore") before real data.
 
+## On a server shared with another project
+
+When another project's nginx already holds ports 80 and 443:
+
+1. As above, but `dc` also takes the second file:
+   `docker compose --env-file .env.prod -f docker-compose.prod.yml -f docker-compose.shared.yml`.
+   In `.env.prod`: `OUTER_NETWORK` is the subnet of that nginx's container, `LINK_HOST` the same
+   as `API_HOST`, and `TRACKING_BASE_URL=` empty until short links have a host of their own.
+2. `dc up -d`. Mavio's own proxy listens on 172.17.0.1:8020 only, and keeps all its refusals.
+3. Get the certificate through that nginx's own ACME directory, copy `deploy/nginx-shared.conf`
+   into its configuration with the host filled in, `nginx -t`, and only then `nginx -s reload`.
+
+To take Mavio off that nginx: remove the one file, `nginx -t`, reload.
+
 ## Update
 
 1. Back up: the cron line under "Backup and restore", run by hand.
