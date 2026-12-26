@@ -49,6 +49,7 @@ CS = f"{C}/suggestions/<uuid:revision_id>"
 # A valid body for every write under a product, so that validation never answers first.
 CHAT = f"{P}/conversations/<uuid:conversation_id>"
 WRITES = {
+    ("post", f"{C}/fact-check"): {"version": 2},
     ("patch", P): {"name": "Renamed"},
     ("delete", P): {"confirm_name": "LaunchKit"},
     ("post", f"{P}/archive"): None,

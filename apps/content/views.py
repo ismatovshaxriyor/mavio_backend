@@ -8,7 +8,15 @@ from rest_framework.views import APIView
 
 from apps.agent.selectors import run_for
 from apps.agent.serializers import RunDetailSerializer
-from apps.content import approval, checks, images, selectors, serializers, services
+from apps.content import (
+    approval,
+    checks,
+    factcheck,
+    images,
+    selectors,
+    serializers,
+    services,
+)
 from apps.core import files
 from apps.core.client_ip import client_ip_or_none
 from apps.core.idempotency import idempotent
@@ -31,7 +39,12 @@ def _detail(request, product_id, content_id, **kwargs):
     return Response(_DETAIL(_content(request, product_id, content_id)).data, **kwargs)
 
 
-def _checks(version) -> dict:
+def _checks(version, scheduled_at=None) -> dict:
+    content = version.content
+    # Another version than the current one has no planned moment of its own.
+    current = version.number == content.current_version
+    moment = scheduled_at or (factcheck.planned(content) if current else None)
+    state, _ = factcheck.state(version, moment)
     seen = {ack.key: ack.by_name for ack in version.acknowledgements.all()}
     items = [
         {
@@ -40,9 +53,12 @@ def _checks(version) -> dict:
             "level": issue.level,
             "topic": issue.topic or None,
             "detail": issue.detail,
+            "fact_id": issue.fact_id,
+            "fact": issue.fact,
+            "quote": issue.quote,
             "acknowledged_by": seen.get(issue.key),
         }
-        for issue in checks.run(version)
+        for issue in checks.run(version, moment=moment)
     ]
     return {
         "version": version.number,
@@ -51,6 +67,7 @@ def _checks(version) -> dict:
             item["level"] == checks.WARNING and not item["acknowledged_by"] for item in items
         ),
         "items": items,
+        "fact_check": state,
     }
 
 
@@ -164,10 +181,41 @@ class CompareView(APIView):
 
 
 class ChecksView(APIView):
-    @endpoint(responses={200: serializers.ChecksSerializer}, errors=READ_ERRORS, tags=TAGS)
+    @endpoint(
+        responses={200: serializers.ChecksSerializer},
+        errors={**READ_ERRORS, 400: "validation_error"},
+        parameters=[serializers.PlannedSerializer],
+        tags=TAGS,
+    )
     def get(self, request, product_id, content_id, number):
         content = _content(request, product_id, content_id)
-        return Response(_checks(selectors.version(content, number)))
+        asked = validated(serializers.PlannedSerializer, request.query_params)
+        response = _checks(selectors.version(content, number), **asked)
+        return Response(serializers.ChecksSerializer(response).data)
+
+
+class FactCheckView(APIView):
+    @endpoint(
+        request=serializers.FactCheckRequestSerializer,
+        responses={202: serializers.ChecksSerializer},
+        errors=write_errors(
+            c402="ai_budget_exceeded",
+            c409="version_conflict, agent_paused",
+            c429="throttled",
+            c503="ai_not_configured",
+        ),
+        tags=TAGS,
+    )
+    def post(self, request, product_id, content_id):
+        product_for(request, product_id, "content.edit")
+        data = validated(serializers.FactCheckRequestSerializer, request.data)
+        factcheck.ask(request.user, product_id, content_id, **data)
+        content = _content(request, product_id, content_id)
+        version = selectors.version(content, data["version"])
+        response = _checks(version, data.get("scheduled_at"))
+        return Response(
+            serializers.ChecksSerializer(response).data, status=status.HTTP_202_ACCEPTED
+        )
 
 
 class AcknowledgeView(APIView):
@@ -181,7 +229,8 @@ class AcknowledgeView(APIView):
         product_for(request, product_id, "content.approve")
         data = validated(serializers.AcknowledgeSerializer, request.data)
         version = services.acknowledge(request.user, product_id, content_id, number=number, **data)
-        return Response(_checks(version))
+        response = _checks(version, data.get("scheduled_at"))
+        return Response(serializers.ChecksSerializer(response).data)
 
 
 class ImageView(APIView):

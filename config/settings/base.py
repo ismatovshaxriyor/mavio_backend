@@ -289,6 +289,7 @@ CELERY_TASK_ROUTES = {
     "apps.publishing.tasks.*": {"queue": "publish"},
     "apps.ai.tasks.*": {"queue": "ai"},
     "apps.agent.tasks.execute_run": {"queue": "ai"},
+    "apps.content.tasks.check_facts": {"queue": "ai"},
 }
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_IGNORE_RESULT = True

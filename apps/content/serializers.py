@@ -44,6 +44,9 @@ class RestoreSerializer(VersionRequestSerializer):
 
 class AcknowledgeSerializer(serializers.Serializer):
     key = serializers.CharField(max_length=80)
+    scheduled_at = AwareDateTimeField(
+        required=False, help_text="The moment the checks were read for, if you named one."
+    )
 
 
 class GenerateSerializer(serializers.Serializer):
@@ -263,7 +266,27 @@ class IssueSerializer(serializers.Serializer):
         help_text="Of `sensitive_topic`: health, money, promise, comparison or legal.",
     )
     detail = serializers.CharField(allow_blank=True)
+    fact_id = serializers.UUIDField(allow_null=True, help_text="Of `fact_contradiction`.")
+    fact = serializers.CharField(allow_null=True, help_text="What the fact says.")
+    quote = serializers.CharField(
+        allow_null=True, help_text="Of the post; null when it is the time of going out."
+    )
     acknowledged_by = serializers.CharField(allow_null=True)
+
+
+class FactCheckSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=["checked", "running", "not_checked", "failed"])
+    reason = serializers.CharField(allow_null=True)
+    checked_at = serializers.DateTimeField(allow_null=True)
+    planned_for = serializers.DateTimeField(allow_null=True)
+
+
+class PlannedSerializer(serializers.Serializer):
+    scheduled_at = AwareDateTimeField(required=False, help_text="The moment you have in mind.")
+
+
+class FactCheckRequestSerializer(VersionRequestSerializer, PlannedSerializer):
+    pass
 
 
 class ChecksSerializer(serializers.Serializer):
@@ -271,6 +294,7 @@ class ChecksSerializer(serializers.Serializer):
     blocking = serializers.IntegerField()
     warnings_open = serializers.IntegerField()
     items = IssueSerializer(many=True)
+    fact_check = FactCheckSerializer()
 
 
 class ComparisonSerializer(serializers.Serializer):

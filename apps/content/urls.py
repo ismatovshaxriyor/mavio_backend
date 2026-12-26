@@ -12,6 +12,7 @@ urlpatterns = [
     path(f"{C}/generate", views.GenerateView.as_view()),
     path(f"{C}/summary", views.SummaryView.as_view()),
     path(f"{ONE}/submit", views.SubmitView.as_view()),
+    path(f"{ONE}/fact-check", views.FactCheckView.as_view()),
     path(f"{ONE}/withdraw", views.WithdrawView.as_view()),
     path(f"{ONE}/approve", views.ApproveView.as_view()),
     path(f"{ONE}/request-changes", views.RequestChangesView.as_view()),

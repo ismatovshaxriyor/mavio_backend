@@ -16,7 +16,7 @@ from apps.agent.pipelines.generate_strategy import (
     verifier,
 )
 from apps.agent.prompts import content as prompts
-from apps.content import checks, drafts, selectors, telegram
+from apps.content import checks, drafts, factcheck, selectors, telegram
 from apps.content.models import (
     Content,
     ContentBrief,
@@ -260,7 +260,7 @@ def write_draft(context):
         # Here, under the lock: making a link writes. The approver sees what it became.
         linked = tracked.apply(product, body, content=content, name=drafts.MAVIO)
         if previous.number == 1 and not previous.body:
-            drafts.add(
+            written = drafts.add(
                 content,
                 previous,
                 author=Writer.MAVIO,
@@ -271,6 +271,8 @@ def write_draft(context):
                 body=linked,
                 notes=notes,
             )
+            # Judged in the background: the run neither waits for it nor fails with it.
+            factcheck.request(written, factcheck.planned(content), context.run.requested_by)
             summary = f"CNT-{content.number} is written. It is a draft for your review."
         else:
             # A person wrote into it meanwhile: theirs stays, ours is offered beside it.

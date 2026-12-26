@@ -1,7 +1,7 @@
 """Deterministic quality checks of one version against what is known now.
 
-Nothing is stored: the checks are computed when asked for, and will be computed again before an
-approval, because a fact can change in between. A warning can be acknowledged by a person; a
+The checks are computed when asked for, and again before an approval, because a fact can change
+in between. Only what `factcheck` found is stored. A warning can be acknowledged by a person; a
 blocking problem goes away only when the text or the facts change.
 
 What code cannot see: a claim in other words than the patterns and figures below, figures spelled
@@ -13,7 +13,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 
-from apps.content import telegram
+from apps.content import factcheck, telegram
 from apps.content.health import health_claims
 from apps.content.models import Content, ContentVersion, PostType
 from apps.content.topics import sensitive
@@ -70,10 +70,15 @@ class Issue:
     level: str
     detail: str = ""  # the words the issue is about
     topic: str = ""  # of `sensitive_topic` only
+    # Of `fact_contradiction` only: the fact, the words of the post (none: the moment).
+    fact_id: str | None = None
+    fact: str | None = None
+    quote: str | None = None
+    ident: str = ""  # what the key stands for, where the detail can be worded differently
 
     @property
     def key(self) -> str:
-        digest = hashlib.sha256(flat(self.detail).encode()).hexdigest()[:16]
+        digest = hashlib.sha256(flat(self.ident or self.detail).encode()).hexdigest()[:16]
         return ":".join(filter(None, (self.code, self.topic, digest)))
 
 
@@ -175,8 +180,27 @@ def _link_issues(post, product) -> list[Issue]:
     return issues
 
 
-def run(version, knowledge: Knowledge | None = None) -> list[Issue]:
-    """Of exactly this version, against what is known now."""
+def _fact_issues(version, moment) -> list[Issue]:
+    """What a model found and code verified; nothing if this was not checked."""
+    _, found = factcheck.state(version, moment)
+    at = factcheck.moment_of(moment)
+    return [
+        Issue(
+            "fact_contradiction",
+            WARNING,
+            item["note"],
+            fact_id=item["fact_id"],
+            fact=item["fact"],
+            quote=item["quote"],
+            # The same words against the same fact are one warning, whatever the moment.
+            ident="|".join((item["quote"] or at, item["fact_id"], item["fact"])),
+        )
+        for item in found
+    ]
+
+
+def run(version, knowledge: Knowledge | None = None, *, moment=None) -> list[Issue]:
+    """Of exactly this version, against what is known now; `moment`: when it is to go out."""
     knowledge = knowledge or Knowledge(version.content.product)
     post = telegram.read(version.body)
     text = post.text
@@ -220,4 +244,5 @@ def run(version, knowledge: Knowledge | None = None) -> list[Issue]:
     if asks and text and not _either(_CALL.search, words) and not post.links:
         issues.append(Issue("missing_call_to_action", WARNING))
     issues += _duplicate(version, text)
+    issues += _fact_issues(version, moment)
     return list({issue.key: issue for issue in issues}.values())

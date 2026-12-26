@@ -2465,6 +2465,87 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived, content_limit_reached, idempotency_conflict
+  /api/v1/products/{product_id}/content/{content_id}/fact-check:
+    post:
+      operationId: products_content_fact_check_create
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FactCheckRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checks'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, agent_paused
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_budget_exceeded
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured
   /api/v1/products/{product_id}/content/{content_id}/image:
     post:
       operationId: products_content_image_create
@@ -3437,6 +3518,12 @@ paths:
           type: string
           format: uuid
         required: true
+      - in: query
+        name: scheduled_at
+        schema:
+          type: string
+          format: date-time
+        description: The moment you have in mind.
       tags:
       - content
       security:
@@ -3466,6 +3553,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
   /api/v1/products/{product_id}/content/{content_id}/versions/{number}/checks/acknowledge:
     post:
       operationId: products_content_versions_checks_acknowledge_create
@@ -11619,6 +11712,10 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+        scheduled_at:
+          type: string
+          format: date-time
+          description: The moment the checks were read for, if you named one.
       required:
       - key
     ActionEnum:
@@ -12638,8 +12735,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Issue'
+        fact_check:
+          $ref: '#/components/schemas/FactCheck'
       required:
       - blocking
+      - fact_check
       - items
       - version
       - warnings_open
@@ -13443,6 +13543,52 @@ components:
       - status
       - updated_at
       - value
+    FactCheck:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/FactCheckStatusEnum'
+        reason:
+          type: string
+          nullable: true
+        checked_at:
+          type: string
+          format: date-time
+          nullable: true
+        planned_for:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - checked_at
+      - planned_for
+      - reason
+      - status
+    FactCheckRequestRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+        scheduled_at:
+          type: string
+          format: date-time
+          description: The moment you have in mind.
+      required:
+      - version
+    FactCheckStatusEnum:
+      enum:
+      - checked
+      - running
+      - not_checked
+      - failed
+      type: string
+      description: |-
+        * `checked` - checked
+        * `running` - running
+        * `not_checked` - not_checked
+        * `failed` - failed
     FactConfirmRequest:
       type: object
       properties:
@@ -13807,6 +13953,19 @@ components:
             legal.'
         detail:
           type: string
+        fact_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Of `fact_contradiction`.
+        fact:
+          type: string
+          nullable: true
+          description: What the fact says.
+        quote:
+          type: string
+          nullable: true
+          description: Of the post; null when it is the time of going out.
         acknowledged_by:
           type: string
           nullable: true
@@ -13814,8 +13973,11 @@ components:
       - acknowledged_by
       - code
       - detail
+      - fact
+      - fact_id
       - key
       - level
+      - quote
       - topic
     KpiEnum:
       enum:

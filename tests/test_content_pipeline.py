@@ -87,7 +87,9 @@ def test_what_nothing_supports_is_left_out_and_noted(provider, deliver):
     assert "LaunchKit writes release notes." in text
     assert "&lt;b&gt;bold&lt;/b&gt;" in version["body"]
     assert version["notes"]
-    assert len(provider.bodies()) == 2  # one repair, no more
+    # The draft and one repair, no more; then the background comparison with the facts.
+    assert len(provider.bodies()) == 3
+    assert "confirmed_facts" in str(provider.bodies()[2])
 
 
 def test_one_repair_is_used_when_it_helps(provider, deliver):

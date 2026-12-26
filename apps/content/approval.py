@@ -17,7 +17,7 @@ from rest_framework import status
 from rest_framework.exceptions import ValidationError
 
 from apps.audit.models import Action
-from apps.content import checks, selectors
+from apps.content import checks, factcheck, selectors
 from apps.content.models import Approval, Content
 from apps.content.voiding import audit, void
 from apps.core.errors import APIError
@@ -82,6 +82,7 @@ def submit(user, product_id, content_id, *, ip, version) -> Content:
         content.submitted_by = user
         content.changes_version, content.changes_note = None, ""
         content.save()
+        factcheck.request(current, factcheck.planned(content), user)
         if content.task_id:
             states.post_changed(product, content.task_id, user.full_name)
         audit(
@@ -210,9 +211,10 @@ def _check_time(product, content, scheduled_at, now=False) -> None:
         raise _conflict("task_has_scheduled_post", "Another post of this task is scheduled.")
 
 
-def _check_quality(version) -> None:
-    """Again, now and under the lock: a fact may have changed since anyone looked."""
-    issues = checks.run(version)
+def _check_quality(version, moment) -> None:
+    """Again, now and under the lock: a fact may have changed since anyone looked. What a model
+    has not judged yet is not waited for."""
+    issues = checks.run(version, moment=moment)
     blocking = [issue.key for issue in issues if issue.level == checks.BLOCKING]
     if blocking:
         raise _conflict("checks_blocking", "Fix the blocking problems first.", {"keys": blocking})
@@ -234,7 +236,9 @@ def _confirm(product, content, version, scheduled_at, *, user, ip, now=False) ->
     channel_id = integrations.channel_id(product)
     if scheduled_at is not None and not integrations.can_schedule(product):
         raise _conflict("channel_not_connected", "Connect a Telegram channel first.")
-    _check_quality(version)
+    # Publishing now is judged by what was found for the time it was to go out.
+    moment = factcheck.planned(content) if now or scheduled_at is None else scheduled_at
+    _check_quality(version, moment)
     content.approval = Approval.objects.create(
         content=content,
         version=version,
@@ -250,6 +254,8 @@ def _confirm(product, content, version, scheduled_at, *, user, ip, now=False) ->
     content.save()
     if scheduled_at is not None:
         publications.plan(content, content.approval)
+        if not now:
+            factcheck.request(version, scheduled_at, user)
     if task:
         # One time, not two: a publishing task's time is the time of its post.
         if task.type == TaskType.PUBLISHING and scheduled_at is not None:

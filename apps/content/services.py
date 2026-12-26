@@ -8,7 +8,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.agent import services as agent
 from apps.agent.models import Trigger
-from apps.content import checks, drafts, images, selectors, telegram, voiding
+from apps.content import checks, drafts, factcheck, images, selectors, telegram, voiding
 from apps.content.models import (
     Acknowledgement,
     Content,
@@ -277,12 +277,14 @@ def duplicate(user, product_id, content_id) -> Content:
     return content
 
 
-def acknowledge(user, product_id, content_id, *, number, key) -> ContentVersion:
+def acknowledge(user, product_id, content_id, *, number, key, scheduled_at=None) -> ContentVersion:
     """Say that a warning was seen. It holds for this version and these words only."""
     with product_write(user, product_id, "content.approve") as product:
         content = _get(product, content_id)
         version = selectors.version(content, number)
-        issue = next((issue for issue in checks.run(version) if issue.key == key), None)
+        moment = scheduled_at or factcheck.planned(content)
+        found = checks.run(version, moment=moment)
+        issue = next((issue for issue in found if issue.key == key), None)
         if issue is None:
             raise _conflict("check_not_found", "That warning is not there (any more).")
         if issue.level == checks.BLOCKING:
@@ -379,7 +381,7 @@ def accept_suggestion(user, product_id, content_id, suggestion_id, *, version) -
             raise _conflict(
                 "suggestion_outdated", "The post was changed after this was asked for. Ask again."
             )
-        _add(
+        accepted = _add(
             content,
             previous,
             user=user,
@@ -388,6 +390,7 @@ def accept_suggestion(user, product_id, content_id, suggestion_id, *, version) -
             body=suggestion.body,
             notes=suggestion.notes,
         )
+        factcheck.request(accepted, factcheck.planned(content), user)
         suggestion.status = SuggestionStatus.ACCEPTED
         suggestion.save(update_fields=["status", "updated_at"])
     return content

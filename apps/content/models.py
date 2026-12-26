@@ -179,3 +179,37 @@ class ContentBrief(TimeStampedUUIDModel):
 
     def __str__(self):
         return f"brief of {self.product_id}"
+
+
+class FactCheckStatus(models.TextChoices):
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class FactCheck(TimeStampedUUIDModel):
+    """Whether one version, going out at one moment, disagrees with the facts as they were.
+    Another version, moment or set of facts has not been checked."""
+
+    version = models.ForeignKey(ContentVersion, models.CASCADE, related_name="fact_checks")
+    moment = models.CharField(max_length=32, blank=True)  # UTC, to the minute; empty: none
+    facts_hash = models.CharField(max_length=64)
+    language = models.CharField(max_length=5)  # of the sentences
+    status = models.CharField(max_length=7, choices=FactCheckStatus, default=FactCheckStatus.QUEUED)
+    # [{quote (null: the moment), fact_id, fact, note}], each verified by code
+    findings = models.JSONField(default=list)
+    error_code = models.CharField(max_length=40, blank=True)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.SET_NULL, null=True, related_name="+"
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["version", "moment", "facts_hash"], name="content_fact_check_once"
+            )
+        ]
+
+    def __str__(self):
+        return f"fact check of {self.version_id}"
