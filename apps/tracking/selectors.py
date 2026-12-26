@@ -3,7 +3,7 @@
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from django.db.models import Sum
+from django.db.models import Exists, OuterRef, Sum
 from django.utils import timezone
 
 from apps.core.metrics import measured, not_configured, unavailable
@@ -46,19 +46,23 @@ def product_clicks(product, since=None) -> dict:
     return measured(_sum(rows), SOURCE)
 
 
+def _with_numbers(rows):
+    """What `link_clicks` needs, read together with the links: a page is one query."""
+    held = Publication.objects.filter(
+        product=OuterRef("product"), status__in=_OUT, version__body__contains=OuterRef("slug")
+    )
+    return rows.annotate(
+        click_total=Sum("days__click"), test_total=Sum("days__test"), is_out=Exists(held)
+    )
+
+
 def link_clicks(link) -> dict:
+    """For a link that came from `all_links` or `link_list`."""
     if link.is_test:
-        return measured(_sum(link.days.all(), "test"), SOURCE)
-    days = link.days.all()
-    if not _sum(days) and not _is_out(link):
+        return measured(link.test_total or 0, SOURCE)
+    if not link.click_total and not link.is_out:
         return unavailable("not_published_yet", SOURCE)
-    return measured(_sum(days), SOURCE)
-
-
-def _is_out(link) -> bool:
-    return Publication.objects.filter(
-        product_id=link.product_id, status__in=_OUT, version__body__contains=link.slug
-    ).exists()
+    return measured(link.click_total or 0, SOURCE)
 
 
 def publication_clicks(publication) -> dict:
@@ -70,8 +74,12 @@ def publication_clicks(publication) -> dict:
     return measured(_sum(ClickDaily.objects.filter(link__in=held)), SOURCE)
 
 
+def all_links(product):
+    return _with_numbers(TrackedLink.objects.filter(product=product))
+
+
 def link_list(product):
-    return TrackedLink.objects.filter(product=product, is_test=False).select_related("content")
+    return all_links(product).filter(is_test=False)
 
 
 def days(link, count=30):

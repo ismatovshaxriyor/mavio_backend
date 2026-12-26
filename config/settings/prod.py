@@ -41,6 +41,17 @@ if (
 ):
     raise ImproperlyConfigured("DATABASE_URL must point to a PostgreSQL database.")
 
+# Opening a connection costs more than most queries. For the web process only: every process has
+# a pool of its own, and PostgreSQL allows 100 connections in all.
+DB_POOL_MAX = env.int("DB_POOL_MAX", default=0)
+if DB_POOL_MAX:
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+    DATABASES["default"]["OPTIONS"]["pool"] = {
+        "min_size": 1,
+        "max_size": DB_POOL_MAX,
+        "timeout": 10,
+    }
+
 # These origins act with a signed-in person's cookies.
 if any(
     not origin.startswith("https://") for origin in (*CORS_ALLOWED_ORIGINS, *CSRF_TRUSTED_ORIGINS)

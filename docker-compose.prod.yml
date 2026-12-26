@@ -136,6 +136,10 @@ services:
 
   web:
     <<: *app
+    environment:
+      <<: *app-environment
+      # For each of the two processes. A connection is kept instead of opened for every request.
+      DB_POOL_MAX: 10
     command:
       ["uvicorn", "config.asgi:application", "--host=0.0.0.0", "--port=8000", "--workers=2",
        "--lifespan=off", "--no-proxy-headers", "--no-access-log",

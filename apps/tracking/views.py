@@ -7,7 +7,7 @@ from apps.core.client_ip import client_ip_or_none
 from apps.core.schema import endpoint
 from apps.products.api import READ_ERRORS, product_for, validated, write_errors
 from apps.tracking import links, selectors, serializers, services
-from apps.tracking.models import TrackedLink, Tracking
+from apps.tracking.models import Tracking
 
 TAGS = ["tracking"]
 
@@ -39,7 +39,7 @@ def _tracking(request, product_id):
 
 def _link(request, product_id, link_id):
     product = product_for(request, product_id)
-    found = get_object_or_404(TrackedLink, pk=link_id, product=product)
+    found = get_object_or_404(selectors.all_links(product), pk=link_id)
     return Response(serializers.LinkDetailSerializer(found).data)
 
 
@@ -69,9 +69,11 @@ class TrackingTestView(APIView):
         tags=TAGS,
     )
     def post(self, request, product_id):
-        product_for(request, product_id, "integrations.manage")
+        product = product_for(request, product_id, "integrations.manage")
         data = validated(serializers.LinkCreateSerializer, request.data)
         result = services.test(request.user, product_id, **data)
+        if result["link"]:
+            result["link"] = selectors.all_links(product).get(pk=result["link"].pk)
         return Response(serializers.LinkTestSerializer(result).data)
 
 

@@ -28,7 +28,8 @@ django.setup()
 from django.conf import settings as s
 names = ["DEBUG", "SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE", "SESSION_COOKIE_HTTPONLY",
          "SESSION_COOKIE_SAMESITE", "SECURE_SSL_REDIRECT", "SECURE_HSTS_SECONDS",
-         "SECURE_PROXY_SSL_HEADER", "SESSION_ENGINE", "PASSWORD_HASHERS", "CACHES"]
+         "SECURE_PROXY_SSL_HEADER", "SESSION_ENGINE", "PASSWORD_HASHERS", "CACHES",
+         "DATABASES"]
 print(json.dumps({n: getattr(s, n) for n in names}))
 """
 
@@ -53,6 +54,14 @@ def test_safe_values_start_hardened():
     assert values["SESSION_ENGINE"] == "django.contrib.sessions.backends.cached_db"
     assert values["CACHES"]["default"]["BACKEND"].endswith("RedisCache")
     assert values["PASSWORD_HASHERS"][0].endswith("Argon2PasswordHasher")
+
+
+def test_a_connection_pool_only_where_it_is_asked_for():
+    def options(**changes):
+        return json.loads(load(**changes).stdout)["DATABASES"]["default"]["OPTIONS"]
+
+    assert "pool" not in options()
+    assert options(DB_POOL_MAX="10")["pool"]["max_size"] == 10
 
 
 @pytest.mark.parametrize(
