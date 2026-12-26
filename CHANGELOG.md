@@ -4,6 +4,9 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Posts are compared with the confirmed facts (`content.md`): new warning `fact_contradiction`,
+  `POST content/{id}/fact-check`; checks have `fact_check`, items have `fact_id`, `fact`,
+  `quote`; `acknowledge` and reading the checks take `scheduled_at`.
 - Ask Mavio (`chat.md`): `P/conversations`, their messages and `stop`, and `P/search`. Run events
   have two more types, `step` and `text`.
 - Cards of Ask Mavio (`chat.md`): messages have `proposals`; `GET /proposals/{id}`, `confirm`,

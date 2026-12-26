@@ -153,7 +153,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 102 | Editor: inline AI revision | `P/content/{id}/revise` | ready (whole text, not a selection) |
 | 103 | Editor: revision comparison | `P/content/{id}/versions`, `P/content/{id}/revise` | ready |
 | 104 | Editor: Telegram preview | `P/content/{id}/versions` | ready |
-| 105 | Editor: brand and quality warnings | `P/content/{id}/checks` | ready (rule checks only, no AI recommendations) |
+| 105 | Editor: brand and quality warnings | `P/content/{id}/checks`, `P/content/{id}/fact-check` | ready (rule checks and the comparison with confirmed facts; no other AI recommendations) |
 | 106 | Editor: version history | `P/content/{id}/versions`, `P/content/{id}/restore` | ready |
 | 107 | Editor: version comparison | `P/content/{id}/versions` | ready |
 | 108 | Content review, awaiting approval | `P/content/{id}/approve`, `P/content/{id}/request-changes` | ready |

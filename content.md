@@ -126,12 +126,14 @@ copy made from the pixels (JPEG, or PNG if transparent); metadata is gone. Read 
 
 ## Checks
 
-`GET C/versions/{n}/checks`: computed now, from the facts as they are now.
+`GET C/versions/{n}/checks?scheduled_at=`: computed now, from the facts as they are now.
 
 ```json
 {"version": 2, "blocking": 1, "warnings_open": 1,
  "items": [{"key": "unsupported_figure:3f0c…", "code": "unsupported_figure", "level": "blocking",
-            "detail": "It saves 40% of your time.", "acknowledged_by": null}]}
+            "detail": "It saves 40% of your time.", "fact_id": null, "fact": null, "quote": null,
+            "acknowledged_by": null}],
+ "fact_check": {"status": "checked", "reason": null, "checked_at": "…", "planned_for": "…"}}
 ```
 
 | Code | Level | Meaning |
@@ -150,6 +152,7 @@ copy made from the pixels (JPEG, or PNG if transparent); metadata is gone. Read 
 | `missing_call_to_action` | warning | only for `promotional` and `announcement` posts |
 | `link_text_differs` | warning | the text shows one address, the link goes to another |
 | `duplicate` | warning | very like a recent post (`detail`: its number) |
+| `fact_contradiction` | warning | the text, or the time of going out, disagrees with a confirmed fact |
 
 `topic` is `null` except for `sensitive_topic`, at most one per topic: `health`, `money` (income,
 loans, investment), `promise` (guarantees, "100%", "the best"), `comparison` (other sellers, or a
@@ -157,11 +160,44 @@ recorded competitor is named), `legal` (licences, certificates, approval). A `pr
 sentence that a confirmed fact states is not flagged. The words looked for are few, so a missing
 warning says nothing.
 
-`POST C/versions/{n}/checks/acknowledge` `{key}` records that a person saw a warning; it holds for
+`POST C/versions/{n}/checks/acknowledge` `{key, scheduled_at?}` records that a person saw a warning; it holds for
 that version only. `409 check_blocking` for a blocking item, `409 check_not_found` if it is gone.
 
 `cure_claim` and `medicine_advice` are looked for in Uzbek (Latin and Cyrillic), Russian and
 English. They go by word stems, so a harmless sentence can be blocked: rewording it helps.
+
+### Against the confirmed facts (`fact_contradiction`)
+
+An AI compares the post, and the moment it is to go out (in the product's time zone, with its
+weekday), with the confirmed facts. `detail` is one sentence on what disagrees, in the language of
+whoever asked; `fact` is what the fact says, `fact_id` links to it, `quote` is the part of the
+post, or `null` when it is the time of going out. Show all three. It is a warning like the others:
+acknowledge it, or change the post. It never blocks, changes the text or delays an approved post.
+
+It runs in the background, never on saving: when a post is sent for review, approved or given a
+time, when Mavio has written one or a revision of it is accepted, and on request:
+
+`POST C/fact-check` `{version, scheduled_at?}` (`content.edit`, `202` with the checks). Refused
+with `402 ai_budget_exceeded`, `409 agent_paused`, `429 throttled`, `503 ai_not_configured`.
+
+`fact_check` says whether it can be relied on, **for this version, this moment and the facts as
+they are now**. The moment is `scheduled_at` if you give one, else the approval's time, else the
+task's time, else none (only the text is judged).
+
+| `status` | Show |
+|---|---|
+| `checked` | the findings, or that none was found |
+| `running` | checking; read again in a few seconds |
+| `not_checked` | not checked (`reason`: `no_confirmed_facts` or `null`); offer to check |
+| `failed` | not checked, with `reason` (`ai_budget_exceeded`, `agent_paused`, `ai_not_configured`, `ai_unavailable`, `facts_changed`, …) |
+
+**Never show anything but `checked` as fine.** A new version, another time or a changed fact makes
+it `not_checked` again; nothing starts by itself then. With another time only, what was found in
+the text (`quote` not `null`) stays listed until that time is checked, and an acknowledgement of
+it stays valid; findings about the time itself do not. Approving never waits for it and works
+without AI. To have a warning dealt with before approving for a time, ask for the check with that
+`scheduled_at`, read the checks with it, and send it with `acknowledge` too. When a finding
+appears for an already scheduled post, those who approve are notified.
 
 **What the checks cannot see:** a claim in other words than the patterns above, figures written in
 words without a multiplier, a contradiction of a limitation in other words, an invented customer or
