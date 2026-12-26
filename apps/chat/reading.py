@@ -16,6 +16,7 @@ from apps.content.models import Content
 from apps.integrations import selectors as integrations
 from apps.intelligence.models import Audience, BrandGuideline, Fact, ReviewStatus
 from apps.publishing import selectors as publishing
+from apps.reports.goals import reached
 from apps.reports.models import Goal
 from apps.strategy import selectors as strategy
 from apps.strategy.models import StrategyVersion, VersionStatus, WeeklyPlan
@@ -226,7 +227,7 @@ def goals(product):
             "cadence": g.cadence,
             "timeframe": g.timeframe,
             "primary": g.is_primary,
-            "reached": tracking.goal_value(g),
+            "reached": reached(g),
         }
         for g in found
     ]
@@ -278,7 +279,7 @@ def reference(product, kind: str, key):
         found = Goal.objects.filter(product=product, pk=key).first()
         if found:
             data = {"kpi": found.kpi_label or found.kpi, "target": found.target}
-            data["reached"] = tracking.goal_value(found)
+            data["reached"] = reached(found)
             return data, _source(kind, found.pk, f"Goal: {found.kpi_label or found.kpi}")
     elif kind == "fact":
         found = Fact.objects.filter(product=product, pk=key).first()

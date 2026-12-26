@@ -4,6 +4,10 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Reports and goals (`reports.md`): `P/reports/{overview,content,execution}`, `W/performance`,
+  `P/weekly-reports` and its CSV, `P/goals/{id}/kpi-entries`. Goals have `progress`; `current`
+  of a `published_posts` goal is measured now, of a `manual` one comes from the entries (status
+  `manual`). Notification target `weekly_report`.
 - Posts are compared with the confirmed facts (`content.md`): new warning `fact_contradiction`,
   `POST content/{id}/fact-check`; checks have `fact_check`, items have `fact_id`, `fact`,
   `quote`; `acknowledge` and reading the checks take `scheduled_at`.

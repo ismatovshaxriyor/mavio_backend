@@ -26,6 +26,7 @@ def test_celery():
         "apps.agent.tasks.recover_runs",
         "apps.publishing.tasks.tick",
         "apps.integrations.tasks.check_connections",
+        "apps.reports.tasks.weekly_reports",
     ]
     assert setup_logging.receivers, "Celery would install handlers that skip redaction"
     assert logging.getLogger().handlers

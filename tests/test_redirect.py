@@ -222,7 +222,8 @@ def test_the_numbers_and_goals(bot_api, deliver):
     assert detail["clicks"]["value"] == 2
     assert client.get(url(product, "/tracking")).json()["clicks"]["value"] == 2
     other = client.post(url(product, "/goals"), {**goal, "kpi": "published_posts"}).json()
-    assert other["current"]["value"] is None and other["current"]["status"] == "unavailable"
+    # Published posts are counted now: the one post that Telegram confirmed.
+    assert (other["current"]["value"], other["current"]["status"]) == (1, "measured")
 
 
 def test_links_outlive_a_change_archiving_and_deleting(link):

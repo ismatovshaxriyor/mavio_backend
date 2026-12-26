@@ -205,31 +205,31 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 147 | Performance overview | `P/reports/overview` | planned |
-| 148 | Performance overview (dark) | `P/reports/overview` | planned |
-| 149 | Date range comparison | `P/reports/overview` | planned |
-| 150 | Reports, empty state | `P/reports/overview` | planned |
-| 151 | Metric definitions and data sources | `P/reports/overview` | planned |
-| 152 | Content performance overview | `P/reports/content` | planned |
-| 153 | Content performance details | `P/reports/content` | planned |
-| 154 | Tracked links performance | `P/links`, `P/reports/content` | planned |
-| 155 | Content performance, tracking unavailable | `P/reports/content`, `P/tracking` | planned |
-| 156 | Marketing goal progress | `P/goals` works; progress needs tracking and reports | planned |
-| 157 | Manual KPI update | `P/goals/{id}/kpi-entries` | planned |
-| 158 | Goal measurement unavailable | `P/goals` works; measurement does not exist yet | planned |
-| 159 | Execution performance | `P/reports/execution` | planned |
-| 160 | Execution problems and bottlenecks | `P/reports/execution` | planned |
-| 161 | Weekly reports list and history | `P/weekly-reports` | planned |
-| 162 | Generate report configuration | `P/weekly-reports` | planned |
+| 147 | Performance overview | `P/reports/overview` | ready |
+| 148 | Performance overview (dark) | `P/reports/overview` | ready |
+| 149 | Date range comparison | `P/reports/overview` | ready (presets are the frontend's) |
+| 150 | Reports, empty state | `P/reports/overview` | ready |
+| 151 | Metric definitions and data sources | `P/reports/overview` | ready |
+| 152 | Content performance overview | `P/reports/content` | ready (no objective column; titles are filtered by the frontend) |
+| 153 | Content performance details | `P/reports/content` | ready (no AI interpretation yet) |
+| 154 | Tracked links performance | `P/links`, `P/reports/content` | ready (no last click time) |
+| 155 | Content performance, tracking unavailable | `P/reports/content`, `P/tracking` | ready |
+| 156 | Marketing goal progress | `P/goals` | ready |
+| 157 | Manual KPI update | `P/goals/{id}/kpi-entries` | ready |
+| 158 | Goal measurement unavailable | `P/goals` | ready |
+| 159 | Execution performance | `P/reports/execution` | ready |
+| 160 | Execution problems and bottlenecks | `P/reports/execution` | ready |
+| 161 | Weekly reports list and history | `P/weekly-reports` | ready |
+| 162 | Generate report configuration | `P/weekly-reports` | ready (data only: no AI mode, sections or instructions yet) |
 | 163 | Report generation in progress | `/runs/{id}`, `/runs/{id}/events` | planned |
-| 164 | Weekly report details | `P/weekly-reports` | planned |
-| 165 | Weekly report with partial data | `P/weekly-reports`, `/runs/{id}/retry` | planned |
-| 166 | Weekly report details (dark) | `P/weekly-reports` | planned |
-| 167 | Weekly report export | `P/weekly-reports/{id}/export.csv` | planned |
+| 164 | Weekly report details | `P/weekly-reports/{id}` | ready (no AI summary yet) |
+| 165 | Weekly report with partial data | `P/weekly-reports/{id}` | ready (partial data is marked; no AI retry yet) |
+| 166 | Weekly report details (dark) | `P/weekly-reports/{id}` | ready (no AI recommendations yet) |
+| 167 | Weekly report export | `P/weekly-reports/{id}/export.csv` | ready (CSV; copying the summary is the frontend's) |
 | 168 | AI insights and evidence | `P/weekly-reports`, `P/recommendations` | planned |
 | 169 | Optimization recommendations | `P/recommendations` | planned |
 | 170 | Proposed plan adjustment | `P/recommendations`, `P/weekly-plans/{id}/approve` | planned |
-| 171 | Workspace performance summary | `W/performance` | planned |
+| 171 | Workspace performance summary | `W/performance` | ready |
 
 ## Agent activity and controls
 

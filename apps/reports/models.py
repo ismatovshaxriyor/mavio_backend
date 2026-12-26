@@ -50,3 +50,46 @@ class Goal(TimeStampedUUIDModel):
 
     def __str__(self):
         return self.objective
+
+
+class KpiEntry(TimeStampedUUIDModel):
+    """What a person says a manual KPI was on a day. An entry is never edited or deleted: a
+    correction is a new one that replaces it, a removal marks it."""
+
+    goal = models.ForeignKey(Goal, models.CASCADE, related_name="entries")
+    value = models.PositiveBigIntegerField()
+    day = models.DateField()
+    note = models.CharField(max_length=500, blank=True)  # where the number is from
+    recorded_by_name = models.CharField(max_length=150)
+    corrects = models.ForeignKey("self", models.CASCADE, null=True, related_name="+")
+    replaced_at = models.DateTimeField(null=True)
+    removed_at = models.DateTimeField(null=True)
+    removed_by_name = models.CharField(max_length=150, blank=True)
+
+    class Meta:
+        ordering = ("-day", "-created_at")
+
+    def __str__(self):
+        return f"{self.value} on {self.day}"
+
+
+class WeeklyReport(TimeStampedUUIDModel):
+    """The numbers of one finished week as they were when it was made. It never changes
+    (migration 0003); making it again adds a version."""
+
+    product = models.ForeignKey("products.Product", models.CASCADE, related_name="+")
+    week_start = models.DateField()  # a Monday of the product
+    version = models.PositiveIntegerField()
+    data = models.JSONField()
+    partial = models.JSONField(default=list)  # what of it is not wholly known
+    created_by_name = models.CharField(max_length=150)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "week_start", "version"], name="weekly_report_version"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.week_start} v{self.version}"

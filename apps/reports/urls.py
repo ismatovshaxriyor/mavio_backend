@@ -3,8 +3,19 @@ from django.urls import path
 from apps.reports import views
 
 P = "products/<uuid:product_id>"
+G = f"{P}/goals/<uuid:goal_id>"
+R = f"{P}/weekly-reports/<uuid:report_id>"
 
 urlpatterns = [
     path(f"{P}/goals", views.GoalListView.as_view()),
     path(f"{P}/goals/<uuid:goal_id>", views.GoalDetailView.as_view()),
+    path(f"{G}/kpi-entries", views.EntryListView.as_view()),
+    path(f"{G}/kpi-entries/<uuid:entry_id>", views.EntryView.as_view()),
+    path(f"{P}/reports/overview", views.OverviewView.as_view()),
+    path(f"{P}/reports/content", views.ContentReportView.as_view()),
+    path(f"{P}/reports/execution", views.ExecutionView.as_view()),
+    path(f"{P}/weekly-reports", views.WeeklyReportListView.as_view()),
+    path(f"{R}", views.WeeklyReportView.as_view()),
+    path(f"{R}/export.csv", views.ExportView.as_view()),
+    path("workspaces/<uuid:workspace_id>/performance", views.PerformanceView.as_view()),
 ]

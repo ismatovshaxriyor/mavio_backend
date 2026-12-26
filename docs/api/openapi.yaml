@@ -5009,6 +5009,247 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived
+  /api/v1/products/{product_id}/goals/{goal_id}/kpi-entries:
+    get:
+      operationId: products_goals_kpi_entries_list
+      parameters:
+      - in: path
+        name: goal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - goals
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Entry'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_goals_kpi_entries_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: goal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - goals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryWriteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, goal_not_manual, entry_limit_reached
+  /api/v1/products/{product_id}/goals/{goal_id}/kpi-entries/{entry_id}:
+    patch:
+      operationId: products_goals_kpi_entries_partial_update
+      parameters:
+      - in: path
+        name: entry_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: goal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - goals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEntryWriteRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, goal_not_manual, entry_closed, entry_limit_reached
+    delete:
+      operationId: products_goals_kpi_entries_destroy
+      parameters:
+      - in: path
+        name: entry_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: goal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - goals
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, goal_not_manual, entry_closed
   /api/v1/products/{product_id}/icon:
     get:
       operationId: products_icon_retrieve
@@ -6346,6 +6587,175 @@ paths:
           description: product_archived, not_retryable, version_conflict, agent_paused,
             channel_not_connected, task_cancelled, checks_blocking, warnings_unacknowledged,
             publication_in_progress, publication_uncertain, post_published
+  /api/v1/products/{product_id}/reports/content:
+    get:
+      operationId: products_reports_content_retrieve
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentReport'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+  /api/v1/products/{product_id}/reports/execution:
+    get:
+      operationId: products_reports_execution_retrieve
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Execution'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+  /api/v1/products/{product_id}/reports/overview:
+    get:
+      operationId: products_reports_overview_retrieve
+      parameters:
+      - in: query
+        name: compare
+        schema:
+          type: boolean
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerformanceWithDefinitions'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
   /api/v1/products/{product_id}/restore:
     post:
       operationId: products_restore_create
@@ -9447,6 +9857,211 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ai_not_configured, service_unavailable
+  /api/v1/products/{product_id}/weekly-reports:
+    get:
+      operationId: products_weekly_reports_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWeeklyReportList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_weekly_reports_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reports
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeeklyReportRequestRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyReportDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, report_limit_reached
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+  /api/v1/products/{product_id}/weekly-reports/{report_id}:
+    get:
+      operationId: products_weekly_reports_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyReportDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/weekly-reports/{report_id}/export.csv:
+    get:
+      operationId: products_weekly_reports_export.csv_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: separator
+        schema:
+          enum:
+          - comma
+          - semicolon
+          type: string
+          default: comma
+          minLength: 1
+        description: |-
+          Of the columns.
+
+          * `comma` - comma
+          * `semicolon` - semicolon
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: text/csv
   /api/v1/proposals/{proposal_id}:
     get:
       operationId: proposals_retrieve
@@ -11279,6 +11894,73 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+  /api/v1/workspaces/{workspace_id}/performance:
+    get:
+      operationId: workspaces_performance_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: workspace_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductResultList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
   /api/v1/workspaces/{workspace_id}/products:
     get:
       operationId: workspaces_products_list
@@ -12402,6 +13084,29 @@ components:
           maxLength: 120
       required:
       - token
+    Bottleneck:
+      type: object
+      properties:
+        kind:
+          type: string
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        since:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+      required:
+      - id
+      - kind
+      - label
+      - reason
+      - since
     Brand:
       type: object
       properties:
@@ -12767,6 +13472,35 @@ components:
       - image_changed
       - title_changed
       - to
+    ComparisonResult:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ComparisonResultStatusEnum'
+        absolute:
+          type: number
+          format: double
+          nullable: true
+        percent:
+          type: number
+          format: double
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+      required:
+      - absolute
+      - percent
+      - reason
+      - status
+    ComparisonResultStatusEnum:
+      enum:
+      - available
+      - comparison_unavailable
+      type: string
+      description: |-
+        * `available` - available
+        * `comparison_unavailable` - comparison_unavailable
     Competitor:
       type: object
       properties:
@@ -12825,6 +13559,14 @@ components:
         fields:
           type: object
           additionalProperties: {}
+    ConfirmedByEnum:
+      enum:
+      - telegram
+      - person
+      type: string
+      description: |-
+        * `telegram` - telegram
+        * `person` - person
     Conflict:
       type: object
       properties:
@@ -13149,6 +13891,33 @@ components:
       required:
       - file
       - version
+    ContentReport:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/Period'
+        time_zone:
+          type: string
+        tracked_clicks:
+          $ref: '#/components/schemas/Metric'
+        posts_with_tracked_links:
+          type: integer
+        posts_without_tracked_links:
+          type: integer
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostResult'
+        more_posts:
+          type: boolean
+      required:
+      - more_posts
+      - period
+      - posts
+      - posts_with_tracked_links
+      - posts_without_tracked_links
+      - time_zone
+      - tracked_clicks
     ContentScheduleRequest:
       type: object
       properties:
@@ -13355,6 +14124,18 @@ components:
       - name
       - position
       - total
+    DayClicks:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        clicks:
+          type: integer
+          nullable: true
+      required:
+      - clicks
+      - day
     DaysEnum:
       enum:
       - mon
@@ -13373,6 +14154,29 @@ components:
         * `fri` - fri
         * `sat` - sat
         * `sun` - sun
+    Definition:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        unit:
+          type: string
+        source:
+          type: string
+          nullable: true
+        definition:
+          type: string
+        limitation:
+          type: string
+      required:
+      - definition
+      - key
+      - limitation
+      - name
+      - source
+      - unit
     Detail:
       type: object
       properties:
@@ -13400,6 +14204,76 @@ components:
           maxLength: 254
       required:
       - email
+    Entry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        value:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        day:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 500
+        recorded_by_name:
+          type: string
+          maxLength: 150
+        corrects:
+          type: string
+          format: uuid
+          nullable: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/EntryStateEnum'
+          readOnly: true
+        removed_by_name:
+          type: string
+          maxLength: 150
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - day
+      - id
+      - recorded_by_name
+      - state
+      - value
+    EntryStateEnum:
+      enum:
+      - standing
+      - replaced
+      - removed
+      type: string
+      description: |-
+        * `standing` - standing
+        * `replaced` - replaced
+        * `removed` - removed
+    EntryWriteRequest:
+      type: object
+      properties:
+        value:
+          type: integer
+          maximum: 1000000000000
+          minimum: 0
+          format: int64
+        day:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 500
+      required:
+      - day
+      - value
     Error:
       type: object
       properties:
@@ -13464,6 +14338,43 @@ components:
       - created_at
       - from_status
       - to_status
+    Execution:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/Period'
+        time_zone:
+          type: string
+        as_of:
+          type: string
+          format: date-time
+        tasks: {}
+        publications:
+          type: object
+          additionalProperties:
+            type: integer
+        posts_waiting_for_approval:
+          type: integer
+        approval_wait_hours:
+          $ref: '#/components/schemas/Metric'
+        bottlenecks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bottleneck'
+        rules:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - approval_wait_hours
+      - as_of
+      - bottlenecks
+      - period
+      - posts_waiting_for_approval
+      - publications
+      - rules
+      - tasks
+      - time_zone
     Fact:
       type: object
       properties:
@@ -13780,6 +14691,10 @@ components:
           readOnly: true
           description: Reached this week for a weekly goal, else since the goal was
             made.
+        progress:
+          allOf:
+          - $ref: '#/components/schemas/Progress'
+          readOnly: true
       required:
       - cadence
       - created_at
@@ -13787,6 +14702,7 @@ components:
       - id
       - kpi
       - objective
+      - progress
       - target
       - timeframe
       - updated_at
@@ -14367,6 +15283,26 @@ components:
       - source
       - status
       - value
+    MetricRow:
+      type: object
+      properties:
+        key:
+          type: string
+        current:
+          $ref: '#/components/schemas/Metric'
+        previous:
+          allOf:
+          - $ref: '#/components/schemas/Metric'
+          nullable: true
+        comparison:
+          allOf:
+          - $ref: '#/components/schemas/ComparisonResult'
+          nullable: true
+      required:
+      - comparison
+      - current
+      - key
+      - previous
     MetricStatusEnum:
       enum:
       - measured
@@ -14635,6 +15571,22 @@ components:
       - key_facts
       - primary_goal
       - tone
+    PaceEnum:
+      enum:
+      - achieved
+      - on_track
+      - behind
+      - missed
+      - no_deadline
+      - not_available
+      type: string
+      description: |-
+        * `achieved` - achieved
+        * `on_track` - on_track
+        * `behind` - behind
+        * `missed` - missed
+        * `no_deadline` - no_deadline
+        * `not_available` - not_available
     PaginatedAudienceList:
       type: object
       required:
@@ -14920,6 +15872,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Product'
+    PaginatedProductResultList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductResult'
     PaginatedPublicationList:
       type: object
       required:
@@ -15072,6 +16043,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WeeklyPlan'
+    PaginatedWeeklyReportList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyReport'
     PaginatedWorkspaceList:
       type: object
       required:
@@ -15137,6 +16127,20 @@ components:
         difference:
           type: string
           maxLength: 2000
+    PatchedEntryWriteRequest:
+      type: object
+      properties:
+        value:
+          type: integer
+          maximum: 1000000000000
+          minimum: 0
+          format: int64
+        day:
+          type: string
+          format: date
+        note:
+          type: string
+          maxLength: 500
     PatchedFactUpdateRequest:
       type: object
       properties:
@@ -15314,6 +16318,83 @@ components:
           type: string
           minLength: 1
           maxLength: 64
+    PerformanceOverview:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/Period'
+        previous_period:
+          allOf:
+          - $ref: '#/components/schemas/Period'
+          nullable: true
+        time_zone:
+          type: string
+        tracking_since:
+          type: string
+          format: date
+          nullable: true
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricRow'
+        clicks_by_day:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayClicks'
+      required:
+      - clicks_by_day
+      - metrics
+      - period
+      - previous_period
+      - time_zone
+      - tracking_since
+    PerformanceWithDefinitions:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/Period'
+        previous_period:
+          allOf:
+          - $ref: '#/components/schemas/Period'
+          nullable: true
+        time_zone:
+          type: string
+        tracking_since:
+          type: string
+          format: date
+          nullable: true
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricRow'
+        clicks_by_day:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayClicks'
+        definitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Definition'
+      required:
+      - clicks_by_day
+      - definitions
+      - metrics
+      - period
+      - previous_period
+      - time_zone
+      - tracking_since
+    Period:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+      required:
+      - from
+      - to
     Person:
       type: object
       properties:
@@ -15437,6 +16518,48 @@ components:
       required:
       - id
       - number
+    PostResult:
+      type: object
+      properties:
+        content_id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        title:
+          type: string
+        pillar:
+          type: string
+        post_type:
+          type: string
+        published_at:
+          type: string
+          format: date-time
+        confirmed_by:
+          $ref: '#/components/schemas/ConfirmedByEnum'
+        url:
+          type: string
+          nullable: true
+        tracked:
+          type: boolean
+        clicks:
+          $ref: '#/components/schemas/Metric'
+        clicks_by_day:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayClicks'
+      required:
+      - clicks
+      - clicks_by_day
+      - confirmed_by
+      - content_id
+      - number
+      - pillar
+      - post_type
+      - published_at
+      - title
+      - tracked
+      - url
     PostTypeEnum:
       enum:
       - announcement
@@ -15687,6 +16810,46 @@ components:
       required:
       - id
       - name
+    ProductResult:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        archived:
+          type: boolean
+        time_zone:
+          type: string
+        period:
+          $ref: '#/components/schemas/Period'
+        published_posts:
+          $ref: '#/components/schemas/Metric'
+        planned_tasks:
+          $ref: '#/components/schemas/Metric'
+        completed_tasks:
+          $ref: '#/components/schemas/Metric'
+        tracked_clicks:
+          $ref: '#/components/schemas/Metric'
+        posts_waiting_for_approval:
+          type: integer
+        execution_problems:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - archived
+      - completed_tasks
+      - execution_problems
+      - name
+      - period
+      - planned_tasks
+      - posts_waiting_for_approval
+      - product_id
+      - published_posts
+      - time_zone
+      - tracked_clicks
     ProductStatusEnum:
       enum:
       - active
@@ -15778,6 +16941,35 @@ components:
           maxLength: 64
       required:
       - name
+    Progress:
+      type: object
+      properties:
+        current:
+          $ref: '#/components/schemas/Metric'
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+          nullable: true
+        percent:
+          type: number
+          format: double
+          nullable: true
+        expected:
+          type: number
+          format: double
+          nullable: true
+        pace:
+          $ref: '#/components/schemas/PaceEnum'
+      required:
+      - current
+      - expected
+      - from
+      - pace
+      - percent
+      - to
     Proposal:
       type: object
       description: '`context["product"]` is needed: what a card says beside its fields
@@ -16514,6 +17706,40 @@ components:
       - current
       - id
       - signed_in_at
+    Snapshot:
+      type: object
+      properties:
+        week_start:
+          type: string
+          format: date
+        week_end:
+          type: string
+          format: date
+        time_zone:
+          type: string
+        plan:
+          nullable: true
+        overview:
+          $ref: '#/components/schemas/PerformanceOverview'
+        content:
+          $ref: '#/components/schemas/ContentReport'
+        execution:
+          $ref: '#/components/schemas/Execution'
+        goals: {}
+        definitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Definition'
+      required:
+      - content
+      - definitions
+      - execution
+      - goals
+      - overview
+      - plan
+      - time_zone
+      - week_end
+      - week_start
     Source:
       type: object
       properties:
@@ -19286,6 +20512,100 @@ components:
       - week_end
       - week_number
       - week_start
+    WeeklyReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        week_start:
+          type: string
+          format: date
+        week_end:
+          type: string
+          format: date
+          readOnly: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        partial: {}
+        summary:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricRow'
+          readOnly: true
+          description: A few of its numbers, for the list.
+        created_by_name:
+          type: string
+          maxLength: 150
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - id
+      - partial
+      - summary
+      - version
+      - week_end
+      - week_start
+    WeeklyReportDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        week_start:
+          type: string
+          format: date
+        week_end:
+          type: string
+          format: date
+          readOnly: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        partial: {}
+        summary:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricRow'
+          readOnly: true
+          description: A few of its numbers, for the list.
+        created_by_name:
+          type: string
+          maxLength: 150
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        data:
+          allOf:
+          - $ref: '#/components/schemas/Snapshot'
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - data
+      - id
+      - partial
+      - summary
+      - version
+      - week_end
+      - week_start
+    WeeklyReportRequestRequest:
+      type: object
+      properties:
+        week_start:
+          type: string
+          format: date
+          description: A Monday of a finished week.
     Workspace:
       type: object
       description: 'Serializes the user''s membership: the workspace as that member

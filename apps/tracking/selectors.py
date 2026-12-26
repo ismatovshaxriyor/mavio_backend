@@ -70,18 +70,6 @@ def publication_clicks(publication) -> dict:
     return measured(_sum(ClickDaily.objects.filter(link__in=held)), SOURCE)
 
 
-def goal_value(goal) -> dict:
-    """What a goal has reached: in this week, or since the goal was made."""
-    if goal.kpi != "tracked_clicks":
-        return unavailable("no_entries" if goal.kpi == "manual" else "not_measured_yet")
-    if goal.cadence == "weekly":
-        day = today(goal.product)
-        since = day - timedelta(days=day.weekday())
-    else:
-        since = goal.created_at.astimezone(ZoneInfo(goal.product.timezone)).date()
-    return product_clicks(goal.product, since)
-
-
 def link_list(product):
     return TrackedLink.objects.filter(product=product, is_test=False).select_related("content")
 

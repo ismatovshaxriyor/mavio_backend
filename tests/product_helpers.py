@@ -22,7 +22,7 @@ from apps.intelligence.models import (
     KnowledgeSource,
 )
 from apps.publishing.models import Publication
-from apps.reports.models import Goal
+from apps.reports.models import Goal, KpiEntry, WeeklyReport
 from apps.strategy import drafts, plan_content, plan_drafts
 from apps.strategy.models import SectionSuggestion
 from apps.tasks.models import Task
@@ -159,6 +159,26 @@ def fill_product(product) -> dict:
     )
     competitor = Competitor.objects.create(product=product, name="Beamer")
     goal = Goal.objects.create(product=product, **GOAL)
+    entry = KpiEntry.objects.create(
+        goal=goal, value=1, day=date(2026, 1, 5), recorded_by_name="Owner"
+    )
+    report = WeeklyReport.objects.create(
+        product=product,
+        week_start=date(2026, 1, 5),
+        version=1,
+        data={
+            "week_start": "2026-01-05",
+            "week_end": "2026-01-11",
+            "time_zone": "UTC",
+            "plan": None,
+            "overview": {"metrics": []},
+            "content": {"posts": []},
+            "execution": {"bottlenecks": []},
+            "goals": [],
+            "definitions": [],
+        },
+        created_by_name="Owner",
+    )
     run = make_run(product, status="completed")
     version = drafts.create(
         product,
@@ -273,6 +293,8 @@ def fill_product(product) -> dict:
         "audience_id": audience.pk,
         "competitor_id": competitor.pk,
         "goal_id": goal.pk,
+        "entry_id": entry.pk,
+        "report_id": report.pk,
         "run_id": run.pk,
         "version_id": version.pk,
         "other_id": version.pk,

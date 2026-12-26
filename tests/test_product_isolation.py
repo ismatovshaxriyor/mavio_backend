@@ -19,6 +19,8 @@ pytestmark = pytest.mark.django_db
 
 OBJECT_IDS = (
     "conversation_id",
+    "entry_id",
+    "report_id",
     "source_id",
     "fact_id",
     "conflict_id",
@@ -47,8 +49,13 @@ C = f"{P}/content/<uuid:content_id>"
 CS = f"{C}/suggestions/<uuid:revision_id>"
 
 # A valid body for every write under a product, so that validation never answers first.
+ENTRIES = f"{P}/goals/<uuid:goal_id>/kpi-entries"
 CHAT = f"{P}/conversations/<uuid:conversation_id>"
 WRITES = {
+    ("post", ENTRIES): {"value": 1, "day": "2026-01-05"},
+    ("patch", f"{ENTRIES}/<uuid:entry_id>"): {"value": 2},
+    ("delete", f"{ENTRIES}/<uuid:entry_id>"): None,
+    ("post", f"{P}/weekly-reports"): {},
     ("post", f"{C}/fact-check"): {"version": 2},
     ("patch", P): {"name": "Renamed"},
     ("delete", P): {"confirm_name": "LaunchKit"},
