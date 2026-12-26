@@ -6587,6 +6587,76 @@ paths:
           description: product_archived, not_retryable, version_conflict, agent_paused,
             channel_not_connected, task_cancelled, checks_blocking, warnings_unacknowledged,
             publication_in_progress, publication_uncertain, post_published
+  /api/v1/products/{product_id}/recommendations:
+    get:
+      operationId: products_recommendations_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: status
+        schema:
+          enum:
+          - open
+          - taken
+          - dismissed
+          type: string
+          minLength: 1
+        description: |-
+          * `open` - Open
+          * `taken` - Taken
+          * `dismissed` - Dismissed
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRecommendationList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
   /api/v1/products/{product_id}/reports/content:
     get:
       operationId: products_reports_content_retrieve
@@ -10062,6 +10132,81 @@ paths:
                 type: string
                 format: binary
           description: text/csv
+  /api/v1/products/{product_id}/weekly-reports/{report_id}/insights:
+    post:
+      operationId: products_weekly_reports_insights_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: report_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyReportDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, nothing_to_report, agent_paused, run_in_progress
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_budget_exceeded
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured, service_unavailable
   /api/v1/proposals/{proposal_id}:
     get:
       operationId: proposals_retrieve
@@ -10228,6 +10373,108 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived, proposal_confirmed
+  /api/v1/recommendations/{recommendation_id}/dismiss:
+    post:
+      operationId: recommendations_dismiss_create
+      parameters:
+      - in: path
+        name: recommendation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recommendation'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, recommendation_taken
+  /api/v1/recommendations/{recommendation_id}/take:
+    post:
+      operationId: recommendations_take_create
+      parameters:
+      - in: path
+        name: recommendation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, recommendation_dismissed, recommendation_not_applicable
   /api/v1/runs/{run_id}:
     get:
       operationId: runs_retrieve
@@ -14793,6 +15040,21 @@ components:
       - sha256
       - size
       - width
+    Insight:
+      type: object
+      properties:
+        text:
+          type: string
+        figures:
+          type: array
+          items:
+            type: string
+        small_sample:
+          type: boolean
+      required:
+      - figures
+      - small_sample
+      - text
     Invitation:
       type: object
       properties:
@@ -15910,6 +16172,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Publication'
+    PaginatedRecommendationList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recommendation'
     PaginatedRunList:
       type: object
       required:
@@ -17213,6 +17494,68 @@ components:
           minimum: 1
       required:
       - version
+    Recommendation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        report_id:
+          type: string
+          format: uuid
+        week_start:
+          type: string
+          format: date
+        text:
+          type: string
+          maxLength: 300
+        expected_effect:
+          type: string
+          maxLength: 300
+        action:
+          type: string
+          maxLength: 15
+        figures:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/RecommendationStatusEnum'
+        card:
+          nullable: true
+          readOnly: true
+          description: The card made from it, if it was taken.
+        decided_by_name:
+          type: string
+          maxLength: 150
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - card
+      - created_at
+      - figures
+      - id
+      - report_id
+      - text
+      - week_start
+    RecommendationStatusEnum:
+      enum:
+      - open
+      - taken
+      - dismissed
+      type: string
+      description: |-
+        * `open` - Open
+        * `taken` - Taken
+        * `dismissed` - Dismissed
     ReferenceRequest:
       type: object
       properties:
@@ -17281,6 +17624,49 @@ components:
       - conflicts_removed
       - facts_kept
       - facts_removed
+    ReportAI:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/ReportAIStatusEnum'
+        reason:
+          type: string
+          nullable: true
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        summary:
+          type: string
+        insights:
+          type: array
+          items:
+            $ref: '#/components/schemas/Insight'
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recommendation'
+      required:
+      - insights
+      - reason
+      - recommendations
+      - run_id
+      - status
+      - summary
+    ReportAIStatusEnum:
+      enum:
+      - not_made
+      - nothing_to_say
+      - running
+      - ready
+      - failed
+      type: string
+      description: |-
+        * `not_made` - not_made
+        * `nothing_to_say` - nothing_to_say
+        * `running` - running
+        * `ready` - ready
+        * `failed` - failed
     RequestChangesRequest:
       type: object
       properties:
@@ -19878,11 +20264,13 @@ components:
       - onboarding
       - knowledge_base
       - manual
+      - scheduled
       type: string
       description: |-
         * `onboarding` - Onboarding
         * `knowledge_base` - Knowledge Base
         * `manual` - Manual
+        * `scheduled` - Scheduled
     UnreadCount:
       type: object
       properties:
@@ -20589,7 +20977,14 @@ components:
           allOf:
           - $ref: '#/components/schemas/Snapshot'
           readOnly: true
+        ai:
+          allOf:
+          - $ref: '#/components/schemas/ReportAI'
+          readOnly: true
+          description: Written by AI on top of `data`; the report is complete without
+            it.
       required:
+      - ai
       - created_at
       - created_by_name
       - data
