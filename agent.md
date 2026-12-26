@@ -378,6 +378,10 @@ run_id, reason, at}`. With no `run_id`, `reason` says why nothing started: `week
 `strategy_not_active`, `outside_strategy_period`, `agent_paused`, `ai_budget_exceeded`,
 `ai_not_configured`, `run_in_progress`, `content_limit_reached`. A planning moment and a task are
 each tried once; a person can still do it by hand. How a started run ended is in the run.
+
+When a scheduled run fails or a start is refused (also the report's AI part), owners and admins
+get one notification (category `agent_failure`) per cause and product a day. Not for
+`week_planned`, `run_in_progress` or `agent_paused`.
 - The other fields of screen 181 live elsewhere: tone in `P/brand`, time zone on the product, budget
   cap in `W/budget`.
 
