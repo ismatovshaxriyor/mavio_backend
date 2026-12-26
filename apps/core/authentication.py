@@ -15,3 +15,12 @@ class SessionAuthentication(authentication.SessionAuthentication):
             raise APIError(
                 "csrf_failed", "CSRF verification failed.", status.HTTP_403_FORBIDDEN
             ) from None
+
+
+class CSRFProtectedMixin:
+    """DRF checks CSRF only for signed-in users; this also covers anonymous requests."""
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            SessionAuthentication().enforce_csrf(request)

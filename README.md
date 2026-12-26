@@ -17,7 +17,8 @@ To run code on the host instead: `docker compose up -d postgres redis`, `uv sync
 host also needs `DJANGO_SETTINGS_MODULE=config.settings.dev`.
 
 The compose file is for development. The image's default command runs production settings, which
-need `SECRET_KEY`, `FERNET_KEYS`, `ALLOWED_HOSTS` and `DATABASE_URL`.
+need `SECRET_KEY`, `FERNET_KEYS`, `ALLOWED_HOSTS`, `DATABASE_URL`, `FRONTEND_URL`, `EMAIL_URL` and
+`DEFAULT_FROM_EMAIL`. In development emails are printed to the Celery worker's log.
 
 ## Test
 

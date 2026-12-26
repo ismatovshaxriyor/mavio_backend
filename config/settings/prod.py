@@ -4,7 +4,16 @@ from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import ALLOWED_HOSTS, DATABASES, DEV_FERNET_KEY, DEV_SECRET_KEY, FERNET_KEYS, env
+from .base import (
+    ALLOWED_HOSTS,
+    DATABASES,
+    DEV_FERNET_KEY,
+    DEV_SECRET_KEY,
+    FERNET_KEYS,
+    FRONTEND_URL,
+    MAILERS,
+    env,
+)
 
 DEBUG = False
 
@@ -27,6 +36,18 @@ if (
     or DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql"
 ):
     raise ImproperlyConfigured("DATABASE_URL must point to a PostgreSQL database.")
+
+if not env.str("FRONTEND_URL", default="") or not FRONTEND_URL.startswith("https://"):
+    raise ImproperlyConfigured("FRONTEND_URL must be the https address of the web app.")
+
+# The console backend would print reset and invitation links into the logs.
+if not MAILERS["default"]["BACKEND"].endswith("smtp.EmailBackend") or not env.str(
+    "EMAIL_URL", default=""
+):
+    raise ImproperlyConfigured("EMAIL_URL must point to an SMTP server.")
+
+if not env.str("DEFAULT_FROM_EMAIL", default=""):
+    raise ImproperlyConfigured("DEFAULT_FROM_EMAIL must be set.")
 
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

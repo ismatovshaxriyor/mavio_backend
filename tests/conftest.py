@@ -28,3 +28,9 @@ def log_output():
     entries.raw = buffer.getvalue
     yield entries
     handler.setStream(previous)
+
+
+@pytest.fixture
+def deliver(django_capture_on_commit_callbacks):
+    """`with deliver():` runs what was queued for after the commit, emails included."""
+    return lambda: django_capture_on_commit_callbacks(execute=True)

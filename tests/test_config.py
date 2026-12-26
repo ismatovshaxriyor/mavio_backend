@@ -19,14 +19,17 @@ def test_celery():
     assert conf.task_default_queue == "default"
     assert conf.task_always_eager
     assert conf.result_backend is None
-    assert conf.beat_schedule == {}
+    assert [entry["task"] for entry in conf.beat_schedule.values()] == ["apps.core.tasks.cleanup"]
     assert setup_logging.receivers, "Celery would install handlers that skip redaction"
     assert logging.getLogger().handlers
 
 
 def test_rest_defaults():
     rest = settings.REST_FRAMEWORK
-    assert rest["DEFAULT_PERMISSION_CLASSES"] == ["rest_framework.permissions.IsAuthenticated"]
+    assert rest["DEFAULT_PERMISSION_CLASSES"] == [
+        "rest_framework.permissions.IsAuthenticated",
+        "apps.accounts.permissions.IsEmailVerified",
+    ]
     assert rest["DEFAULT_RENDERER_CLASSES"] == ["rest_framework.renderers.JSONRenderer"]
     assert rest["NUM_PROXIES"] == 0
 

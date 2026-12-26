@@ -43,6 +43,9 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: config.settings.prod
           ALLOWED_HOSTS: api.example.com
+          FRONTEND_URL: https://app.example.com
+          EMAIL_URL: smtp+tls://ci:ci@smtp.example.com:587
+          DEFAULT_FROM_EMAIL: no-reply@example.com
       - name: OpenAPI schema is valid and committed
         run: |
           uv run python manage.py spectacular --validate --fail-on-warn --file "$RUNNER_TEMP/openapi.yaml"

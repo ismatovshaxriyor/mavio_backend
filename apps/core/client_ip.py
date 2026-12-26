@@ -31,3 +31,9 @@ def client_ip(request) -> str:
         if not _is_trusted(address):
             break
     return str(current)
+
+
+def client_ip_or_none(request) -> str | None:
+    """For database columns: None when the address is missing or not an IP."""
+    address = client_ip(request)
+    return address if _parse(address) else None

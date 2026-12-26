@@ -18,6 +18,9 @@ SAFE = {
     "FERNET_KEYS": KEY,
     "ALLOWED_HOSTS": "api.example.com",
     "DATABASE_URL": "postgres://u:p@db.example.com:5432/mavio",
+    "FRONTEND_URL": "https://app.example.com",
+    "EMAIL_URL": "smtp+tls://u:p@smtp.example.com:587",
+    "DEFAULT_FROM_EMAIL": "no-reply@example.com",
 }
 PROBE = """
 import json, django
@@ -69,6 +72,12 @@ def test_safe_values_start_hardened():
         ("DATABASE_URL", None),
         ("DATABASE_URL", "sqlite:////tmp/db.sqlite3"),
         ("DATABASE_URL", "mysql://u:p@h/db"),
+        ("FRONTEND_URL", None),
+        ("FRONTEND_URL", "http://app.example.com"),
+        ("EMAIL_URL", None),
+        ("EMAIL_URL", "consolemail://"),
+        ("EMAIL_URL", "locmemmail://"),
+        ("DEFAULT_FROM_EMAIL", None),
     ],
 )
 def test_unsafe_values_are_refused(name, value):

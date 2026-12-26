@@ -1,5 +1,6 @@
 import pytest
 from django.test import RequestFactory
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -16,7 +17,12 @@ def api():
 
 @pytest.fixture
 def user(db):
-    return User.objects.create_user("owner@example.com", "a-long-password-1", full_name="Owner")
+    return User.objects.create_user(
+        "owner@example.com",
+        "a-long-password-1",
+        full_name="Owner",
+        email_verified_at=timezone.now(),
+    )
 
 
 def assert_error(response, status, code):
@@ -59,6 +65,13 @@ def test_anonymous_gets_401(api):
 def test_signed_in_user_is_allowed(api, user):
     api.force_login(user)
     assert api.get("/api/v1/test/private").status_code == 200
+
+
+def test_unverified_user_is_refused_by_default(api, user):
+    user.email_verified_at = None
+    user.save()
+    api.force_login(user)
+    assert_error(api.get("/api/v1/test/private"), 403, "email_not_verified")
 
 
 def test_permission_denied_hides_the_reason(api):
