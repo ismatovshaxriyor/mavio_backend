@@ -134,6 +134,10 @@ def test_the_migration_goes_back_and_forth():
         "content_version_own_image",
         "content_one_product",
         "content_version_forward",
+        "content_approval_frozen",
+        "content_approval_kept",
+        "content_approval_own_version",
+        "content_approval_current",
     }
     assert triggers() == expected
     executor = MigrationExecutor(connection)

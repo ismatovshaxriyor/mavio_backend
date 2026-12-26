@@ -5,6 +5,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.content import services as content
 from apps.core.client_ip import client_ip_or_none
 from apps.core.idempotency import idempotent
 from apps.core.schema import IDEMPOTENCY_KEY, endpoint
@@ -138,8 +139,11 @@ ApproveView = _action(
 StartView = _action(
     "start",
     serializers.VersionSerializer,
-    f"{_ACTION_409}, task_blocked, approval_required, task_cannot_run_yet, plan_paused",
+    f"{_ACTION_409}, task_blocked, approval_required, task_cannot_run_yet, plan_paused, "
+    "agent_paused, run_in_progress",
 )
+# A writing task of Mavio starts the run that writes it.
+StartView.service = staticmethod(content.start_task)
 CompleteView = _action("complete", serializers.NoteSerializer, _ACTION_409)
 FailView = _action("fail", serializers.NoteSerializer, _ACTION_409)
 RetryView = _action("retry", serializers.VersionSerializer, _ACTION_409)

@@ -241,7 +241,9 @@ def test_warnings():
     _, client, product = world()
     make_fact(product, key="limitations", label="Limits", value=["Works only on Android"])
     BrandGuideline.objects.create(product=product, avoided_terms=["revolutionary"])
-    content = post(client, product, body="A revolutionary diary, now on iPhone.")
+    content = post(
+        client, product, body="A revolutionary diary, now on iPhone.", post_type="promotional"
+    )
     assert codes(client, product, content, "warning") >= {
         "check_limitation",
         "avoided_term",
@@ -268,7 +270,9 @@ def test_a_fact_that_changes_changes_the_checks():
 
 def test_a_warning_can_be_acknowledged_for_one_version_and_a_blocking_one_never():
     owner, client, product = world()
-    content = post(client, product, body="A diary. It saves 40% of your time.")
+    content = post(
+        client, product, body="A diary. It saves 40% of your time.", post_type="promotional"
+    )
     items = {i["code"]: i for i in found(client, product, content)["items"]}
     path = at(product, content, "/versions/1/checks/acknowledge")
     refused = client.post(path, {"key": items["unsupported_figure"]["key"]})
@@ -287,7 +291,7 @@ def test_a_warning_can_be_acknowledged_for_one_version_and_a_blocking_one_never(
 
 def test_an_editor_writes_but_does_not_acknowledge():
     _, client, product = world()
-    content = post(client, product, body="A diary.")
+    content = post(client, product, body="A diary.", post_type="promotional")
     editor = client_for(add_member(product.workspace, "e@example.com", "editor").user)
     assert edit(editor, product, content, body="A diary!").status_code == 200
     path = at(product, content, "/versions/1/checks/acknowledge")

@@ -18,6 +18,7 @@ from apps.agent.pipelines.generate_strategy import (
 from apps.agent.prompts import content as prompts
 from apps.content import checks, drafts, selectors, telegram
 from apps.content.models import (
+    Content,
     ContentBrief,
     ContentSuggestion,
     ContentVersion,
@@ -30,9 +31,20 @@ from apps.products.models import Product
 from apps.strategy import phrases
 from apps.strategy import selectors as strategy
 from apps.strategy.checks import sentences
+from apps.tasks import states
 from apps.tasks.models import Task
 
 OUTPUT = 6000
+# Blocks that say nothing a post may state as fact.
+_NO_EVIDENCE = ("strategy", "audience", "recent_posts", "opening")
+# Left to itself a model opens every post with a question. Each post is given the next of these.
+_OPENINGS = (
+    "a plain statement",
+    "a concrete detail of the product or of its use",
+    "a useful tip",
+    "a question",
+    "what is on offer, said straight away",
+)
 # A quotation of several words is somebody's words; ours must not make any up.
 _QUOTATION = re.compile(r"[«“\"]([^«»“”\"]{0,400})[»”\"]")
 # Words that give a quotation to somebody: then even a short one is a testimonial.
@@ -44,7 +56,20 @@ _SOMEBODY_SAYS = re.compile(
 _ADDRESS = re.compile(r"(?i)\bhttps?://\S+|\bwww\.\S+|\bt\.me/\S+")
 
 
-def _blocks(product, language, extra) -> tuple[dict, object, dict]:
+def _recent(product, post_id) -> str:
+    """How the last posts began and ended, so that the next one does otherwise."""
+    lines = []
+    latest = Content.objects.filter(product=product).exclude(pk=post_id).order_by("-created_at")
+    for content in latest[:8]:
+        body = ContentVersion.objects.get(content=content, number=content.current_version).body
+        # A bare address at the end is the product's link, not an ending.
+        text = sentences(_ADDRESS.sub("", telegram.read(body).text))
+        if text:
+            lines.append(f"Began: {text[0][:200]}\nEnded: {text[-1][:200]}")
+    return "\n".join(lines[:5])
+
+
+def _blocks(product, language, extra, post_id=None) -> tuple[dict, object, dict]:
     """(what is sent, the check of figures and unconfirmed values, the knowledge)."""
     known = strategy.knowledge(product)
     brand, audience = known["brand"], known["audience"]
@@ -77,10 +102,11 @@ def _blocks(product, language, extra) -> tuple[dict, object, dict]:
         ),
         "brand": _lines([(k, v) for k, v in voice if v], MAX_UNCONFIRMED),
         "strategy": direction,
+        "recent_posts": _recent(product, post_id),
         **extra,
     }
     # The strategy holds goals and targets: a direction, not something a post may state.
-    trusted = {name: text for name, text in blocks.items() if name not in ("strategy", "audience")}
+    trusted = {name: text for name, text in blocks.items() if name not in _NO_EVIDENCE}
     return blocks, verifier(trusted), known
 
 
@@ -116,6 +142,17 @@ def _problem(verify):
     return problem
 
 
+def _not_done(answer, verify, language) -> list[str]:
+    """What the writer says it did not do, through the same filters as the post."""
+    notes = []
+    for item in answer.not_done[:3]:
+        probe = verify.copy()
+        asked, why = _paragraph(item.asked, probe), _paragraph(item.why, probe)
+        if asked and why:
+            notes.append(phrases.text(language, "not_done", asked=asked, why=why))
+    return notes
+
+
 def _write(context, task, blocks, verify, known, language, product) -> tuple[str, str, list, int]:
     """(title, body, notes, sentences left out)."""
     answer = _ask(
@@ -145,7 +182,8 @@ def _write(context, task, blocks, verify, known, language, product) -> tuple[str
     if verify.dropped:
         left_out.insert(0, phrases.text(language, "left_out"))
     flags = limitation_notes([post.text], blocks, language, known)
-    return title, body, [note[:500] for note in [*left_out, *flags]], verify.dropped
+    notes = [*_not_done(answer, verify, language), *left_out, *flags]
+    return title, body, [note[:500] for note in notes], verify.dropped
 
 
 # generate_content
@@ -157,6 +195,12 @@ def _brief(context) -> ContentBrief:
 
 def _prepare(product, input):
     ContentBrief.objects.get(pk=input["brief_id"], product=product)
+
+
+def _on_finish(run):
+    brief = ContentBrief.objects.filter(pk=run.input.get("brief_id")).first()
+    if brief and brief.config.get("task_id"):
+        states.mavio_ended(run.product, brief.config["task_id"], run.status)
 
 
 def prepare_draft(context):
@@ -202,7 +246,9 @@ def write_draft(context):
             "kind": f"Post type: {config['post_type']}\nContent pillar: {config['pillar']}",
             "focus": "\n".join(filter(None, focus)),
             "instructions": config["instructions"],
+            "opening": _OPENINGS[brief.content.number % len(_OPENINGS)],
         },
+        brief.content_id,
     )
     title, body, notes, dropped = _write(context, "draft", blocks, verify, known, language, product)
 
@@ -271,14 +317,11 @@ def revise(context):
             "current_post": telegram.read(version.body).text,
             "revision_request": suggestion.instructions,
         },
+        content.pk,
     )
     # The text being revised is no evidence for itself.
     verify = verifier(
-        {
-            name: text
-            for name, text in blocks.items()
-            if name not in ("strategy", "audience", "current_post")
-        }
+        {name: text for name, text in blocks.items() if name not in (*_NO_EVIDENCE, "current_post")}
     )
     title, body, notes, dropped = _write(
         context, "revise", blocks, verify, known, language, product
@@ -309,6 +352,7 @@ pipelines.register(
         aliases=(REASONING,),
         title=lambda product, input: f"Write a post for {product.name}",
         prepare=_prepare,
+        on_finish=_on_finish,
     )
 )
 pipelines.register(

@@ -1,8 +1,4 @@
-"""Every change of a task, and every transition of its state, is here.
-
-A task that waits (planned, scheduled, waiting for approval, blocked) is in the state its data
-says (`_resting`); `_settle` puts all of a product's waiting tasks there after any change.
-"""
+"""Every change of a task is here; how its state moves is in `states`."""
 
 from datetime import date, time
 
@@ -14,10 +10,11 @@ from rest_framework.exceptions import ValidationError
 
 from apps.audit.models import Action
 from apps.audit.services import record
+from apps.content import voiding
 from apps.core.errors import APIError
 from apps.products.locking import product_write
 from apps.strategy.models import PlanStatus, WeeklyPlan
-from apps.tasks import times
+from apps.tasks import states, times
 from apps.tasks.models import (
     CLOSED,
     AssigneeType,
@@ -32,26 +29,6 @@ from apps.workspaces.models import Membership
 from apps.workspaces.permissions import PERMISSIONS, has_permission
 
 S = TaskStatus
-_WAITING = (S.PLANNED, S.SCHEDULED, S.WAITING, S.BLOCKED)
-# The only changes of state there are. Anything else is 409 `transition_not_allowed`.
-TRANSITIONS = {
-    S.PLANNED: {S.SCHEDULED, S.WAITING, S.BLOCKED, S.IN_PROGRESS, S.CANCELLED},
-    S.SCHEDULED: {S.PLANNED, S.WAITING, S.BLOCKED, S.IN_PROGRESS, S.CANCELLED},
-    S.WAITING: {S.PLANNED, S.SCHEDULED, S.BLOCKED, S.CANCELLED},
-    S.BLOCKED: {S.PLANNED, S.SCHEDULED, S.WAITING, S.CANCELLED},
-    S.IN_PROGRESS: {
-        S.COMPLETED,
-        S.FAILED,
-        S.PLANNED,
-        S.SCHEDULED,
-        S.WAITING,
-        S.BLOCKED,
-        S.CANCELLED,
-    },
-    S.FAILED: {S.PLANNED, S.SCHEDULED, S.WAITING, S.BLOCKED, S.CANCELLED},
-    S.COMPLETED: set(),
-    S.CANCELLED: set(),
-}
 MAX_OPEN_TASKS = 500
 
 
@@ -68,60 +45,13 @@ def cannot_run(task) -> str | None:
     """Why nobody can start this task yet, if so. Nothing is pretended."""
     if task.type == TaskType.PUBLISHING:
         return "publishing_unavailable"
-    if task.type == TaskType.CONTENT_REVIEW:
-        return "content_unavailable"
-    if task.assignee_type == AssigneeType.MAVIO:
+    if task.assignee_type == AssigneeType.MAVIO and not states.is_mavios_writing(task):
         return "mavio_cannot_run"
     return None
 
 
 def needs_approval(*, plan, channel, type) -> bool:
     return plan is not None or channel == Channel.TELEGRAM or type == TaskType.PUBLISHING
-
-
-def _resting(task, blocked: bool) -> str:
-    if blocked:
-        return S.BLOCKED
-    if task.scheduled_at is None:
-        return S.PLANNED
-    if task.requires_approval and task.approved_for != task.scheduled_at:
-        return S.WAITING
-    return S.SCHEDULED
-
-
-def _move(task, to, action, actor_name) -> None:
-    """The one place a state changes. Saves the task."""
-    before = task.status
-    if to != before:
-        if to not in TRANSITIONS[before]:
-            raise _conflict(
-                "transition_not_allowed",
-                "The task cannot go from its state to that one.",
-                {"status": before},
-            )
-        task.status = to
-    task.version += 1
-    task.save()
-    TaskEvent.objects.create(
-        task=task, action=action, from_status=before, to_status=to, actor_name=actor_name
-    )
-
-
-def _blocked_ids(product) -> set:
-    """Tasks with a dependency that is not completed."""
-    return set(
-        TaskDependency.objects.filter(task__product=product)
-        .exclude(depends_on__status=S.COMPLETED)
-        .values_list("task_id", flat=True)
-    )
-
-
-def _settle(product) -> None:
-    blocked = _blocked_ids(product)
-    for task in Task.objects.filter(product=product, status__in=_WAITING):
-        state = _resting(task, task.pk in blocked)
-        if state != task.status:
-            _move(task, state, "updated", "Mavio")
 
 
 def _get(product, task_id, version=None) -> Task:
@@ -277,7 +207,7 @@ def create(
             **fields,
         )
         _set_time(task, scheduled_at, user=user, approve=approve, membership=product.membership)
-        task.status = _resting(task, False)
+        task.status = states.resting(task, False)
         task.save()
         TaskEvent.objects.create(
             task=task, action="created", to_status=task.status, actor_name=user.full_name
@@ -286,7 +216,7 @@ def create(
             _set_dependencies(product, task, depends_on)
         if task.approved_for:
             _audit_approval(product, task, user=user, ip=ip)
-        _settle(product)
+        states.settle(product)
     return task
 
 
@@ -313,14 +243,15 @@ def edit(user, product_id, task_id, *, version, depends_on=None, **fields) -> Ta
             plan=None, channel=task.channel, type=task.type
         )
         if kind != (task.type, task.channel):
+            voiding.void_for_task(product, task, user=user)
             # What was approved was something else.
             task.approved_for, task.approved_by_name = None, ""
         if depends_on is not None:
             _set_dependencies(product, task, depends_on)
-        blocked = task.pk in _blocked_ids(product)
-        state = task.status if task.status not in _WAITING else _resting(task, blocked)
-        _move(task, state, "edited", user.full_name)
-        _settle(product)
+        blocked = task.pk in states.blocked_ids(product)
+        state = task.status if task.status not in states.WAITING else states.resting(task, blocked)
+        states.move(task, state, "edited", user.full_name)
+        states.settle(product)
     return task
 
 
@@ -331,9 +262,11 @@ def schedule(user, product_id, task_id, *, ip, version, scheduled_at, approve=Fa
         _check_open(task)
         if task.status == S.IN_PROGRESS:
             raise _conflict("task_in_progress", "Stop the attempt before changing the time.")
+        if scheduled_at != task.scheduled_at and task.type == TaskType.PUBLISHING:
+            voiding.void_for_task(product, task, user=user, ip=ip, timed_only=True)
         _set_time(task, scheduled_at, user=user, approve=approve, membership=product.membership)
-        blocked = task.pk in _blocked_ids(product)
-        _move(task, _resting(task, blocked), "scheduled", user.full_name)
+        blocked = task.pk in states.blocked_ids(product)
+        states.move(task, states.resting(task, blocked), "scheduled", user.full_name)
         if approve and task.approved_for:
             _audit_approval(product, task, user=user, ip=ip)
     return task
@@ -352,8 +285,8 @@ def approve(user, product_id, task_id, *, ip, version) -> Task:
         if task.scheduled_at <= timezone.now():
             raise _conflict("time_passed", "This time has passed. Choose a new one.")
         task.approved_for, task.approved_by_name = task.scheduled_at, user.full_name
-        blocked = task.pk in _blocked_ids(product)
-        _move(task, _resting(task, blocked), "approved", user.full_name)
+        blocked = task.pk in states.blocked_ids(product)
+        states.move(task, states.resting(task, blocked), "approved", user.full_name)
         _audit_approval(product, task, user=user, ip=ip)
     return task
 
@@ -374,7 +307,7 @@ def start(user, product_id, task_id, *, version) -> Task:
             raise _conflict("task_cannot_run_yet", "This task cannot run yet.", {"reason": reason})
         if task.plan and task.plan.status == PlanStatus.PAUSED:
             raise _conflict("plan_paused", "The plan of this task is paused.")
-        _move(task, S.IN_PROGRESS, "started", user.full_name)
+        states.move(task, S.IN_PROGRESS, "started", user.full_name)
     return task
 
 
@@ -390,8 +323,8 @@ def _end(user, product_id, task_id, *, version, to, action, note) -> Task:
         task.result_note = note
         if to == S.COMPLETED:
             task.completed_at = timezone.now()
-        _move(task, to, action, user.full_name)
-        _settle(product)
+        states.move(task, to, action, user.full_name)
+        states.settle(product)
     return task
 
 
@@ -414,8 +347,8 @@ def retry(user, product_id, task_id, *, version) -> Task:
                 "Only a failed task can be retried.",
                 {"status": task.status},
             )
-        blocked = task.pk in _blocked_ids(product)
-        _move(task, _resting(task, blocked), "retried", user.full_name)
+        blocked = task.pk in states.blocked_ids(product)
+        states.move(task, states.resting(task, blocked), "retried", user.full_name)
     return task
 
 
@@ -449,10 +382,11 @@ def cancel(user, product_id, task_id, *, ip, version, scope) -> Task:
         if scope not in scopes(task):
             raise _conflict("nothing_to_stop", "No attempt of this task is in progress.")
         if scope == Scope.ATTEMPT:
-            blocked = task.pk in _blocked_ids(product)
-            _move(task, _resting(task, blocked), "attempt_stopped", user.full_name)
+            blocked = task.pk in states.blocked_ids(product)
+            states.move(task, states.resting(task, blocked), "attempt_stopped", user.full_name)
         else:
-            _move(task, S.CANCELLED, "cancelled", user.full_name)
+            voiding.void_for_task(product, task, user=user, ip=ip)
+            states.move(task, S.CANCELLED, "cancelled", user.full_name)
             _audit(
                 product,
                 task,
@@ -461,7 +395,7 @@ def cancel(user, product_id, task_id, *, ip, version, scope) -> Task:
                 user=user,
                 ip=ip,
             )
-        _settle(product)
+        states.settle(product)
     return task
 
 
@@ -495,7 +429,7 @@ def create_from_plan(product, plan, *, user) -> int:
         else:
             # No time is invented: the day is when it is due.
             task.deadline_at = times.to_utc(product, day, time(23, 59))
-        task.status = _resting(task, False)
+        task.status = states.resting(task, False)
         task.save()
         TaskEvent.objects.create(
             task=task, action="created", to_status=task.status, actor_name=user.full_name
@@ -506,5 +440,5 @@ def create_from_plan(product, plan, *, user) -> int:
         for item in plan.content["tasks"]
         for needed in item["depends_on"]
     )
-    _settle(product)
+    states.settle(product)
     return len(created)

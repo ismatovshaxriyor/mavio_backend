@@ -65,5 +65,7 @@ def add(content, previous, *, author, created_by_name, source, **changes) -> Con
         **values,
     )
     content.current_version = version.number
-    content.save(update_fields=["current_version", "updated_at"])
+    # A new version is not approved, whoever made it.
+    content.approval = None
+    content.save(update_fields=["current_version", "approval", "updated_at"])
     return version

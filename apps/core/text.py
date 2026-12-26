@@ -136,6 +136,11 @@ def _digits(match) -> str:
     return match[0]
 
 
+# "09:00" is "9", "09:30" is "9:30": the same time of day.
+_FULL_HOUR = re.compile(r"(?<![\d:])0?(\d{1,2}):00(?![\d:])")
+_EARLY_HOUR = re.compile(r"(?<![\d:])0(\d:\d\d)(?![\d:])")
+
+
 def _normal(text: str) -> str:
     # Before as well: NFKC would turn a typed accent into a space and a mark.
     return unicodedata.normalize("NFKC", text.translate(_TYPOGRAPHY)).translate(_TYPOGRAPHY)
@@ -391,7 +396,8 @@ class Figures:
         self.add(*texts)
 
     def _read(self, text: str) -> list:
-        text = _WORD_RUN.sub(_digits, _normal(text))
+        text = _EARLY_HOUR.sub(r"\1", _FULL_HOUR.sub(r"\1", _normal(text)))
+        text = _WORD_RUN.sub(_digits, text)
         if self.skip_names:
             return _figures(_ORDINAL.sub(" ", text), _FIGURE_CHUNK)
         return _figures(text, _ANY_CHUNK)

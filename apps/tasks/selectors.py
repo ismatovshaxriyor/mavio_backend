@@ -2,6 +2,7 @@
 
 from django.db.models import Count, Prefetch, Q
 
+from apps.content import selectors as content
 from apps.tasks import times
 from apps.tasks.models import CLOSED, AssigneeType, Task, TaskDependency, TaskStatus
 
@@ -69,6 +70,7 @@ def calendar(product, first, last) -> dict:
         "to": last,
         "timezone": product.timezone,
         "tasks": dated,
+        "posts": content.scheduled(product, start, end),
         "unscheduled_count": unscheduled.count(),
         "unscheduled": unscheduled.order_by("number")[:UNSCHEDULED_SHOWN],
     }

@@ -45,6 +45,12 @@ class Action(models.TextChoices):
     PLAN_RESUMED = "weekly_plan.resumed"
     TASK_APPROVED = "task.approved"
     TASK_CANCELLED = "task.cancelled"
+    CONTENT_SUBMITTED = "content.submitted"
+    CONTENT_APPROVED = "content.approved"
+    CONTENT_CHANGES_REQUESTED = "content.changes_requested"
+    CONTENT_SCHEDULED = "content.scheduled"
+    CONTENT_UNSCHEDULED = "content.unscheduled"
+    CONTENT_APPROVAL_ENDED = "content.approval_ended"
 
 
 class AuditEvent(models.Model):

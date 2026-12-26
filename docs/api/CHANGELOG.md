@@ -4,6 +4,15 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Review, approval and scheduling of posts (`content.md`): `status`, `submit`, `withdraw`,
+  `approve`, `request-changes`, `schedule`, `unschedule`, `content/summary`. Nothing is published.
+- **BREAKING:** `cannot_run_reason` no longer has `content_unavailable`. `POST tasks/{id}/start`
+  on a writing task of Mavio starts the run that writes its post.
+- The calendar has `posts`. `approved_content_changes` of the agent controls is `available`.
+  Pending approvals count posts in review.
+- `missing_call_to_action` is raised for promotional and announcement posts only.
+- Notes of a generated post say what was asked and not done.
+- Audit actions `content.submitted|approved|changes_requested|scheduled|unscheduled|approval_ended`.
 - Posts (`content.md`): versions, Telegram preview, images, quality checks, generation and
   revision. No approval or publishing yet.
 - Stages of a run have `left_out` and `check_amounts`: keys of facts (`pricing`, …, also

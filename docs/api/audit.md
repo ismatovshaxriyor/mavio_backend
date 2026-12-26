@@ -18,7 +18,11 @@ Actions today: `workspace.created`, `workspace.updated`, `member.invited`, `invi
 `member.removed`, `member.left`, `ownership.transferred`, `product.created`, `product.updated`,
 `product.archived`, `product.restored`, `product.deleted`, `source.added`, `source.removed`,
 `fact.confirmed`, `conflict.resolved`, `onboarding.finished`, `goal.changed`, `brand.changed`,
-`budget.changed`, `agent.paused`, `agent.resumed`. `source.added` has `actor_type: "agent"` when the
+`budget.changed`, `agent.paused`, `agent.resumed`, `strategy.approved`, `strategy.rejected`,
+`weekly_plan.approved`, `weekly_plan.rejected`, `weekly_plan.paused`, `weekly_plan.resumed`,
+`task.approved`, `task.cancelled`, `content.submitted`, `content.approved`,
+`content.changes_requested`, `content.scheduled`, `content.unscheduled`,
+`content.approval_ended` (a change ended an approval). `source.added` has `actor_type: "agent"` when the
 analysis added the website.
 More arrive with later modules, so show `summary` and tolerate unknown values.
 

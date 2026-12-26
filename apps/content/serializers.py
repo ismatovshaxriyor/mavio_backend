@@ -4,6 +4,7 @@ from rest_framework import serializers
 from apps.content import selectors, telegram
 from apps.content.models import PostType, SuggestionStatus, VersionSource, Writer
 from apps.core.choices import Language
+from apps.tasks.serializers import AwareDateTimeField
 
 
 class ContentCreateSerializer(serializers.Serializer):
@@ -58,7 +59,49 @@ class ReviseContentSerializer(VersionRequestSerializer):
     instructions = serializers.CharField(max_length=1000)
 
 
+class SubmitSerializer(VersionRequestSerializer):
+    pass
+
+
+class ApproveSerializer(VersionRequestSerializer):
+    scheduled_at = AwareDateTimeField(
+        required=False, allow_null=True, help_text="Omit to approve without a time."
+    )
+
+
+class ContentScheduleSerializer(VersionRequestSerializer):
+    scheduled_at = AwareDateTimeField()
+
+
+class RequestChangesSerializer(VersionRequestSerializer):
+    comment = serializers.CharField(max_length=1000)
+
+
+class ContentSummarySerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    draft = serializers.IntegerField()
+    changes_requested = serializers.IntegerField()
+    needs_review = serializers.IntegerField()
+    approved = serializers.IntegerField()
+    scheduled = serializers.IntegerField()
+
+
+class ApprovalSerializer(serializers.Serializer):
+    version = serializers.IntegerField(source="version.number")
+    content_hash = serializers.CharField()
+    channel = serializers.CharField()
+    scheduled_at = serializers.DateTimeField(allow_null=True)
+    approved_by = serializers.CharField(source="approved_by_name")
+    approved_at = serializers.DateTimeField(source="created_at")
+
+
+class ChangeRequestSerializer(serializers.Serializer):
+    comment = serializers.CharField()
+    requested_by = serializers.CharField()
+
+
 class ContentFilterSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=selectors.STATUSES, required=False)
     author = serializers.ChoiceField(choices=Writer.choices, required=False)
     plan_id = serializers.UUIDField(required=False)
     task_id = serializers.UUIDField(required=False)
@@ -77,10 +120,25 @@ class ContentSerializer(serializers.Serializer):
     task_id = serializers.UUIDField(allow_null=True)
     plan_id = serializers.UUIDField(allow_null=True)
     current_version = serializers.IntegerField()
+    status = serializers.ChoiceField(choices=selectors.STATUSES)
+    scheduled_at = serializers.SerializerMethodField()
+    timezone = serializers.CharField(
+        source="product.timezone", help_text="Show `scheduled_at` in this zone."
+    )
+    submitted_by = serializers.SerializerMethodField()
     author = serializers.ChoiceField(choices=Writer.choices)
     author_name = serializers.CharField(source="created_by_name")
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()
+
+    @extend_schema_field(serializers.DateTimeField(allow_null=True))
+    def get_scheduled_at(self, content):
+        when = content.approval and content.approval.scheduled_at
+        return serializers.DateTimeField().to_representation(when) if when else None
+
+    def get_submitted_by(self, content) -> str | None:
+        user = content.submitted_by
+        return user.full_name if content.status == "needs_review" and user else None
 
     def get_number(self, content) -> str:
         return f"CNT-{content.number}"
@@ -144,6 +202,14 @@ class VersionSerializer(VersionSummarySerializer):
 class ContentDetailSerializer(ContentSerializer):
     version = serializers.SerializerMethodField()
     open_suggestions = serializers.SerializerMethodField()
+    approval = ApprovalSerializer(allow_null=True)
+    change_request = serializers.SerializerMethodField()
+
+    @extend_schema_field(ChangeRequestSerializer(allow_null=True))
+    def get_change_request(self, content):
+        if content.status != "changes_requested":
+            return None
+        return {"comment": content.changes_note, "requested_by": content.changes_by_name}
 
     def get_excerpt(self, content) -> str:
         version = selectors.version(content, content.current_version)

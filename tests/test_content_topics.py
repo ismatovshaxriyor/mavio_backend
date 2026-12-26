@@ -12,6 +12,9 @@ from tests.product_helpers import make_fact
     ("topic", "loaded", "everyday"),
     [
         ("health", "Дори ичиш вақтини эслатади.", "Dorixona yonida kutamiz."),
+        ("health", "Bu choy bosimni tushiradi.", "Ishni davom ettiramiz."),
+        ("health", "Снимает боль в спине.", "Здорово, что вы с нами, дальше больше!"),
+        ("health", "Good for your immunity.", "Fresh paint in every colour."),
         ("money", "Oyiga yaxshi daromad qiling.", "Yetkazib berish pulli."),
         ("money", "Кредит без переплат.", "Доставка платная."),
         ("money", "Oyiga sof foyda koʻrasiz.", "Foydali maslahat: choyni salqin joyda saqlang."),

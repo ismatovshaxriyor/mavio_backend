@@ -8,8 +8,9 @@ from rest_framework.views import APIView
 
 from apps.agent.selectors import run_for
 from apps.agent.serializers import RunDetailSerializer
-from apps.content import checks, images, selectors, serializers, services
+from apps.content import approval, checks, images, selectors, serializers, services
 from apps.core import files
+from apps.core.client_ip import client_ip_or_none
 from apps.core.idempotency import idempotent
 from apps.core.schema import IDEMPOTENCY_KEY, endpoint
 from apps.products.api import READ_ERRORS, product_for, validated, write_errors
@@ -321,3 +322,65 @@ class DiscardView(APIView):
         product_for(request, product_id, "content.edit")
         suggestion = services.discard_suggestion(request.user, product_id, content_id, revision_id)
         return Response(serializers.ContentSuggestionSerializer(suggestion).data)
+
+
+class SummaryView(APIView):
+    @endpoint(responses={200: serializers.ContentSummarySerializer}, errors=READ_ERRORS, tags=TAGS)
+    def get(self, request, product_id):
+        data = selectors.summary(product_for(request, product_id))
+        return Response(serializers.ContentSummarySerializer(data).data)
+
+
+class _DecisionView(APIView):
+    permission = "content.approve"
+    body = serializers.VersionRequestSerializer
+    service = None
+
+    def post(self, request, product_id, content_id):
+        product_for(request, product_id, self.permission)
+        data = validated(self.body, request.data)
+        self.service(request.user, product_id, content_id, ip=client_ip_or_none(request), **data)
+        return _detail(request, product_id, content_id)
+
+
+def _decision(name, body, codes, *, permission="content.approve"):
+    @endpoint(
+        request=body,
+        responses={200: _DETAIL},
+        errors=write_errors(c409=f"version_conflict, {codes}" if codes else "version_conflict"),
+        operation_id=f"products_content_{name}",
+        tags=TAGS,
+    )
+    def post(self, request, product_id, content_id):
+        return _DecisionView.post(self, request, product_id, content_id)
+
+    attributes = {
+        "post": post,
+        "body": body,
+        "service": staticmethod(getattr(approval, name)),
+        "permission": permission,
+    }
+    return type(f"Content{name.title()}View", (_DecisionView,), attributes)
+
+
+_CONFIRM = (
+    "task_cancelled, plan_paused, task_has_scheduled_post, checks_blocking, warnings_unacknowledged"
+)
+SubmitView = _decision(
+    "submit",
+    serializers.SubmitSerializer,
+    "already_approved, content_empty",
+    permission="content.edit",
+)
+WithdrawView = _decision(
+    "withdraw",
+    serializers.VersionRequestSerializer,
+    "nothing_to_withdraw",
+    permission="content.edit",
+)
+ApproveView = _decision("approve", serializers.ApproveSerializer, _CONFIRM)
+RequestChangesView = _decision("request_changes", serializers.RequestChangesSerializer, "")
+ScheduleView = _decision(
+    "schedule", serializers.ContentScheduleSerializer, f"not_approved, {_CONFIRM}"
+)
+UnscheduleView = _decision("unschedule", serializers.VersionRequestSerializer, "not_scheduled")

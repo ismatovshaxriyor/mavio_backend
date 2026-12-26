@@ -8,7 +8,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.agent import services as agent
 from apps.agent.models import Trigger
-from apps.content import checks, drafts, images, selectors, telegram
+from apps.content import checks, drafts, images, selectors, telegram, voiding
 from apps.content.models import (
     Acknowledgement,
     Content,
@@ -26,6 +26,8 @@ from apps.core.choices import content_language
 from apps.core.errors import APIError
 from apps.products.locking import product_write
 from apps.strategy.models import APPROVED_PLANS, WeeklyPlan
+from apps.tasks import services as tasks
+from apps.tasks import states
 from apps.tasks.models import CLOSED, Task, TaskType
 
 MAX_CONTENT = 2000
@@ -38,7 +40,13 @@ def _conflict(code, message, details=None):
 
 
 def _get(product, content_id) -> Content:
-    content = Content.objects.filter(pk=content_id, product=product).first()
+    content = (
+        Content.objects.select_related("approval__version", "task")
+        .filter(pk=content_id, product=product)
+        .first()
+    )
+    if content is not None:
+        content.product = product
     if content is None:
         raise Http404
     return content
@@ -104,7 +112,10 @@ def create(user, product_id, *, title, body="", task_id=None, plan_id=None, **fi
 def _add(content, previous, *, user, source, **changes) -> ContentVersion:
     if content.current_version >= MAX_VERSIONS:
         raise _conflict("version_limit_reached", "This post has too many versions.")
-    return drafts.add(
+    product = content.product
+    # Recorded as what it is: the post leaves the schedule in this transaction.
+    voiding.void(product, content, user=user)
+    version = drafts.add(
         content,
         previous,
         author=Writer.PERSON,
@@ -112,6 +123,12 @@ def _add(content, previous, *, user, source, **changes) -> ContentVersion:
         source=source,
         **changes,
     )
+    if task := content.task:
+        if task.type == TaskType.PUBLISHING:
+            states.settle(product)
+        else:
+            states.post_changed(product, task.pk, user.full_name)
+    return version
 
 
 def edit(
@@ -268,7 +285,27 @@ def generate(user, product_id, config):
             trigger=Trigger.MANUAL,
         )
         ContentBrief.objects.filter(pk=brief.pk).update(run_id=run.pk)
+        if links["task"]:
+            states.mavio_started(links["task"])
     return run
+
+
+def start_task(user, product_id, task_id, *, version) -> Task:
+    with product_write(user, product_id, "content.edit") as product:
+        task = Task.objects.filter(pk=task_id, product=product).first()
+        if task and states.is_mavios_writing(task):
+            return execute_task(user, product_id, task_id, version=version)
+        return tasks.start(user, product_id, task_id, version=version)
+
+
+def execute_task(user, product_id, task_id, *, version):
+    """Start a writing task of Mavio: the run that writes its post."""
+    with product_write(user, product_id, "content.edit"):
+        task = tasks.start(user, product_id, task_id, version=version)
+        config = dict.fromkeys(("topic", "objective", "instructions"), "")
+        config |= {"task_id": task.pk, "pillar": task.pillar, "post_type": PostType.CUSTOM}
+        generate(user, product_id, config)
+    return Task.objects.select_related("plan").get(pk=task.pk)
 
 
 def request_revision(user, product_id, content_id, *, version, instructions):

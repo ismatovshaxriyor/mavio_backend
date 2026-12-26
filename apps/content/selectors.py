@@ -4,7 +4,7 @@ import difflib
 import hashlib
 import json
 
-from django.db.models import OuterRef, Subquery
+from django.db.models import Case, CharField, Count, F, OuterRef, Q, Subquery, Value, When
 from django.http import Http404
 
 from apps.content import telegram
@@ -13,14 +13,53 @@ from apps.content.models import Content, ContentVersion
 GENERATE, REVISE = "generate_content", "revise_content"
 
 
+STATUSES = ("draft", "changes_requested", "needs_review", "approved", "scheduled")
+# From what is stored; nothing is published yet.
+_STATUS = Case(
+    When(approval__scheduled_at__isnull=False, then=Value("scheduled")),
+    When(approval__isnull=False, then=Value("approved")),
+    When(submitted_version=F("current_version"), then=Value("needs_review")),
+    When(changes_version=F("current_version"), then=Value("changes_requested")),
+    default=Value("draft"),
+    output_field=CharField(),
+)
+
+
+def summary(product) -> dict:
+    """The counters of the content screens."""
+    rows = Content.objects.filter(product=product).annotate(status=_STATUS)
+    return rows.aggregate(
+        total=Count("pk"),
+        **{name: Count("pk", filter=Q(status=name)) for name in STATUSES},
+    )
+
+
+def scheduled(product, start, end):
+    """Posts that are to go out in this span, for the calendar."""
+    current = ContentVersion.objects.filter(
+        content=OuterRef("pk"), number=OuterRef("current_version")
+    )
+    return (
+        Content.objects.filter(
+            product=product,
+            approval__scheduled_at__gte=start,
+            approval__scheduled_at__lt=end,
+        )
+        .select_related("approval")
+        .annotate(title=Subquery(current.values("title")[:1]))
+        .order_by("approval__scheduled_at", "number")
+    )
+
+
 def contents(product, **filters):
     current = ContentVersion.objects.filter(
         content=OuterRef("pk"), number=OuterRef("current_version")
     )
     return (
         Content.objects.filter(product=product)
+        .annotate(status=_STATUS)
         .filter(**{name: value for name, value in filters.items() if value is not None})
-        .select_related("task", "plan")
+        .select_related("task", "plan", "approval__version", "product", "submitted_by")
         .annotate(
             title=Subquery(current.values("title")[:1]),
             body=Subquery(current.values("body")[:1]),

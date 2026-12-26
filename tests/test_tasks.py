@@ -6,8 +6,9 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.audit.models import AuditEvent
+from apps.core.errors import APIError
 from apps.products.models import Product
-from apps.tasks import services
+from apps.tasks import states
 from apps.tasks.models import CLOSED, Task, TaskDependency, TaskStatus
 from tests.agent_helpers import url
 from tests.helpers import add_member, assert_error, client_for, make_product
@@ -25,9 +26,9 @@ def world():
 
 
 def test_the_transition_table_covers_every_state():
-    assert set(services.TRANSITIONS) == set(TaskStatus)
+    assert set(states.TRANSITIONS) == set(TaskStatus)
     for state in CLOSED:
-        assert services.TRANSITIONS[state] == set()
+        assert states.TRANSITIONS[state] == set()
 
 
 @pytest.mark.parametrize("state", list(TaskStatus))
@@ -36,10 +37,10 @@ def test_a_transition_outside_the_table_is_refused(world, state):
     task = Task.objects.get(pk=new_task(client, product)["id"])
     for target in TaskStatus:
         task.status = state
-        if target == state or target in services.TRANSITIONS[state]:
+        if target == state or target in states.TRANSITIONS[state]:
             continue
-        with pytest.raises(services.APIError) as error:
-            services._move(task, target, "edited", "Test")
+        with pytest.raises(APIError) as error:
+            states.move(task, target, "edited", "Test")
         assert error.value.code == "transition_not_allowed"
 
 
@@ -77,7 +78,7 @@ def test_the_life_of_a_manual_task(world):
     ("fields", "reason"),
     [
         ({"type": "publishing", "channel": "telegram"}, "publishing_unavailable"),
-        ({"type": "content_review"}, "content_unavailable"),
+        ({"type": "content_review", "assignee_type": "mavio"}, "mavio_cannot_run"),
         ({"type": "research", "assignee_type": "mavio"}, "mavio_cannot_run"),
     ],
 )

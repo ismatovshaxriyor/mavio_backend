@@ -31,8 +31,7 @@ for it, directly or through others).
 - `type`: `research`, `content_creation`, `content_review`, `publishing`, `performance_analysis`,
   `strategy_review`, `manual_action`. `priority`: `high`, `medium`, `low`. `channel`: `telegram`,
   `none`. `assignee.type`: `mavio`, `user`.
-- `cannot_run_reason`: `publishing_unavailable`, `content_unavailable`, `mavio_cannot_run`, or
-  `null`.
+- `cannot_run_reason`: `publishing_unavailable`, `mavio_cannot_run`, or `null`.
 - Send the current `version` with every change; `409 version_conflict` if it is old.
 - Times are UTC. Send them with an offset (`Z` or `+05:00`); show them in the product's time zone.
 
@@ -40,7 +39,8 @@ for it, directly or through others).
 
 `planned` (no time), `scheduled`, `in_progress`, `waiting_for_approval`, `blocked`, `completed`,
 `failed`, `cancelled`. A waiting task is where its data puts it: `blocked` while a dependency is not
-completed; else `planned` without a time; else `waiting_for_approval` if the time needs an approval
+completed; else `waiting_for_approval` while its post waits for review (`content.md`; not for
+publishing tasks); else `planned` without a time; else `waiting_for_approval` if the time needs an approval
 it does not have; else `scheduled`.
 
 | From | To | By |
@@ -66,7 +66,7 @@ Anything else is `409 transition_not_allowed`, or `409 task_closed` for a finish
 | `PATCH T` | `version` and any of the fields of creation but `scheduled_at`, `approve`, `plan_id` | changing type or channel takes the approval away |
 | `POST T/schedule` | `version`, `scheduled_at` (or `null`), `approve` | |
 | `POST T/approve` | `version` | `content.approve` |
-| `POST T/start` | `version` | a person starts their own work |
+| `POST T/start` | `version` | a person starts their own work. For a `content_creation` task of Mavio it starts the run that writes the post (`409 agent_paused`, `run_in_progress`); the task is `failed` if the run fails, and retrying the run (`agent.md`) takes it up again |
 | `POST T/complete`, `/fail` | `version`, `note` | |
 | `POST T/retry` | `version` | |
 | `GET T/cancel-impact` | | `scopes` and `blocked_by_cancelling`, before anything happens |
@@ -77,6 +77,10 @@ Anything else is `409 transition_not_allowed`, or `409 task_closed` for a finish
 A task needs an approval if it belongs to a weekly plan, uses the Telegram channel or publishes.
 **Every change of its time takes the approval away**, also a change back. Someone with
 `content.approve` can send `"approve": true` in the same request (screen 88).
+
+A post of a task moves it too (`content.md`): an approved post completes a writing or review task,
+the post of a publishing task sets the task's time, and cancelling a task ends the approval of its
+posts.
 
 ## Dependencies
 
@@ -94,5 +98,5 @@ on it stays blocked until its `depends_on` is changed.
 
 ## Not available yet
 
-"Run now" for Mavio, content drafts, publication records, Telegram errors and the board's
+"Run now" for Mavio's other kinds of task, publishing and publication records, Telegram errors and the board's
 drag-and-drop between states (use the endpoints above).

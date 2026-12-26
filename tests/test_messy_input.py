@@ -374,3 +374,16 @@ def test_an_uzbek_value_is_written_in_one_script(provider, deliver, language, va
     analyze(client, product, deliver)
     fact = Fact.objects.get(product=product, key="pricing")
     assert fact.value == value and fact.evidence_quote == said
+
+
+@pytest.mark.parametrize(
+    ("source", "claim", "covered"),
+    [
+        ("пн-сб 9-19", "пн–сб 09:00–19:00", True),
+        ("open 9:30 to 18", "09:30–18:00", True),
+        ("пн-сб 9-19", "пн–сб 09:00–20:00", False),
+        ("open at 9", "09:30", False),
+    ],
+)
+def test_the_same_time_of_day_in_another_form(source, claim, covered):
+    assert Figures(source).covers(claim) is covered

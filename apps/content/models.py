@@ -1,6 +1,7 @@
 """Posts and their versions. A version never changes (migration 0002): every edit makes a new
 one. Every write happens while the product row is locked."""
 
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
@@ -46,6 +47,16 @@ class Content(TimeStampedUUIDModel):
     current_version = models.PositiveIntegerField(default=1)
     author = models.CharField(max_length=6, choices=Writer)
     created_by_name = models.CharField(max_length=150)
+    # Review. A version number that is not the current one means nothing any more.
+    submitted_version = models.PositiveIntegerField(null=True)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.SET_NULL, null=True, related_name="+"
+    )
+    changes_version = models.PositiveIntegerField(null=True)
+    changes_note = models.CharField(max_length=1000, blank=True)
+    changes_by_name = models.CharField(max_length=150, blank=True)
+    # The approval in force, always of the current version (migration 0004).
+    approval = models.ForeignKey("Approval", models.SET_NULL, null=True, related_name="+")
 
     class Meta:
         constraints = [
@@ -109,6 +120,22 @@ class Acknowledgement(TimeStampedUUIDModel):
 
     def __str__(self):
         return f"{self.key} of {self.version_id}"
+
+
+class Approval(TimeStampedUUIDModel):
+    """A person approved one version, for one channel and time. It never changes; `created_at`
+    is when."""
+
+    content = models.ForeignKey(Content, models.CASCADE, related_name="approvals")
+    version = models.ForeignKey(ContentVersion, models.CASCADE, related_name="+")
+    content_hash = models.CharField(max_length=64)
+    channel = models.CharField(max_length=8)
+    scheduled_at = models.DateTimeField(null=True)
+    approver_id = models.UUIDField()
+    approved_by_name = models.CharField(max_length=150)
+
+    def __str__(self):
+        return f"approval of {self.version_id}"
 
 
 class SuggestionStatus(models.TextChoices):

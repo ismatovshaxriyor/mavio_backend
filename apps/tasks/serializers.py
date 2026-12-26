@@ -219,6 +219,17 @@ class SummarySerializer(serializers.Serializer):
     assigned_to_me = serializers.IntegerField()
 
 
+class CalendarPostSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.SerializerMethodField()
+    title = serializers.CharField()
+    scheduled_at = serializers.DateTimeField(source="approval.scheduled_at")
+    task_id = serializers.UUIDField(allow_null=True)
+
+    def get_number(self, content) -> str:
+        return f"CNT-{content.number}"
+
+
 class CalendarSerializer(serializers.Serializer):
     def get_fields(self):
         return {
@@ -226,6 +237,7 @@ class CalendarSerializer(serializers.Serializer):
             "to": serializers.DateField(),
             "timezone": serializers.CharField(),
             "tasks": TaskSerializer(many=True),
+            "posts": CalendarPostSerializer(many=True),
             "unscheduled_count": serializers.IntegerField(),
             "unscheduled": TaskSerializer(many=True),
         }

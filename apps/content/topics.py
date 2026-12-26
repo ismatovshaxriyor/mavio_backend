@@ -11,8 +11,10 @@ from apps.strategy.checks import sentences
 # topic: (English and Uzbek, matched in Latin letters without apostrophes; Russian)
 _WORDS = {
     "health": (
-        f"{health._DISEASE.pattern}|{health._MEDICINE.pattern}",
-        f"{health._RU_DISEASE.pattern}|{health._RU_MEDICINE.pattern}",
+        f"{health._DISEASE.pattern}|{health._MEDICINE.pattern}|soglig|soglom|\\bdavo(?!m)|ogriq|"
+        r"immun|bosimni|ozdir|health|\bpain(?!t)|weight loss|blood pressure",
+        f"{health._RU_DISEASE.pattern}|{health._RU_MEDICINE.pattern}|"
+        r"здоров(?!о\b)|\bбол(?:ь|и|ям|ей)\b|иммун|похуде",
     ),
     "money": (
         r"daromad|sof foyda|foyda (?:ol|qil|kor)|sarmoya|investi|kredit|\bqarz|pul ishla|income|"
@@ -25,7 +27,7 @@ _WORDS = {
         r"гарант|100 ?%|сам\w+ лучш|лучш\w+ (?:в|на)\b|номер один|№ ?1",
     ),
     "comparison": (
-        r"raqobatchi|boshqa\w*(?: \w+)? ?dan (?:yaxshi|arzon|sifatli)|hammadan|competitor|"
+        r"raqobatchi|boshqa\w*(?: \w+)? ?dan (?:yaxshi|arzon|sifatli)|competitor|"
         r"than (?:others|other)|unlike other",
         r"конкурент|чем у других|(?:лучше|дешевле) (?:чем )?(?:у )?других|в отличие от других",
     ),

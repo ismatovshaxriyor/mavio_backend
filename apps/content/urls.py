@@ -10,6 +10,13 @@ S = f"{ONE}/suggestions/<uuid:revision_id>"
 urlpatterns = [
     path(C, views.ContentListView.as_view()),
     path(f"{C}/generate", views.GenerateView.as_view()),
+    path(f"{C}/summary", views.SummaryView.as_view()),
+    path(f"{ONE}/submit", views.SubmitView.as_view()),
+    path(f"{ONE}/withdraw", views.WithdrawView.as_view()),
+    path(f"{ONE}/approve", views.ApproveView.as_view()),
+    path(f"{ONE}/request-changes", views.RequestChangesView.as_view()),
+    path(f"{ONE}/schedule", views.ScheduleView.as_view()),
+    path(f"{ONE}/unschedule", views.UnscheduleView.as_view()),
     path(ONE, views.ContentView.as_view()),
     path(f"{ONE}/versions", views.VersionListView.as_view()),
     path(V, views.VersionView.as_view()),

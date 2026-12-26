@@ -1,0 +1,114 @@
+"""What the writer is told about voice and variety, and what it says it did not do.
+The examples are from different trades and languages on purpose."""
+
+import pytest
+
+from apps.agent.pipelines import generate_content
+from apps.agent.prompts import content as prompts
+from apps.content.models import Content
+from tests.agent_helpers import answer, get_run, url, world
+from tests.product_helpers import make_fact
+
+pytestmark = pytest.mark.django_db
+
+
+def draft(**changes):
+    return {
+        "title": "Note",
+        "headline": "Repairs while you wait",
+        "paragraphs": ["We fix bicycle brakes in the yard behind the market."],
+        "call_to_action": "",
+        **changes,
+    }
+
+
+def generate(client, product, deliver, **config):
+    with deliver():
+        response = client.post(url(product, "/content/generate"), config)
+    assert response.status_code == 202, response.content
+    return get_run(client, response.json()["id"])
+
+
+def notes(client, product):
+    content = Content.objects.latest("created_at")
+    return client.get(url(product, f"/content/{content.pk}")).json()["version"]["notes"]
+
+
+@pytest.mark.parametrize(
+    ("language", "asked", "why", "word"),
+    [
+        ("en-US", "say we open at night", "No confirmed fact says so.", "Not done"),
+        ("ru", "написать, что соседи хуже", "Других продавцов мы не ругаем.", "Не сделано"),
+        ("uz", "tunda ishlashimizni yozish", "Tasdiqlangan maʼlumot yoʻq.", "Bajarilmadi"),
+    ],
+)
+def test_what_was_not_done_is_said_in_the_content_language(
+    provider, deliver, language, asked, why, word
+):
+    _, client, product = world()
+    provider.queue(answer(draft(not_done=[{"asked": asked, "why": why}])))
+    generate(client, product, deliver, language=language, instructions=asked)
+    [note] = [n for n in notes(client, product) if n.startswith(word)]
+    assert asked in note and why in note
+
+
+def test_what_was_not_done_passes_the_same_filters(provider, deliver):
+    _, client, product = world()
+    refused = [{"asked": "claim it", "why": "Our tea cures diabetes."}]
+    provider.queue(answer(draft(not_done=refused)))
+    generate(client, product, deliver)
+    assert "cures" not in str(notes(client, product))
+
+
+def test_the_last_posts_are_shown_as_data_and_prove_nothing(provider, deliver):
+    _, client, product = world()
+    old = {"title": "Old", "body": "Came by on Monday? We had 700 guests. See you."}
+    assert client.post(url(product, "/content"), old).status_code == 201
+    lie = draft(paragraphs=["We had 700 guests."])
+    provider.queue(answer(lie), answer(lie))
+    generate(client, product, deliver)
+    sent = provider.bodies()[0]
+    told = str(sent.get("instructions"))
+    assert "Came by on Monday?" in str(sent) and "Came by on Monday?" not in told
+    newest = Content.objects.latest("created_at")
+    version = newest.versions.get(number=newest.current_version)
+    assert "700" not in version.body
+
+
+def test_the_voice_has_no_fixed_shape_and_follows_the_product():
+    told = prompts.system("draft", "Uzbek")
+    for part in ("brand", "audience", "post type", "no fixed shape", "recent_posts", "not_done"):
+        assert part in told, part
+    assert "moment or a question" not in told
+
+
+@pytest.mark.parametrize(
+    ("post_type", "body", "asks"),
+    [
+        ("educational", "Brake pads wear faster in the rain.", False),
+        ("founder_tip", "Qandolatchi maslahati: tortni sovuqda saqlang.", False),
+        ("custom", "Клиника открыта по субботам.", False),
+        ("promotional", "Brake pads are in stock.", True),
+        ("announcement", "Клиника переехала.", True),
+    ],
+)
+def test_only_posts_that_ask_for_action_miss_a_call(post_type, body, asks):
+    _, client, product = world()
+    make_fact(product, value=body)
+    made = client.post(
+        url(product, "/content"), {"title": "x", "body": body, "post_type": post_type}
+    ).json()
+    checks = client.get(url(product, f"/content/{made['id']}/versions/1/checks")).json()
+    assert ("missing_call_to_action" in [i["code"] for i in checks["items"]]) is asks
+
+
+def test_posts_are_told_to_open_in_different_ways(provider, deliver):
+    _, client, product = world()
+    provider.queue(*[answer(draft())] * 5)
+    for _ in range(5):
+        generate(client, product, deliver)
+    openings = [
+        next(o for o in generate_content._OPENINGS if f"{o}\\n</" in str(body))
+        for body in provider.bodies()
+    ]
+    assert sorted(openings) == sorted(generate_content._OPENINGS)

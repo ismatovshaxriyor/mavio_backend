@@ -216,6 +216,7 @@ SPECTACULAR_SETTINGS = {
         "UsageRecordStatusEnum": "apps.usage.models.UsageStatus",
         "RunStatusEnum": "apps.agent.models.RunStatus",
         "StageStatusEnum": "apps.agent.models.StageStatus",
+        "ContentStatusEnum": "apps.content.selectors.STATUSES",
         "AgentStatusEnum": "apps.agent.models.AgentStatus",
         "WeekdayEnum": "apps.agent.models.Weekday",
         "MetricStatusEnum": "apps.agent.serializers.METRIC_STATUSES",

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from apps.content import telegram
 from apps.content.health import health_claims
-from apps.content.models import Content, ContentVersion
+from apps.content.models import Content, ContentVersion, PostType
 from apps.content.topics import sensitive
 from apps.core import safe_http
 from apps.core.text import Figures, flat, latin
@@ -205,7 +205,9 @@ def run(version, knowledge: Knowledge | None = None) -> list[Issue]:
     for term in knowledge.avoided:
         if re.search(rf"(?<!\w){re.escape(flat(term))}(?!\w)", words):
             issues.append(Issue("avoided_term", WARNING, term))
-    if text and not _either(_CALL.search, words) and not post.links:
+    # Only where the post is meant to get the reader to act; else it is a matter of style.
+    asks = version.content.post_type in (PostType.PROMOTIONAL, PostType.ANNOUNCEMENT)
+    if asks and text and not _either(_CALL.search, words) and not post.links:
         issues.append(Issue("missing_call_to_action", WARNING))
     issues += _duplicate(version, text)
     return list({issue.key: issue for issue in issues}.values())

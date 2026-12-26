@@ -2134,6 +2134,23 @@ paths:
           format: uuid
         required: true
       - in: query
+        name: status
+        schema:
+          enum:
+          - draft
+          - changes_requested
+          - needs_review
+          - approved
+          - scheduled
+          type: string
+          minLength: 1
+        description: |-
+          * `draft` - draft
+          * `changes_requested` - changes_requested
+          * `needs_review` - needs_review
+          * `approved` - approved
+          * `scheduled` - scheduled
+      - in: query
         name: task_id
         schema:
           type: string
@@ -2280,6 +2297,70 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+  /api/v1/products/{product_id}/content/{content_id}/approve:
+    post:
+      operationId: products_content_approve
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, task_cancelled, plan_paused,
+            task_has_scheduled_post, checks_blocking, warnings_unacknowledged
   /api/v1/products/{product_id}/content/{content_id}/duplicate:
     post:
       operationId: products_content_duplicate_create
@@ -2418,6 +2499,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: file_too_large
+  /api/v1/products/{product_id}/content/{content_id}/request-changes:
+    post:
+      operationId: products_content_request_changes
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestChangesRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict
   /api/v1/products/{product_id}/content/{content_id}/restore:
     post:
       operationId: products_content_restore_create
@@ -2563,6 +2707,133 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ai_not_configured, service_unavailable
+  /api/v1/products/{product_id}/content/{content_id}/schedule:
+    post:
+      operationId: products_content_schedule
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentScheduleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, not_approved, task_cancelled,
+            plan_paused, task_has_scheduled_post, checks_blocking, warnings_unacknowledged
+  /api/v1/products/{product_id}/content/{content_id}/submit:
+    post:
+      operationId: products_content_submit
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, already_approved, content_empty
   /api/v1/products/{product_id}/content/{content_id}/suggestions/{revision_id}:
     get:
       operationId: products_content_suggestions_retrieve
@@ -2747,6 +3018,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived, suggestion_not_ready
+  /api/v1/products/{product_id}/content/{content_id}/unschedule:
+    post:
+      operationId: products_content_unschedule
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, not_scheduled
   /api/v1/products/{product_id}/content/{content_id}/versions:
     get:
       operationId: products_content_versions_list
@@ -3130,6 +3464,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_found
+  /api/v1/products/{product_id}/content/{content_id}/withdraw:
+    post:
+      operationId: products_content_withdraw
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, nothing_to_withdraw
   /api/v1/products/{product_id}/content/generate:
     post:
       operationId: products_content_generate_create
@@ -3205,6 +3602,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ai_not_configured, service_unavailable
+  /api/v1/products/{product_id}/content/summary:
+    get:
+      operationId: products_content_summary_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentSummary'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
   /api/v1/products/{product_id}/facts:
     get:
       operationId: products_facts_list
@@ -6451,7 +6887,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived, version_conflict, transition_not_allowed,
-            task_closed, task_blocked, approval_required, task_cannot_run_yet, plan_paused
+            task_closed, task_blocked, approval_required, task_cannot_run_yet, plan_paused,
+            agent_paused, run_in_progress
   /api/v1/products/{product_id}/tasks/summary:
     get:
       operationId: products_tasks_summary_retrieve
@@ -7527,6 +7964,12 @@ paths:
           - weekly_plan.resumed
           - task.approved
           - task.cancelled
+          - content.submitted
+          - content.approved
+          - content.changes_requested
+          - content.scheduled
+          - content.unscheduled
+          - content.approval_ended
           type: string
           minLength: 1
         description: |-
@@ -7564,6 +8007,12 @@ paths:
           * `weekly_plan.resumed` - Plan Resumed
           * `task.approved` - Task Approved
           * `task.cancelled` - Task Cancelled
+          * `content.submitted` - Content Submitted
+          * `content.approved` - Content Approved
+          * `content.changes_requested` - Content Changes Requested
+          * `content.scheduled` - Content Scheduled
+          * `content.unscheduled` - Content Unscheduled
+          * `content.approval_ended` - Content Approval Ended
       - in: query
         name: actor_type
         schema:
@@ -9044,6 +9493,12 @@ components:
       - weekly_plan.resumed
       - task.approved
       - task.cancelled
+      - content.submitted
+      - content.approved
+      - content.changes_requested
+      - content.scheduled
+      - content.unscheduled
+      - content.approval_ended
       type: string
       description: |-
         * `workspace.created` - Workspace Created
@@ -9080,6 +9535,12 @@ components:
         * `weekly_plan.resumed` - Plan Resumed
         * `task.approved` - Task Approved
         * `task.cancelled` - Task Cancelled
+        * `content.submitted` - Content Submitted
+        * `content.approved` - Content Approved
+        * `content.changes_requested` - Content Changes Requested
+        * `content.scheduled` - Content Scheduled
+        * `content.unscheduled` - Content Unscheduled
+        * `content.approval_ended` - Content Approval Ended
     Activity:
       type: object
       properties:
@@ -9309,6 +9770,45 @@ components:
           type: string
           format: uuid
           description: 'Analyze this source only. Absent: the whole product.'
+    Approval:
+      type: object
+      properties:
+        version:
+          type: integer
+        content_hash:
+          type: string
+        channel:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+        approved_by:
+          type: string
+        approved_at:
+          type: string
+          format: date-time
+      required:
+      - approved_at
+      - approved_by
+      - channel
+      - content_hash
+      - scheduled_at
+      - version
+    ApproveRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Omit to approve without a time.
+      required:
+      - version
     AssignableRoleEnum:
       enum:
       - admin
@@ -9650,6 +10150,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Task'
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarPost'
         unscheduled_count:
           type: integer
         unscheduled:
@@ -9658,11 +10162,36 @@ components:
             $ref: '#/components/schemas/Task'
       required:
       - from
+      - posts
       - tasks
       - timezone
       - to
       - unscheduled
       - unscheduled_count
+    CalendarPost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          readOnly: true
+        title:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+        task_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - id
+      - number
+      - scheduled_at
+      - task_id
+      - title
     CancelImpact:
       type: object
       properties:
@@ -9744,6 +10273,16 @@ components:
       required:
       - current_password
       - new_password
+    ChangeRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+        requested_by:
+          type: string
+      required:
+      - comment
+      - requested_by
     Checklist:
       type: object
       properties:
@@ -10003,6 +10542,20 @@ components:
           nullable: true
         current_version:
           type: integer
+        status:
+          $ref: '#/components/schemas/ContentStatusEnum'
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        timezone:
+          type: string
+          description: Show `scheduled_at` in this zone.
+        submitted_by:
+          type: string
+          nullable: true
+          readOnly: true
         author:
           $ref: '#/components/schemas/StrategyAuthorEnum'
         author_name:
@@ -10025,7 +10578,11 @@ components:
       - pillar
       - plan_id
       - post_type
+      - scheduled_at
+      - status
+      - submitted_by
       - task_id
+      - timezone
       - updated_at
     ContentCreateRequest:
       type: object
@@ -10081,6 +10638,20 @@ components:
           nullable: true
         current_version:
           type: integer
+        status:
+          $ref: '#/components/schemas/ContentStatusEnum'
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        timezone:
+          type: string
+          description: Show `scheduled_at` in this zone.
+        submitted_by:
+          type: string
+          nullable: true
+          readOnly: true
         author:
           $ref: '#/components/schemas/StrategyAuthorEnum'
         author_name:
@@ -10100,9 +10671,20 @@ components:
           items:
             type: string
           readOnly: true
+        approval:
+          allOf:
+          - $ref: '#/components/schemas/Approval'
+          nullable: true
+        change_request:
+          allOf:
+          - $ref: '#/components/schemas/ChangeRequest'
+          nullable: true
+          readOnly: true
       required:
+      - approval
       - author
       - author_name
+      - change_request
       - channel
       - created_at
       - current_version
@@ -10113,7 +10695,11 @@ components:
       - pillar
       - plan_id
       - post_type
+      - scheduled_at
+      - status
+      - submitted_by
       - task_id
+      - timezone
       - updated_at
       - version
     ContentEditRequest:
@@ -10152,6 +10738,33 @@ components:
       required:
       - file
       - version
+    ContentScheduleRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+        scheduled_at:
+          type: string
+          format: date-time
+      required:
+      - scheduled_at
+      - version
+    ContentStatusEnum:
+      enum:
+      - draft
+      - changes_requested
+      - needs_review
+      - approved
+      - scheduled
+      type: string
+      description: |-
+        * `draft` - draft
+        * `changes_requested` - changes_requested
+        * `needs_review` - needs_review
+        * `approved` - approved
+        * `scheduled` - scheduled
     ContentSuggestion:
       type: object
       properties:
@@ -10189,6 +10802,28 @@ components:
       - run_id
       - status
       - title
+    ContentSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        draft:
+          type: integer
+        changes_requested:
+          type: integer
+        needs_review:
+          type: integer
+        approved:
+          type: integer
+        scheduled:
+          type: integer
+      required:
+      - approved
+      - changes_requested
+      - draft
+      - needs_review
+      - scheduled
+      - total
     Control:
       type: object
       properties:
@@ -12147,6 +12782,20 @@ components:
       - conflicts_removed
       - facts_kept
       - facts_removed
+    RequestChangesRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - comment
+      - version
     ResetPasswordRequest:
       type: object
       properties:
@@ -13892,6 +14541,15 @@ components:
       required:
       - id
       - number
+    SubmitRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+      required:
+      - version
     Suggestion:
       type: object
       properties:

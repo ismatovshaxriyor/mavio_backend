@@ -3,7 +3,7 @@
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db.models import Count, Max, Prefetch, Q, Sum
+from django.db.models import Count, F, Max, Prefetch, Q, Sum
 from django.http import Http404
 from django.utils import timezone
 
@@ -16,6 +16,7 @@ from apps.agent.models import (
     RunStage,
     RunStatus,
 )
+from apps.content.models import Content
 from apps.core.choices import content_language
 from apps.strategy.models import PlanStatus, StrategyVersion, VersionStatus, WeeklyPlan
 from apps.tasks.models import Task, TaskStatus
@@ -76,10 +77,15 @@ def _waiting(products) -> dict:
     """By product id: complete strategy and weekly plan drafts, and tasks, that wait for a
     person's approval."""
     totals = {}
+    posts = Content.objects.filter(approval=None, submitted_version=F("current_version"))
     for queryset in (
+        posts,
         StrategyVersion.objects.filter(status=VersionStatus.DRAFT, complete=True),
         WeeklyPlan.objects.filter(status=PlanStatus.DRAFT, complete=True),
-        Task.objects.filter(status=TaskStatus.WAITING),
+        # Not the task of a post that is counted already.
+        Task.objects.filter(status=TaskStatus.WAITING).exclude(
+            pk__in=posts.exclude(task=None).values("task_id")
+        ),
     ):
         rows = (
             queryset.filter(product__in=products)
