@@ -7,11 +7,11 @@ exist. Writes under an archived product give `409 product_archived`.
 | Who | May |
 |---|---|
 | Any member with access to the product | read posts, versions, images, checks and suggestions |
-| `content.edit` (owner, admin, editor) | create, write, edit, upload, generate, revise, restore, duplicate |
-| `content.approve` (owner, admin) | acknowledge a warning |
+| `content.edit` (owner, admin, editor) | create, write, edit, upload, generate, revise, restore, duplicate, submit, withdraw a submission |
+| `content.approve` (owner, admin) | acknowledge a warning, approve, request changes, schedule, unschedule, withdraw an approval |
 
-**Not built yet:** submitting, approval, scheduling and publishing. A post has no status. Nothing
-is approved or published.
+**Publishing is not built yet.** A scheduled post is stored with its time and is shown in the
+calendar; nothing is sent, and nothing is marked as published. Say so on the screen.
 
 ## The flow
 
@@ -19,6 +19,8 @@ is approved or published.
 2. Edit: `POST C/versions`. Every change makes a new version.
 3. Ask Mavio to revise: `POST C/revise`, read the suggestion, accept or discard it.
 4. Show the preview of the current version and its checks.
+5. `submit` it; an approver reads it and `approve`s it (with or without a time) or
+   `request-changes`.
 
 ## Posts
 
@@ -31,6 +33,49 @@ content or publishing task), `plan_id` (an approved plan; a task brings its own)
 
 `post_type`: `announcement`, `educational`, `feature_spotlight`, `founder_tip`, `customer_story`,
 `promotional`, `community`, `custom`. `author`: `person` or `mavio` (who started the post).
+
+## Review, approval and scheduling
+
+| `status` | Meaning |
+|---|---|
+| `draft` | being written |
+| `needs_review` | submitted; `submitted_by` says by whom |
+| `changes_requested` | sent back; `change_request` has the comment |
+| `approved` | approved, without a time |
+| `scheduled` | approved for `scheduled_at` |
+
+`GET P/content?status=…` for the tabs; `GET P/content/summary` for the counters (`total` and one
+per status). Nothing is published yet, so there is no published count.
+
+All actions are `POST C/{action}` with `version`, the current one, and return the post.
+
+| Action | Body besides `version` | Who | Notes |
+|---|---|---|---|
+| `submit` | | `content.edit` | approvers are notified; `409 already_approved`, `content_empty` |
+| `withdraw` | | `content.edit`; an approval needs `content.approve` | `409 nothing_to_withdraw` |
+| `approve` | `scheduled_at` (optional) | `content.approve` | no submission needed first |
+| `request-changes` | `comment` | `content.approve` | ends an approval; the submitter is notified |
+| `schedule` | `scheduled_at` | `content.approve` | a new time is a new approval; `409 not_approved` |
+| `unschedule` | | `content.approve` | ends the approval: the post is a draft again |
+
+**An approval is of one exact version.** `approval` has `version`, `content_hash`, `channel`,
+`scheduled_at`, `approved_by`, `approved_at`. **Any new version ends it** (an edit of the title or
+text, an image, a restore), and so does a change of the time or channel of its publishing task or
+cancelling the task. The post leaves the schedule in the same moment; approve it again.
+`pillar` and `post_type` are labels and keep it.
+
+`approve` and `schedule` run the checks again: `409 checks_blocking` or
+`warnings_unacknowledged`, both with `details.keys`. Acknowledge each open warning of this version
+first. Facts may have changed since the screen was loaded, so reload the checks on these errors.
+Other conflicts: `task_cancelled`, `plan_paused`, `task_has_scheduled_post`.
+
+`scheduled_at` needs an offset (`Z`, `+05:00`) and lies in the future; show it in `timezone`, the
+product's.
+
+**Tasks.** A post written for a task moves it: submitted → `waiting_for_approval`; sent back → as
+before; approved → a writing or review task is `completed`. For a publishing task the post's time
+is the task's time: scheduling the post schedules the task, and changing the task's time ends the
+post's approval.
 
 ## Versions
 
@@ -95,7 +140,7 @@ copy made from the pixels (JPEG, or PNG if transparent); metadata is gone. Read 
 | `sensitive_topic` | warning | read this closely; `topic` says why (below) |
 | `check_limitation` | warning | compare with the limitation named in `detail` |
 | `avoided_term` | warning | a term the brand avoids |
-| `missing_call_to_action` | warning | |
+| `missing_call_to_action` | warning | only for `promotional` and `announcement` posts |
 | `link_text_differs` | warning | the text shows one address, the link goes to another |
 | `duplicate` | warning | very like a recent post (`detail`: its number) |
 
@@ -128,6 +173,10 @@ suggestion.
 `GET C/suggestions/{id}`; `…/accept` `{version}` makes a new version
 (`409 suggestion_outdated` if the text changed since it was asked for); `…/discard`.
 
+Mavio fits its voice to the product (brand tone, audience, kind of business, post type) and opens
+and ends differently from the last posts. What was asked for and not done is in the version's
+`notes` ("Not done: …", in the content language), at most three.
+
 Mavio writes from confirmed facts. Figures of the instructions that no fact gives, quotations,
 cure claims, advice about medicine and web addresses are removed, after one attempt to have them
 rewritten; `notes` say so. The product's website is added as the link.
@@ -145,7 +194,8 @@ rewritten; `notes` say so. The product's website is added as the link.
 ## What to show the reviewer
 
 The preview with `length`/`limit`; the image; blocking items first, then open warnings; the
-version's `notes`; every entry of `links` in full. Say that nothing is approved or published.
+version's `notes`; every entry of `links` in full; the exact version number that is being approved.
+Say that nothing is published.
 
 A tracked link will replace the product's link when tracking is built; until then the link in the
 text is the plain address and no clicks are counted.

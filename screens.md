@@ -140,32 +140,32 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 92 | Content Studio, list view | `P/content` | ready (no status column, tabs, counters or publishing date yet) |
-| 93 | Content Studio, grid view | `P/content` | ready (as 92) |
+| 92 | Content Studio, list view | `P/content`, `P/content/summary` | ready (publishing date is `scheduled_at`; nothing is published yet) |
+| 93 | Content Studio, grid view | `P/content` | ready |
 | 94 | Content Studio, empty state | `P/content` | ready |
-| 95 | Needs review queue | `P/content` | planned |
+| 95 | Needs review queue | `P/content` | ready (no warning summary in the list: load the checks) |
 | 96 | Create content: AI or manual | `P/content`, `P/content/generate` | ready |
 | 97 | Generate content configuration | `P/content/generate` | ready |
 | 98 | Content generation in progress | `/runs/{id}`, `/runs/{id}/events` | ready |
 | 99 | Content generation failed, with recovery | `/runs/{id}`, `/runs/{id}/retry` | ready |
-| 100 | Editor: AI-generated draft | `P/content/{id}/versions` | ready (no submit or publishing time yet) |
-| 101 | Editor: manual draft | `P/content`, `P/content/{id}/versions` | ready (no submit yet) |
+| 100 | Editor: AI-generated draft | `P/content/{id}/versions`, `P/content/{id}/submit` | ready |
+| 101 | Editor: manual draft | `P/content`, `P/content/{id}/versions`, `P/content/{id}/submit` | ready |
 | 102 | Editor: inline AI revision | `P/content/{id}/revise` | ready (whole text, not a selection) |
 | 103 | Editor: revision comparison | `P/content/{id}/versions`, `P/content/{id}/revise` | ready |
 | 104 | Editor: Telegram preview | `P/content/{id}/versions` | ready |
 | 105 | Editor: brand and quality warnings | `P/content/{id}/checks` | ready (rule checks only, no AI recommendations) |
 | 106 | Editor: version history | `P/content/{id}/versions`, `P/content/{id}/restore` | ready |
-| 107 | Editor: version comparison | `P/content/{id}/versions` | ready (no approval status yet) |
-| 108 | Content review, awaiting approval | `P/content/{id}/approve`, `P/content/{id}/request-changes` | planned |
-| 109 | Content review: request changes | `P/content/{id}/request-changes` | planned |
-| 110 | Approve and schedule confirmation | `P/content/{id}/approve`, `P/content/{id}/schedule` | planned |
-| 111 | Content changed after approval | `P/content/{id}/versions`, `P/content/{id}/submit` | planned |
-| 112 | Scheduled content details | `P/publications`, `P/content/{id}/schedule`, `P/content/{id}/unschedule` | planned |
+| 107 | Editor: version comparison | `P/content/{id}/versions` | ready |
+| 108 | Content review, awaiting approval | `P/content/{id}/approve`, `P/content/{id}/request-changes` | ready |
+| 109 | Content review: request changes | `P/content/{id}/request-changes` | ready (no "revise it for me" in the same request: use `revise`) |
+| 110 | Approve and schedule confirmation | `P/content/{id}/approve`, `P/content/{id}/schedule` | ready (no "publish now") |
+| 111 | Content changed after approval | `P/content/{id}/versions`, `P/content/{id}/submit` | ready ("revert to approved" is `restore`, then approve again) |
+| 112 | Scheduled content details | `P/content/{id}/schedule`, `P/content/{id}/unschedule`, `P/calendar` | ready (nothing is sent yet) |
 | 113 | Publishing in progress | `P/publications` | planned |
 | 114 | Published content details | `P/publications`, `P/content/{id}/duplicate` | planned |
 | 115 | Publishing failed, with recovery | `P/publications/{id}/retry` | planned |
 | 116 | Publishing outcome uncertain | `P/publications/{id}/mark-published`, `P/publications/{id}/confirm-not-sent` | planned |
-| 117 | Content editor (dark) | `P/content/{id}/versions`, `P/content/{id}/submit` | planned |
+| 117 | Content editor (dark) | `P/content/{id}/versions`, `P/content/{id}/submit` | ready |
 | 118 | Content Studio (dark) | `P/content` | planned |
 | 119 | Editor without a connected Telegram channel | `P/content/{id}/versions`, `P/integrations/telegram` | ready (no Telegram connection to show yet) |
 

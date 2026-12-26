@@ -284,8 +284,9 @@ Screen: 172.
 }
 ```
 
-`waiting_for_approval` (and `pending_approvals` below) counts complete strategy drafts; nothing
-else needs approval yet.
+`waiting_for_approval` (and `pending_approvals` below) counts what waits for a person: complete
+strategy and weekly plan drafts, posts in review, and tasks whose time is not approved (a task of
+a post in review is counted once, as the post).
 
 `state.status`: `active` or `paused`. `current_run` is a run object or `null`. Show an
 `unavailable` metric as unavailable, not as 0.
