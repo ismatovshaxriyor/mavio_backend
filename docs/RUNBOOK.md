@@ -3,7 +3,8 @@
 One server. `dc` below means `docker compose --env-file .env.prod -f docker-compose.prod.yml`,
 run in the project directory.
 
-**Nothing here has run on a server yet** (see "Not proven" at the end).
+Tried whole on a developer's machine on 2026-12-26, **not on a server yet** (see "Proven and
+not proven" at the end).
 
 ## Keys first
 
@@ -14,19 +15,21 @@ for good: every bot and AI provider would have to be entered again. Keep `FERNET
 
 ## Size
 
-Measured on a developer's Mac (resident memory, not Linux; 6 products, a few hundred requests):
+Memory of the containers of this compose file at rest (Docker on a developer's machine), and the
+growth of the same process under a load of a few hundred requests (measured outside Docker):
 
-| Process | At rest | Under load | Limit in compose |
+| Service | At rest | Growth under load | Limit in compose |
 |---|---|---|---|
-| web (2 workers) | 72 MB | 249 MB | 768 MB |
-| worker-ai | 81 MB | 318 MB | 768 MB |
-| worker-publish | 121 MB | 121 MB | 512 MB |
-| worker-default | 81 MB | 159 MB | 512 MB |
-| beat | 56 MB | 56 MB | 256 MB |
+| web (2 workers) | 471 MB | +177 MB | 768 MB |
+| worker-ai | 389 MB | +237 MB | 768 MB |
+| worker-publish | 388 MB | not measured | 640 MB |
+| worker-default | 393 MB | +78 MB | 640 MB |
+| beat | 231 MB | none | 384 MB |
+| postgres | 53 MB | not measured | 768 MB |
+| redis, proxy | 15 MB, 23 MB | not measured | 320 MB, 128 MB |
 
-The AI runs of that load failed early, so a worker that is writing was not measured, and no
-post was sent. PostgreSQL, Redis and the proxy were not measured. The application peaks at
-about 0.9 GB in total; **2 vCPU, 4 GB RAM and 40 GB disk** should leave room for the rest.
+About 2 GB at rest and 2.5 GB under that load. The AI runs of the load failed early, so a worker
+that is writing was not measured. **2 vCPU, 4 GB RAM and 40 GB disk** is the least to start with.
 Watch `docker stats` in the first week and correct the limits.
 
 ## First install
@@ -168,9 +171,17 @@ only then send it again. Both are on the post's page (needs the right to approve
 `dc ps`, `dc logs -f --tail=100 web`. Logs rotate at 5 files of 10 MB a service. Nothing
 records the addresses of readers of short links.
 
-## Not proven
+## Proven and not proven
 
-Never run: the compose file and its images (not even `config`), the Caddyfile, certificates,
-the admin address list, static files of the admin, health checks, memory limits, the stop times,
-the backup scripts' `docker compose` commands (tried only with local PostgreSQL 16 standing in
-for them), a restore on a server, a real update or rollback, real mail, real Telegram sending, restart after a reboot.
+Proven on a developer's machine with this compose file: the images build; everything starts in
+order from nothing; the admin, `/readyz` and the short links answer only where they should, a
+listed address can open the admin; the database and Redis cannot be reached from outside, nor by
+the proxy; a process killed inside its container comes back by itself; a backup of the running
+system restores into an empty one with every row and file equal, and its secrets readable.
+
+Not proven, for only a server can show it: certificates from a public authority, the address a
+reader really comes from (behind Docker's own proxying it may be the gateway: check before
+trusting `ADMIN_ALLOWED_IPS`), memory with real AI work, a real update or rollback, real mail,
+real Telegram sending, cron, the copy off the server, and a reboot.
+
+`docker kill` counts as a person stopping a container: it is not started again. `dc up -d` does.
