@@ -21,6 +21,7 @@ strategy and weekly plans use AI. Content, chat, Telegram, reports and overviews
 | `strategy.md` | Strategy: readiness, generation, drafts, approval, history and comparison |
 | `weekly-plans.md` | Weekly plans: generation, editing, approval, pause |
 | `tasks.md` | Tasks, their states, dependencies and approvals |
+| `content.md` | Posts: versions, Telegram text, images, checks, generation and revision |
 | `calendar.md` | The calendar of a product |
 | `screens.md` | Every UI screen number with its endpoints |
 | `openapi.yaml` | Generated schema for types and clients |

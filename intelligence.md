@@ -80,6 +80,13 @@ Screens: 22, 25.
 changed), `missing`. Show "`completed` of `total`" for knowledge health; there is no percentage.
 `primary_goal` is `null` and `tone` is `""` until set.
 
+One source that corrects its own price raises no conflict. With the content language `uz`, detected
+values are written in Latin letters; `evidence_quote` stays as the source has it.
+
+`check_amounts` is `true` on an unconfirmed `pricing` fact with an amount under a thousand and no
+unit ("240"): it is kept as the source writes it. Ask whether thousands are meant. Computed, and
+`false` once the fact is confirmed.
+
 ## Knowledge sources
 
 Screens: 26 to 29, 34.
@@ -297,7 +304,9 @@ beside the conflict's `detected_value`, quote and source. `accept` takes the oth
 confirms the fact; `keep` leaves the fact as it is (still to be confirmed) and the other value is
 not raised again. The `detected_value` can be a whole sentence of a source, when our code and not
 the model noticed a different price. One fact has at most one open conflict, so of three differing
-values two are shown. The price check leaves out sentences about delivery or order thresholds and
+values two are shown. `detected_value` holds only what the other source says, never a mix of sources:
+`accept` replaces the whole fact with it, so prices of other items that source does not state have
+to be added again. Delivery terms found among the prices are proposed as features. The price check leaves out sentences about delivery or order thresholds and
 those that name a known competitor; other sums (a discount limit, a fee) can still be raised, so
 read the quote before `accept`. A difference that neither the model nor our price check notices is not shown.
 
