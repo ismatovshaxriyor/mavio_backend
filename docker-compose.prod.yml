@@ -9,6 +9,14 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
+# A worker answers for itself through the broker. Docker marks a container that fails as unhealthy;
+# it does not restart it (see docs/RUNBOOK.md).
+x-worker-health: &worker-health
+  interval: 2m
+  timeout: 30s
+  retries: 3
+  start_period: 1m
+
 x-app: &app
   build:
     context: .
@@ -57,6 +65,13 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:?}
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-127.0.0.1/32}
     ports: ["80:80", "443:443", "443:443/udp"]
+    # Caddy's own admin address, inside the container only. It shows that Caddy runs, not that
+    # certificates or the application do.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:2019/config/"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
     volumes:
       - caddy_data:/data
       - caddy_config:/config
@@ -147,6 +162,9 @@ services:
   # A send is given up after 3 minutes at the latest: it is never cut off by a restart.
   worker-publish:
     <<: *worker
+    healthcheck:
+      <<: *worker-health
+      test: ["CMD-SHELL", "celery -A config inspect ping -d publish@$$HOSTNAME"]
     command: ["celery", "-A", "config", "worker", "-Q", "publish", "--concurrency=2",
               "-n", "publish@%h"]
     stop_grace_period: 4m
@@ -156,6 +174,9 @@ services:
   # retried by a person.
   worker-ai:
     <<: *worker
+    healthcheck:
+      <<: *worker-health
+      test: ["CMD-SHELL", "celery -A config inspect ping -d ai@$$HOSTNAME"]
     command: ["celery", "-A", "config", "worker", "-Q", "ai", "--concurrency=2",
               "--max-tasks-per-child=200", "-n", "ai@%h"]
     stop_grace_period: 16m
@@ -163,6 +184,9 @@ services:
 
   worker-default:
     <<: *worker
+    healthcheck:
+      <<: *worker-health
+      test: ["CMD-SHELL", "celery -A config inspect ping -d default@$$HOSTNAME"]
     command: ["celery", "-A", "config", "worker", "-Q", "default", "--concurrency=2",
               "-n", "default@%h"]
     stop_grace_period: 4m
@@ -171,6 +195,13 @@ services:
   # Exactly one.
   beat:
     <<: *worker
+    # Beat writes its schedule file every few minutes while it runs.
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/celerybeat-schedule* -mmin -10)\""]
+      interval: 2m
+      timeout: 10s
+      retries: 3
+      start_period: 5m
     command: ["celery", "-A", "config", "beat", "--schedule=/tmp/celerybeat-schedule"]
     stop_grace_period: 30s
     mem_limit: 256m

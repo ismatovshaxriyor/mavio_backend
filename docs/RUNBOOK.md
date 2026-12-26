@@ -41,10 +41,11 @@ Watch `docker stats` in the first week and correct the limits.
    `ADMIN_ALLOWED_IPS` and `dc up -d proxy`.
 7. In the admin add the AI credential and enable its models.
 8. `dc exec web python manage.py monitor` after a few minutes.
+9. Set up the nightly backup and its off-server copy ("Backup and restore") before real data.
 
 ## Update
 
-1. Back up (below).
+1. Back up: the cron line under "Backup and restore", run by hand.
 2. `git pull`, set a new `MAVIO_VERSION` in `.env.prod`, `dc build`.
 3. `dc run --rm migrate`, then `dc up -d`.
 
@@ -55,16 +56,72 @@ migrations: the old code runs for a moment on the new schema.
 
 Set `MAVIO_VERSION` back to the previous value and `dc up -d --no-build`. Migrations are not
 undone. If the older code cannot work with the newer schema, restore the backup taken before
-the update; what was written since is lost.
+the update (into empty volumes, below); what was written since is lost.
 
 ## Backup and restore
 
-**Not provided yet: there are no backup or restore scripts.** Do not put real data on the server
-before there are, and a restore has been tried. Until then `manage.py monitor` reports
-`backup: failed`. What they have to cover: an encrypted `pg_dump -Fc` of `mavio`, the
-`private_files` volume, copies off the server, how many to keep, and a restore into an empty
-database with counts compared. They write `last-success` or `last-failure` into
-`BACKUP_HOST_DIR` for the monitor.
+`scripts/backup.py` and `scripts/restore.py` run on the server, not in a container. They need
+Python 3.11 or newer and `openssl` 3. A backup is one file, `mavio-<UTC time>.backup`: the
+database (`pg_dump -Fc`) and the uploaded files, encrypted and authenticated. **It does not hold
+`.env.prod`**: without the same `FERNET_KEYS` a restored database cannot read its bot tokens and
+AI keys.
+
+### Set up
+
+    mkdir -p /etc/mavio && openssl rand -base64 32 > /etc/mavio/backup-passphrase
+    chmod 600 /etc/mavio/backup-passphrase
+
+Copy the passphrase into the password manager: without it no backup can be opened. Then, from
+root's cron, every night:
+
+    15 2 * * * cd /srv/mavio && BACKUP_DIR=/var/backups/mavio BACKUP_PASSPHRASE_FILE=/etc/mavio/backup-passphrase python3 scripts/backup.py
+
+`BACKUP_DIR` here is the server's directory, the same as `BACKUP_HOST_DIR` in `.env.prod`. Run
+it once by hand and check `manage.py monitor` says `backup: ok`. A failure writes `last-failure`,
+which the monitor reports until a later backup succeeds; so does no success within 26 hours.
+
+It keeps the newest backup of each of the last 7 days and 4 weeks that have one (`KEEP_DAILY`,
+`KEEP_WEEKLY`), and only ever deletes files with its own names in `BACKUP_DIR`. The newest one
+that still checks out is never deleted. If a run is killed outright (`kill -9`, power cut), a
+`.partial-*` directory can stay in `BACKUP_DIR` **with data that is not encrypted**: delete it.
+
+The backup is taken while the application runs. The database dump is one consistent moment; the
+files are read just after it.
+
+### A copy off the server
+
+A backup on the same disk is lost with the server. After each run, copy the new file to storage
+that the server cannot delete from: another machine that **pulls** it, or a bucket with
+versioning or object lock. The files are already encrypted. For example, from another machine:
+
+    30 3 * * * rsync -a --include='mavio-*.backup' --exclude='*' root@SERVER:/var/backups/mavio/ /srv/mavio-copies/
+
+Nothing here watches that copy. Look at its newest date during the monthly trial.
+
+### Restore
+
+Only into an empty database and an empty files directory. There is no flag to force it.
+
+1. A server set up as in "First install" up to `dc build`, with the **same `FERNET_KEYS`**.
+2. `dc up -d --wait postgres`. Do not start the rest and do not run `migrate`: it makes tables.
+3. `BACKUP_PASSPHRASE_FILE=/etc/mavio/backup-passphrase python3 scripts/restore.py FILE`
+4. It checks the archive first, then restores, then compares the number of rows of every table
+   and a hash of every file with what was recorded at backup time. It ends with
+   `Restored and compared` or says what differs.
+5. `dc up -d`. Posts that came due meanwhile: look at them before sending is turned on.
+
+On the server that lost its data, the old volumes are not empty. Keep them until the restore is
+proven: rename the compose project or remove them by hand, knowing what that deletes.
+
+If a restore stops after the database went in, the database is no longer empty: start again on
+empty volumes.
+
+### Monthly trial restore
+
+Once a month restore the newest **off-server** copy on a machine that is not the server, with the
+steps above, and write down the date, the file and the last line it printed. Then open the
+application there with `TELEGRAM_SENDING=false` and look at one product. A backup that was never
+restored is not known to work.
 
 ## Watching
 
@@ -75,9 +132,13 @@ needs a person. Run it from cron every 5 minutes and let cron mail the output of
 
 It checks the database, a heartbeat through beat and each queue, queue lengths, stuck runs,
 uncertain and stuck publications, and the last backup. Set `ERROR_WEBHOOK_URL` to also get
-errors (message and kind of exception only). The worker and beat containers have **no health
-check**; the heartbeats of the monitor are what shows that they work. Docker restarts a process
-that exits, not one that hangs: `dc restart <service>`.
+errors (message and kind of exception only).
+
+`dc ps` also shows a health state: a worker answers a ping through the broker, beat must have
+written its schedule file in the last 10 minutes, the proxy's own admin address must answer
+inside its container. Docker restarts a process that exits, **not one that is unhealthy**:
+`dc restart <service>`. The monitor does not read these states; its heartbeats are what tells
+you that a queue is not being worked.
 
 An outside check of `https://API_HOST/healthz` is needed too: a dead server reports nothing.
 
@@ -111,4 +172,5 @@ records the addresses of readers of short links.
 
 Never run: the compose file and its images (not even `config`), the Caddyfile, certificates,
 the admin address list, static files of the admin, health checks, memory limits, the stop times,
-a real update or rollback, real mail, real Telegram sending, restart after a reboot.
+the backup scripts' `docker compose` commands (tried only with local PostgreSQL 16 standing in
+for them), a restore on a server, a real update or rollback, real mail, real Telegram sending, restart after a reboot.
