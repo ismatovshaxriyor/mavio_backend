@@ -2621,6 +2621,370 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: file_too_large
+  /api/v1/products/{product_id}/content/{content_id}/image-proposals:
+    get:
+      operationId: products_content_image_proposals_list
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ImageProposal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    post:
+      operationId: products_content_image_proposals_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImageProposalRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, content_empty, run_in_progress,
+            agent_paused, idempotency_conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured, service_unavailable
+  /api/v1/products/{product_id}/content/{content_id}/image-proposals/{picture_id}:
+    get:
+      operationId: products_content_image_proposals_retrieve
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: picture_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageProposal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/content/{content_id}/image-proposals/{picture_id}/accept:
+    post:
+      operationId: products_content_image_proposals_accept_create
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: picture_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, version_limit_reached,
+            proposal_not_ready, publication_in_progress, publication_uncertain, post_published
+  /api/v1/products/{product_id}/content/{content_id}/image-proposals/{picture_id}/dismiss:
+    post:
+      operationId: products_content_image_proposals_dismiss_create
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: picture_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageProposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, proposal_not_ready
+  /api/v1/products/{product_id}/content/{content_id}/image-proposals/{picture_id}/image:
+    get:
+      operationId: products_content_image_proposals_image_retrieve
+      parameters:
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: picture_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
   /api/v1/products/{product_id}/content/{content_id}/publish:
     post:
       operationId: products_content_publish_create
@@ -12621,11 +12985,13 @@ paths:
           enum:
           - reasoning-standard
           - fast-extract
+          - image-standard
           type: string
           minLength: 1
         description: |-
           * `reasoning-standard` - Reasoning
           * `fast-extract` - Fast
+          * `image-standard` - Image
       - in: query
         name: operation
         schema:
@@ -14216,6 +14582,11 @@ components:
           items:
             type: string
           readOnly: true
+        open_image_proposals:
+          type: array
+          items:
+            type: string
+          readOnly: true
         approval:
           allOf:
           - $ref: '#/components/schemas/Approval'
@@ -14236,6 +14607,7 @@ components:
       - excerpt
       - id
       - number
+      - open_image_proposals
       - open_suggestions
       - pillar
       - plan_id
@@ -15491,12 +15863,117 @@ components:
           type: string
         sha256:
           type: string
+        source:
+          allOf:
+          - $ref: '#/components/schemas/ImageSourceEnum'
+          description: Drawn by Mavio, or uploaded.
+          readOnly: true
       required:
       - content_type
       - height
       - sha256
       - size
+      - source
       - width
+    ImageProposal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ImageProposalStatusEnum'
+        base_version:
+          type: integer
+          description: The version it was made from.
+        outdated:
+          type: boolean
+          readOnly: true
+          description: The post has changed since.
+        wish:
+          type: string
+        notes:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Show these with the picture.
+        image:
+          allOf:
+          - $ref: '#/components/schemas/Image'
+          nullable: true
+        caption_length:
+          type: integer
+          readOnly: true
+        caption_limit:
+          type: integer
+          readOnly: true
+        fits_caption:
+          type: boolean
+          readOnly: true
+          description: Whether the current text still fits once a picture is on the
+            post.
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+      required:
+      - base_version
+      - caption_length
+      - caption_limit
+      - created_at
+      - expires_at
+      - fits_caption
+      - id
+      - image
+      - notes
+      - outdated
+      - run_id
+      - status
+      - wish
+    ImageProposalRequestRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          description: The current version you see.
+        wish:
+          type: string
+          description: What the person would like to see, in their own words and any
+            language.
+          maxLength: 500
+      required:
+      - version
+    ImageProposalStatusEnum:
+      enum:
+      - pending
+      - ready
+      - needs_photo
+      - failed
+      - accepted
+      - dismissed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `ready` - Ready
+        * `needs_photo` - Needs Photo
+        * `failed` - Failed
+        * `accepted` - Accepted
+        * `dismissed` - Dismissed
+    ImageSourceEnum:
+      enum:
+      - generated
+      - uploaded
+      type: string
     Insight:
       type: object
       properties:
@@ -16046,10 +16523,12 @@ components:
       enum:
       - reasoning-standard
       - fast-extract
+      - image-standard
       type: string
       description: |-
         * `reasoning-standard` - Reasoning
         * `fast-extract` - Fast
+        * `image-standard` - Image
     MyInvitation:
       type: object
       properties:
@@ -20809,9 +21288,13 @@ components:
           type: integer
         output:
           type: integer
+        image:
+          type: integer
+          description: Output tokens of pictures.
       required:
       - cache_read
       - cache_write
+      - image
       - input
       - output
     ToneEnum:
@@ -21074,6 +21557,14 @@ components:
           maximum: 2147483647
           minimum: 0
         output_tokens:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        image_tokens:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        images:
           type: integer
           maximum: 2147483647
           minimum: 0

@@ -135,6 +135,8 @@ Stages of `analyze_product`, in order: `read_pages`, `extract_information`, `ide
   example, "check the price".
 - `check_amounts`: keys of facts holding an amount under a thousand with no unit ("240"). It is
   kept as written; ask the person whether thousands are meant.
+- `draw_image` (a picture for a post, `content.md`) has the stages `prepare_idea`,
+  `draw_picture`; the post is in the proposal that names the run.
 - `generate_content` has the stages `prepare_draft`, `write_draft`; `revise_content` has
   `revise_post` (`content.md`).
 

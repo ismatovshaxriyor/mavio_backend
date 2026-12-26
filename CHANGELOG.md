@@ -4,6 +4,10 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Pictures drawn by Mavio (`content.md`): `content/{id}/image-proposals` with `accept`, `dismiss`
+  and `image`; `409 proposal_not_ready`; run operation `draw_image`; `open_image_proposals` on the
+  post; `source` on every image. Usage (`usage.md`): model class `image-standard`, `image_tokens`
+  and `images` on records, `image` in `tokens`.
 - Guides corrected: the test server's address, sign-in from the same site only, and sentences that
   called finished parts missing. No endpoint changed.
 - Owners and admins are notified (`agent_failure`) when something the clock was to do did not
