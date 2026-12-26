@@ -1,7 +1,7 @@
 # Screens and endpoints
 
-Endpoints are **planned**: none of them exists yet, and paths may still change until a
-screen's status says otherwise.
+Status `ready`: the endpoints exist and are described in the module files. Status `planned`: not
+available yet, and the paths may still change.
 
 All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
@@ -248,32 +248,32 @@ All paths are under `/api/v1`. `P` = `/products/{id}`, `W` = `/workspaces/{id}`.
 
 | # | Screen | Planned endpoints | Status |
 |---|---|---|---|
-| 185 | Workspace settings, general | `W` | planned |
-| 186 | Workspace members overview | `W/members`, `W/invitations` | planned |
-| 187 | Invite member | `W/invitations` | planned |
-| 188 | Member product access permissions | `W/members` | planned |
-| 189 | Pending invitations | `W/invitations` | planned |
-| 190 | Role change or removal confirmation | `W/members` | planned |
+| 185 | Workspace settings, general | `GET W`, `PATCH W`, `POST W/transfer-ownership` | ready |
+| 186 | Workspace members overview | `GET W/members`, `GET W/invitations` | ready |
+| 187 | Invite member | `POST W/invitations` (product picker needs `W/products`, planned) | ready |
+| 188 | Member product access permissions | `GET W/members/{id}`, `PATCH W/members/{id}` (product picker needs `W/products`, planned) | ready |
+| 189 | Pending invitations | `GET W/invitations`, `POST W/invitations/{id}/resend`, `POST W/invitations/{id}/revoke` | ready |
+| 190 | Role change or removal confirmation | `PATCH W/members/{id}`, `DELETE W/members/{id}` | ready |
 | 191 | AI usage, workspace overview | `W/usage` | planned |
 | 192 | AI usage by product | `W/usage/products` | planned |
 | 193 | Detailed AI usage records | `W/usage/records` | planned |
 | 194 | Configure AI budget limits | `W/budget` | planned |
 | 195 | AI usage limit reached | `W/usage`, `W/budget` | planned |
 | 196 | Billing and plan | `W/billing` | planned |
-| 197 | Notification center | `W/notifications`, `W/notifications/read-all` | planned |
-| 198 | Notifications, empty state | `W/notifications` | planned |
-| 199 | Notification preferences | `W/notifications/preferences` | planned |
-| 208 | Workspace audit history | `W/audit` | planned |
+| 197 | Notification center | `GET W/notifications`, `GET W/notifications/unread-count`, `POST W/notifications/{id}/read`, `POST W/notifications/read-all` | ready |
+| 198 | Notifications, empty state | `GET W/notifications` | ready |
+| 199 | Notification preferences | `GET W/notifications/preferences`, `PUT W/notifications/preferences` | ready |
+| 208 | Workspace audit history | `GET W/audit` | ready |
 
 ## Authentication and account
 
 | # | Screen | Planned endpoints | Status |
 |---|---|---|---|
-| 200 | Sign in | `/auth/login` | planned |
-| 201 | Create account | `/auth/register` | planned |
-| 202 | Forgot password | `/auth/forgot-password` | planned |
-| 203 | Reset password | `/auth/reset-password` | planned |
-| 204 | Email verification | `/auth/verify-email`, `/auth/resend-verification` | planned |
-| 205 | Workspace setup: create or join | `/workspaces`, `/invitations/{token}/accept` | planned |
-| 206 | Account profile | `/me`, `/me/email` | planned |
-| 207 | Account security and sessions | `/me/password`, `/me/sessions`, `/auth/logout` | planned |
+| 200 | Sign in | `GET /auth/csrf`, `POST /auth/login` | ready |
+| 201 | Create account | `POST /auth/register` | ready |
+| 202 | Forgot password | `POST /auth/forgot-password` | ready |
+| 203 | Reset password | `POST /auth/reset-password` | ready |
+| 204 | Email verification | `POST /auth/verify-email`, `POST /auth/resend-verification` | ready |
+| 205 | Workspace setup: create or join | `GET /workspaces`, `POST /workspaces`, `GET /invitations`, `POST /invitations/{id}/accept`, `POST /invitations/accept` | ready |
+| 206 | Account profile | `GET /me`, `PATCH /me`, `POST /me/email`, `POST /auth/confirm-email-change` | ready |
+| 207 | Account security and sessions | `POST /me/password`, `GET /me/sessions`, `DELETE /me/sessions/{id}`, `POST /me/sessions/revoke-others`, `POST /auth/logout` | ready |

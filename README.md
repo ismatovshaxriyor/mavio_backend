@@ -2,12 +2,16 @@
 
 Guide for the frontend. It describes only what exists today.
 
-**Status:** foundation. There are no business endpoints yet, so `openapi.yaml` has no paths.
-Sign-up, sign-in and the other auth endpoints arrive in phase 1.
+**Status:** accounts, workspaces, members, invitations, notifications and audit history work.
+Products and everything inside them are not available yet.
 
 | File | Contents |
 |---|---|
-| `screens.md` | Every UI screen number with the endpoints planned for it |
+| `auth.md` | Sign-up, sign-in, email links, profile and sessions |
+| `workspaces.md` | Workspaces, roles, members and invitations |
+| `notifications.md` | Notification center and preferences |
+| `audit.md` | Audit history |
+| `screens.md` | Every UI screen number with its endpoints |
 | `openapi.yaml` | Generated schema for types and clients |
 | `CHANGELOG.md` | What changed; breaking changes are marked |
 
@@ -25,12 +29,35 @@ The API uses a session cookie, not tokens in headers.
 - The frontend origin must be on the server's allow list. Locally `http://localhost:3000` and
   `http://localhost:5173` are allowed. Use `localhost` for both frontend and API; mixing it with
   `127.0.0.1` makes the browser drop the cookie.
-- Every `POST`, `PUT`, `PATCH` and `DELETE` of a signed-in user must send the header
-  `X-CSRFToken` with the value of the `csrftoken` cookie. A missing or wrong value gives `403`
-  with code `csrf_failed`.
-- How the CSRF cookie is first obtained will be documented with the phase 1 auth endpoints.
+- **Every** `POST`, `PUT`, `PATCH` and `DELETE` must send the header `X-CSRFToken`, also before
+  sign-in (register, login, password reset and the rest). A missing or wrong value gives `403` with
+  code `csrf_failed`.
+
+The flow:
+
+1. On start, call `GET /api/v1/auth/csrf`. It sets the `csrftoken` cookie and returns
+   `{ "csrf_token": "…" }`. A frontend on another subdomain cannot read the cookie, so use the
+   value from the body.
+2. Send that value as `X-CSRFToken` on every write.
+3. `POST /auth/login` returns a new `csrf_token`; replace the old one.
+4. After a reload, or on `csrf_failed`, call `GET /auth/csrf` again and retry once.
 
 Every endpoint requires a session unless its description says otherwise.
+
+## Unverified email
+
+A user can sign in before verifying their email, but only the `/auth/…` and `/me…` endpoints work.
+Everything else answers `403` with code `email_not_verified`: show the verification screen (204).
+
+## Idempotency-Key
+
+`POST /workspaces` and `POST /workspaces/{id}/invitations` accept an `Idempotency-Key` header (1 to
+200 printable characters; a random UUID is a good choice). Make one per user action and reuse it
+when retrying after a timeout or a lost connection.
+
+- The same key and body within 24 hours returns the first response without doing the work again.
+- The same key with a different body gives `409 idempotency_conflict`.
+- A request that failed is not remembered: retrying runs it again.
 
 ## Errors
 
@@ -47,6 +74,7 @@ Every error has the same shape:
 ```
 
 Branch on `code`, never on `message`. `details` is `null` unless the table says otherwise.
+Codes specific to an endpoint are listed in the module files.
 
 | Status | Code | Meaning | `details` |
 |---|---|---|---|
@@ -59,10 +87,27 @@ Branch on `code`, never on `message`. `details` is `null` unless the table says 
 | 404 | `not_found` | Does not exist, or you may not see it | |
 | 405 | `method_not_allowed` | Wrong HTTP method | |
 | 415 | `unsupported_media_type` | Send `Content-Type: application/json` | |
+| 409 | `idempotency_conflict` | Idempotency-Key reused with a different body | |
 | 429 | `throttled` | Too many requests | `{"retry_after": 30}` (seconds, also in `Retry-After`) |
 | 500 | `server_error` | Our fault; report the request id | |
+| 503 | `service_unavailable` | Temporarily unable to process sign-in style requests; retry later | |
 
 Requests and responses are JSON.
+
+## Limits
+
+Over a limit: `429 throttled`, with `details.retry_after` and the `Retry-After` header.
+
+| Action | Limit |
+|---|---|
+| Sign-in | 10 per 15 min for one email from one network address; 100 per hour per email; 50 per 15 min per address |
+| Register | 10 per hour per address |
+| Forgot password, resend verification | 3 per hour per email, 20 per hour per address (each) |
+| Verify email, reset password, confirm email change | 30 per hour per address, together |
+| Entering your password again (verify email, password change, requesting or confirming an email change, ownership transfer) | 10 per 15 min per account |
+| Change email | 3 per hour per account |
+| Invitation emails (create and resend) | 20 per hour per sender, 100 per day per workspace |
+| Resending one invitation | 3 per hour |
 
 ## Pagination
 
