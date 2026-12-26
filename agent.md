@@ -214,7 +214,8 @@ data: {}
 ```
 
 - `run` data: `status` and `error` (as above, without `scope` and `resets_at`; refetch the run for
-  them). `stage` data: `name`, `position`, `status`, `summary`, `error_code`.
+  them). `stage` data: `name`, `position`, `status`, `summary`, `error_code`. A chat answer also sends
+  `step` and `text` events (`chat.md`).
 - Events are numbered from 1 per run. A new connection sends the whole history; a reconnect sends
   only what came after `Last-Event-ID` (the browser sends it itself), with nothing lost or repeated.
   To resume by hand use `?last_event_id=13`.
