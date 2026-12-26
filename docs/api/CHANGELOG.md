@@ -4,6 +4,14 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Telegram connection (`telegram.md`) and publishing (`publishing.md`): approved posts are sent.
+- **BREAKING:** `approve` with a time, `schedule` need a connected channel
+  (`409 channel_not_connected`). Posts scheduled before must be approved again after connecting.
+- Content has the status `published`; `content/summary` counts it.
+- **BREAKING:** `content_hash` of an approval and of a version also covers the connected channel.
+- Readiness item `telegram_channel` is `ready` or `missing` (was `unavailable`).
+- Notes on new error codes of content writes: `post_published`, `publication_in_progress`,
+  `publication_uncertain`.
 - Review, approval and scheduling of posts (`content.md`): `status`, `submit`, `withdraw`,
   `approve`, `request-changes`, `schedule`, `unschedule`, `content/summary`. Nothing is published.
 - **BREAKING:** `cannot_run_reason` no longer has `content_unavailable`. `POST tasks/{id}/start`

@@ -158,45 +158,45 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 107 | Editor: version comparison | `P/content/{id}/versions` | ready |
 | 108 | Content review, awaiting approval | `P/content/{id}/approve`, `P/content/{id}/request-changes` | ready |
 | 109 | Content review: request changes | `P/content/{id}/request-changes` | ready (no "revise it for me" in the same request: use `revise`) |
-| 110 | Approve and schedule confirmation | `P/content/{id}/approve`, `P/content/{id}/schedule` | ready (no "publish now") |
+| 110 | Approve and schedule confirmation | `P/content/{id}/approve`, `P/content/{id}/schedule`, `P/content/{id}/publish` | ready |
 | 111 | Content changed after approval | `P/content/{id}/versions`, `P/content/{id}/submit` | ready ("revert to approved" is `restore`, then approve again) |
-| 112 | Scheduled content details | `P/content/{id}/schedule`, `P/content/{id}/unschedule`, `P/calendar` | ready (nothing is sent yet) |
-| 113 | Publishing in progress | `P/publications` | planned |
-| 114 | Published content details | `P/publications`, `P/content/{id}/duplicate` | planned |
-| 115 | Publishing failed, with recovery | `P/publications/{id}/retry` | planned |
-| 116 | Publishing outcome uncertain | `P/publications/{id}/mark-published`, `P/publications/{id}/confirm-not-sent` | planned |
+| 112 | Scheduled content details | `P/content/{id}/schedule`, `P/content/{id}/unschedule`, `P/calendar` | ready |
+| 113 | Publishing in progress | `P/publications` | ready (read the publication again every few seconds) |
+| 114 | Published content details | `P/publications`, `P/content/{id}/duplicate` | ready (no click numbers yet) |
+| 115 | Publishing failed, with recovery | `P/publications/{id}/retry` | ready |
+| 116 | Publishing outcome uncertain | `P/publications/{id}/mark-published`, `P/publications/{id}/confirm-not-sent` | ready |
 | 117 | Content editor (dark) | `P/content/{id}/versions`, `P/content/{id}/submit` | ready |
 | 118 | Content Studio (dark) | `P/content` | planned |
-| 119 | Editor without a connected Telegram channel | `P/content/{id}/versions`, `P/integrations/telegram` | ready (no Telegram connection to show yet) |
+| 119 | Editor without a connected Telegram channel | `P/content/{id}/versions`, `P/integrations/telegram` | ready |
 
 ## Integrations, Telegram and tracking
 
 | # | Screen | Endpoints | Status |
 |---|---|---|---|
-| 120 | Integrations overview | `P/integrations/telegram`, `P/tracking` | planned |
-| 121 | Integrations, no connected channels | `P/integrations/telegram` | planned |
-| 122 | Integrations overview (dark) | `P/integrations/telegram`, `P/tracking` | planned |
-| 123 | Telegram setup 1: introduction | `P/integrations/telegram` | planned |
-| 124 | Telegram setup 2: create bot | `P/integrations/telegram` | planned |
-| 125 | Telegram setup 3: enter bot token | `P/integrations/telegram/token` | planned |
-| 126 | Telegram setup: token validation failed | `P/integrations/telegram/token` | planned |
-| 127 | Telegram setup 4: connect channel | `P/integrations/telegram/channel` | planned |
-| 128 | Telegram setup 5: verify permissions | `P/integrations/telegram/verify` | planned |
-| 129 | Telegram setup: missing permissions | `P/integrations/telegram/verify` | planned |
-| 130 | Telegram setup: connection test | `P/integrations/telegram/verify` | planned |
-| 131 | Telegram setup: optional test publication | `P/integrations/telegram/test-post` | planned |
-| 132 | Telegram setup 6: publishing preferences | `P/integrations/telegram/preferences` | planned |
-| 133 | Telegram setup 7: review and finish | `P/integrations/telegram` | planned |
-| 134 | Telegram connected successfully | `P/integrations/telegram` | planned |
-| 135 | Telegram integration details, connected | `P/integrations/telegram`, `P/integrations/telegram/verify` | planned |
-| 136 | Telegram connection degraded | `P/integrations/telegram`, `P/integrations/telegram/verify` | planned |
-| 137 | Telegram authentication failed | `P/integrations/telegram`, `P/integrations/telegram/token` | planned |
-| 138 | Replace bot token | `P/integrations/telegram/token` | planned |
-| 139 | Reconnect Telegram | `P/integrations/telegram/token`, `P/integrations/telegram/verify` | planned |
-| 140 | Change channel confirmation | `P/integrations/telegram/channel` | planned |
-| 141 | Disconnect confirmation | `P/integrations/telegram/disconnect` | planned |
-| 142 | Telegram activity history | `P/integrations/telegram/activity` | planned |
-| 143 | Telegram integration details (dark) | `P/integrations/telegram`, `P/integrations/telegram/verify` | planned |
+| 120 | Integrations overview | `P/integrations/telegram`, `P/tracking` | ready (Telegram only; tracked links are planned) |
+| 121 | Integrations, no connected channels | `P/integrations/telegram` | ready (Telegram only; tracked links are planned) |
+| 122 | Integrations overview (dark) | `P/integrations/telegram`, `P/tracking` | ready (Telegram only; tracked links are planned) |
+| 123 | Telegram setup 1: introduction | `P/integrations/telegram` | ready |
+| 124 | Telegram setup 2: create bot | `P/integrations/telegram` | ready |
+| 125 | Telegram setup 3: enter bot token | `P/integrations/telegram/token` | ready |
+| 126 | Telegram setup: token validation failed | `P/integrations/telegram/token` | ready |
+| 127 | Telegram setup 4: connect channel | `P/integrations/telegram/channel` | ready |
+| 128 | Telegram setup 5: verify permissions | `P/integrations/telegram/verify` | ready |
+| 129 | Telegram setup: missing permissions | `P/integrations/telegram/verify` | ready |
+| 130 | Telegram setup: connection test | `P/integrations/telegram/verify` | ready |
+| 131 | Telegram setup: optional test publication | `P/integrations/telegram/test-post` | ready |
+| 132 | Telegram setup 6: publishing preferences | `P/integrations/telegram/preferences` | ready (time zone is the product's, notices follow each person's settings) |
+| 133 | Telegram setup 7: review and finish | `P/integrations/telegram` | ready |
+| 134 | Telegram connected successfully | `P/integrations/telegram` | ready |
+| 135 | Telegram integration details, connected | `P/integrations/telegram`, `P/integrations/telegram/verify` | ready |
+| 136 | Telegram connection degraded | `P/integrations/telegram`, `P/integrations/telegram/verify` | ready |
+| 137 | Telegram authentication failed | `P/integrations/telegram`, `P/integrations/telegram/token` | ready |
+| 138 | Replace bot token | `P/integrations/telegram/token` | ready |
+| 139 | Reconnect Telegram | `P/integrations/telegram/token`, `P/integrations/telegram/verify` | ready |
+| 140 | Change channel confirmation | `P/integrations/telegram/channel` | ready |
+| 141 | Disconnect confirmation | `P/integrations/telegram/disconnect` | ready |
+| 142 | Telegram activity history | `P/integrations/telegram/activity` | ready |
+| 143 | Telegram integration details (dark) | `P/integrations/telegram`, `P/integrations/telegram/verify` | ready |
 | 144 | Tracked links and UTM configuration | `P/tracking` | planned |
 | 145 | Test tracked link and verification | `P/tracking/test` | planned |
 | 146 | Workspace integration health | `W/integration-health` | planned |
@@ -241,7 +241,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 175 | Agent run, completed | `GET /runs/{id}` (analysis and strategy runs; reports and recommendations do not exist yet) | ready |
 | 176 | Agent run, failed or partial | `GET /runs/{id}`, `/runs/{id}/retry`, `POST P/analysis` | ready |
 | 177 | Pause agent confirmation | `POST P/agent/pause` (nothing is scheduled to publish yet) | ready |
-| 178 | Resume agent with overdue actions | `P/agent/resume-preview`, `P/agent/resume` (only resuming works; there is nothing overdue to review yet) | planned |
+| 178 | Resume agent with overdue actions | `P/agent/resume-preview`, `P/agent/resume`, `P/publications/{id}/retry` | ready (posts only; handle each with the publication and content calls) |
 | 179 | Workspace agent activity | `W/agent-activity` (pending approvals count strategy drafts) | ready |
 | 180 | Agent controls: assisted autonomy | `GET P/agent/controls` | ready |
 | 181 | Agent preferences | `GET`/`PUT P/agent/preferences` (schedules and switches have no effect yet) | ready |

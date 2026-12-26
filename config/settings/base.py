@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     "apps.strategy",
     "apps.tasks",
     "apps.content",
+    "apps.integrations",
+    "apps.publishing",
 ]
 
 MIDDLEWARE = [
@@ -217,6 +219,8 @@ SPECTACULAR_SETTINGS = {
         "RunStatusEnum": "apps.agent.models.RunStatus",
         "StageStatusEnum": "apps.agent.models.StageStatus",
         "ContentStatusEnum": "apps.content.selectors.STATUSES",
+        "TelegramStatusEnum": "apps.integrations.serializers.STATUSES",
+        "PublicationStatusEnum": "apps.publishing.models.PublicationStatus",
         "AgentStatusEnum": "apps.agent.models.AgentStatus",
         "WeekdayEnum": "apps.agent.models.Weekday",
         "MetricStatusEnum": "apps.agent.serializers.METRIC_STATUSES",
@@ -267,6 +271,7 @@ CELERY_ENABLE_UTC = True
 CELERY_TASK_QUEUES = [Queue("ai"), Queue("publish"), Queue("default")]
 CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_TASK_ROUTES = {
+    "apps.publishing.tasks.*": {"queue": "publish"},
     "apps.ai.tasks.*": {"queue": "ai"},
     "apps.agent.tasks.execute_run": {"queue": "ai"},
 }
@@ -283,7 +288,14 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": crontab(minute="*/10"),
     },
     "recover-agent-runs": {"task": "apps.agent.tasks.recover_runs", "schedule": 30.0},
+    "publish-due-posts": {"task": "apps.publishing.tasks.tick", "schedule": 15.0},
+    "check-telegram": {"task": "apps.integrations.tasks.check_connections", "schedule": 60.0},
 }
+
+# Telegram. The address is not read from the environment: the bot token goes with it.
+TELEGRAM_API_URL = "https://api.telegram.org"
+# Off: nothing can be sent to the real Telegram. Connecting and checking still work.
+TELEGRAM_SENDING = env.bool("TELEGRAM_SENDING", default=False)
 
 LOG_LEVEL = env.str("LOG_LEVEL", default="INFO")
 LOGGING = {

@@ -5,10 +5,9 @@ An approval is of one exact version: its content hash, channel, time and who. Th
 changes; the post points at the one in force. Every function takes the product lock, so an edit,
 a second approval or a cancelled task cannot slip in between the checks and the decision.
 
-What publishing (phase 6) has to do: just before sending, under the product lock, ask
-`publishable`; send exactly `approval.version.body` (and its image) to `approval.channel` at
-`approval.scheduled_at`; and add its own checks: the agent is not paused, the channel is
-connected, the time is not long past. A post that fails any of them is not sent.
+An approval with a time needs a connected channel and holds the id Telegram gave it, also in
+the hash; it makes a publication. `apps.publishing.dispatch` asks `publishable` under the
+product lock just before sending, and adds its own checks.
 """
 
 from django.db.models import F
@@ -22,9 +21,11 @@ from apps.content import checks, selectors
 from apps.content.models import Approval, Content
 from apps.content.voiding import audit, void
 from apps.core.errors import APIError
+from apps.integrations import selectors as integrations
 from apps.notifications.models import Category
 from apps.notifications.services import notify
 from apps.products.locking import product_write
+from apps.publishing import schedule as publications
 from apps.strategy.models import PlanStatus
 from apps.tasks import states
 from apps.tasks.models import Task, TaskStatus, TaskType
@@ -166,6 +167,13 @@ def approve(user, product_id, content_id, *, ip, version, scheduled_at=None) -> 
     return content
 
 
+def approve_now(user, product, content_id, *, ip, version) -> None:
+    """Publishing now is approving for this moment. The caller holds the product lock and has
+    required `content.approve`."""
+    content, current = _load(product, content_id, version)
+    _confirm(product, content, current, timezone.now(), user=user, ip=ip, now=True)
+
+
 def schedule(user, product_id, content_id, *, ip, version, scheduled_at) -> Content:
     """A new time for an approved post: a new approval, checked again."""
     with product_write(user, product_id, "content.approve") as product:
@@ -187,8 +195,8 @@ def unschedule(user, product_id, content_id, *, ip, version) -> Content:
     return content
 
 
-def _check_time(product, content, scheduled_at) -> None:
-    if scheduled_at <= timezone.now():
+def _check_time(product, content, scheduled_at, now=False) -> None:
+    if not now and scheduled_at <= timezone.now():
         raise ValidationError({"scheduled_at": ["Must be in the future."]})
     if content.plan and content.plan.status == PlanStatus.PAUSED:
         raise _conflict("plan_paused", "The plan of this post is paused.")
@@ -216,18 +224,23 @@ def _check_quality(version) -> None:
         )
 
 
-def _confirm(product, content, version, scheduled_at, *, user, ip) -> None:
+def _confirm(product, content, version, scheduled_at, *, user, ip, now=False) -> None:
+    publications.check_changeable(content)
     task = content.task
     if task and task.status == TaskStatus.CANCELLED:
         raise _conflict("task_cancelled", "The task of this post was cancelled.")
     if scheduled_at is not None:
-        _check_time(product, content, scheduled_at)
+        _check_time(product, content, scheduled_at, now)
+    channel_id = integrations.channel_id(product)
+    if scheduled_at is not None and not integrations.can_schedule(product):
+        raise _conflict("channel_not_connected", "Connect a Telegram channel first.")
     _check_quality(version)
     content.approval = Approval.objects.create(
         content=content,
         version=version,
-        content_hash=selectors.content_hash(version),
+        content_hash=selectors.content_hash(version, channel_id),
         channel=content.channel,
+        channel_id=channel_id,
         scheduled_at=scheduled_at,
         approver_id=user.pk,
         approved_by_name=user.full_name,
@@ -235,6 +248,8 @@ def _confirm(product, content, version, scheduled_at, *, user, ip) -> None:
     content.submitted_version = content.changes_version = None
     content.changes_note = ""
     content.save()
+    if scheduled_at is not None:
+        publications.plan(content, content.approval)
     if task:
         # One time, not two: a publishing task's time is the time of its post.
         if task.type == TaskType.PUBLISHING and scheduled_at is not None:
@@ -281,9 +296,9 @@ def publishable(content) -> str | None:
     version = approval.version
     if version.number != content.current_version:
         return "version_changed"
-    if approval.channel != content.channel:
+    if approval.channel != content.channel or approval.channel_id is None:
         return "channel_changed"
-    if approval.content_hash != selectors.content_hash(version):
+    if approval.content_hash != selectors.content_hash(version, approval.channel_id):
         return "content_changed"
     task = content.task
     if task and task.status == TaskStatus.CANCELLED:

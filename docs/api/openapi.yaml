@@ -1142,6 +1142,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived
+  /api/v1/products/{product_id}/agent/resume-preview:
+    get:
+      operationId: products_agent_resume_preview_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - agent
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResumePreview'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
   /api/v1/products/{product_id}/analysis:
     post:
       operationId: products_analysis_create
@@ -2142,6 +2181,7 @@ paths:
           - needs_review
           - approved
           - scheduled
+          - published
           type: string
           minLength: 1
         description: |-
@@ -2150,6 +2190,7 @@ paths:
           * `needs_review` - needs_review
           * `approved` - approved
           * `scheduled` - scheduled
+          * `published` - published
       - in: query
         name: task_id
         schema:
@@ -2499,6 +2540,77 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: file_too_large
+  /api/v1/products/{product_id}/content/{content_id}/publish:
+    post:
+      operationId: products_content_publish_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: content_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - publishing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, agent_paused, channel_not_connected,
+            task_cancelled, checks_blocking, warnings_unacknowledged, publication_in_progress,
+            publication_uncertain, post_published
   /api/v1/products/{product_id}/content/{content_id}/request-changes:
     post:
       operationId: products_content_request_changes
@@ -4422,6 +4534,482 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived
+  /api/v1/products/{product_id}/integrations/telegram:
+    get:
+      operationId: products_integrations_telegram_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Telegram'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/integrations/telegram/activity:
+    get:
+      operationId: products_integrations_telegram_activity_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: kind
+        schema:
+          enum:
+          - publications
+          - checks
+          - configuration
+          type: string
+          minLength: 1
+        description: |-
+          * `publications` - publications
+          * `checks` - checks
+          * `configuration` - configuration
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditEventList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+  /api/v1/products/{product_id}/integrations/telegram/channel:
+    put:
+      operationId: products_integrations_telegram_channel_update
+      description: 'Owners and admins: checked here first, and again by the service.'
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelInputRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Telegram'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error, token_rejected, channel_unavailable, not_a_channel
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, bot_not_connected, token_unreadable, version_conflict,
+            cannot_post, approvals_would_end, publication_in_progress
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: telegram_unavailable
+  /api/v1/products/{product_id}/integrations/telegram/disconnect:
+    post:
+      operationId: products_integrations_telegram_disconnect_create
+      description: 'Owners and admins: checked here first, and again by the service.'
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisconnectRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Telegram'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, bot_not_connected, publication_in_progress
+  /api/v1/products/{product_id}/integrations/telegram/preferences:
+    put:
+      operationId: products_integrations_telegram_preferences_update
+      description: 'Owners and admins: checked here first, and again by the service.'
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelegramPreferencesRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Telegram'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, bot_not_connected
+  /api/v1/products/{product_id}/integrations/telegram/test-post:
+    post:
+      operationId: products_integrations_telegram_test_post_create
+      description: 'Owners and admins: checked here first, and again by the service.'
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestPost'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, channel_not_connected, agent_paused, sending_disabled
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+  /api/v1/products/{product_id}/integrations/telegram/token:
+    put:
+      operationId: products_integrations_telegram_token_update
+      description: 'Owners and admins: checked here first, and again by the service.'
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotTokenRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Telegram'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error, token_rejected, channel_unavailable, not_a_channel
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, new_bot_cannot_post
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: telegram_unavailable
+  /api/v1/products/{product_id}/integrations/telegram/verify:
+    post:
+      operationId: products_integrations_telegram_verify_create
+      description: 'Owners and admins: checked here first, and again by the service.'
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - telegram
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Telegram'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, bot_not_connected, token_unreadable
   /api/v1/products/{product_id}/intelligence:
     get:
       operationId: products_intelligence_retrieve
@@ -4606,6 +5194,322 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived, onboarding_incomplete
+  /api/v1/products/{product_id}/publications:
+    get:
+      operationId: products_publications_list
+      parameters:
+      - in: query
+        name: content
+        schema:
+          type: string
+          format: uuid
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: status
+        schema:
+          enum:
+          - scheduled
+          - validating
+          - dispatching
+          - published
+          - failed
+          - blocked
+          - uncertain
+          - overdue
+          - cancelled
+          type: string
+          minLength: 1
+        description: |-
+          * `scheduled` - scheduled
+          * `validating` - validating
+          * `dispatching` - dispatching
+          * `published` - published
+          * `failed` - failed
+          * `blocked` - blocked
+          * `uncertain` - uncertain
+          * `overdue` - overdue
+          * `cancelled` - cancelled
+      tags:
+      - publishing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicationList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+  /api/v1/products/{product_id}/publications/{publication_id}:
+    get:
+      operationId: products_publications_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: publication_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - publishing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/publications/{publication_id}/confirm-not-sent:
+    post:
+      operationId: products_publications_confirm_not_sent_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: publication_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - publishing
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, not_uncertain
+  /api/v1/products/{product_id}/publications/{publication_id}/mark-published:
+    post:
+      operationId: products_publications_mark_published_create
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: publication_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - publishing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkPublishedRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, not_uncertain
+  /api/v1/products/{product_id}/publications/{publication_id}/retry:
+    post:
+      operationId: products_publications_retry_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: publication_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - publishing
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, not_retryable, version_conflict, agent_paused,
+            channel_not_connected, task_cancelled, checks_blocking, warnings_unacknowledged,
+            publication_in_progress, publication_uncertain, post_published
   /api/v1/products/{product_id}/restore:
     post:
       operationId: products_restore_create
@@ -7954,6 +8858,19 @@ paths:
           - goal.changed
           - brand.changed
           - budget.changed
+          - telegram.token_saved
+          - telegram.channel_saved
+          - telegram.verified
+          - telegram.health_changed
+          - telegram.test_post
+          - telegram.preferences_saved
+          - telegram.disconnected
+          - publication.published
+          - publication.failed
+          - publication.blocked
+          - publication.uncertain
+          - publication.marked_published
+          - publication.confirmed_not_sent
           - agent.paused
           - agent.resumed
           - strategy.approved
@@ -7997,6 +8914,19 @@ paths:
           * `goal.changed` - Goal Changed
           * `brand.changed` - Brand Changed
           * `budget.changed` - Budget Changed
+          * `telegram.token_saved` - Telegram Token Saved
+          * `telegram.channel_saved` - Telegram Channel Saved
+          * `telegram.verified` - Telegram Verified
+          * `telegram.health_changed` - Telegram Health Changed
+          * `telegram.test_post` - Telegram Test Post
+          * `telegram.preferences_saved` - Telegram Preferences Saved
+          * `telegram.disconnected` - Telegram Disconnected
+          * `publication.published` - Publication Published
+          * `publication.failed` - Publication Failed
+          * `publication.blocked` - Publication Blocked
+          * `publication.uncertain` - Publication Uncertain
+          * `publication.marked_published` - Publication Marked Published
+          * `publication.confirmed_not_sent` - Publication Confirmed Not Sent
           * `agent.paused` - Agent Paused
           * `agent.resumed` - Agent Resumed
           * `strategy.approved` - Strategy Approved
@@ -9483,6 +10413,19 @@ components:
       - goal.changed
       - brand.changed
       - budget.changed
+      - telegram.token_saved
+      - telegram.channel_saved
+      - telegram.verified
+      - telegram.health_changed
+      - telegram.test_post
+      - telegram.preferences_saved
+      - telegram.disconnected
+      - publication.published
+      - publication.failed
+      - publication.blocked
+      - publication.uncertain
+      - publication.marked_published
+      - publication.confirmed_not_sent
       - agent.paused
       - agent.resumed
       - strategy.approved
@@ -9525,6 +10468,19 @@ components:
         * `goal.changed` - Goal Changed
         * `brand.changed` - Brand Changed
         * `budget.changed` - Budget Changed
+        * `telegram.token_saved` - Telegram Token Saved
+        * `telegram.channel_saved` - Telegram Channel Saved
+        * `telegram.verified` - Telegram Verified
+        * `telegram.health_changed` - Telegram Health Changed
+        * `telegram.test_post` - Telegram Test Post
+        * `telegram.preferences_saved` - Telegram Preferences Saved
+        * `telegram.disconnected` - Telegram Disconnected
+        * `publication.published` - Publication Published
+        * `publication.failed` - Publication Failed
+        * `publication.blocked` - Publication Blocked
+        * `publication.uncertain` - Publication Uncertain
+        * `publication.marked_published` - Publication Marked Published
+        * `publication.confirmed_not_sent` - Publication Confirmed Not Sent
         * `agent.paused` - Agent Paused
         * `agent.resumed` - Agent Resumed
         * `strategy.approved` - Strategy Approved
@@ -9843,6 +10799,31 @@ components:
       description: |-
         * `mavio` - Mavio
         * `user` - User
+    Attempt:
+      type: object
+      properties:
+        number:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        outcome:
+          type: string
+          maxLength: 12
+        http_status:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+      required:
+      - number
+      - started_at
     Audience:
       type: object
       properties:
@@ -10028,6 +11009,31 @@ components:
     BlankEnum:
       enum:
       - ''
+    Bot:
+      type: object
+      properties:
+        name:
+          type: string
+        username:
+          type: string
+        token_hint:
+          type: string
+          nullable: true
+          description: Last 4 characters; only for owners and admins.
+      required:
+      - name
+      - token_hint
+      - username
+    BotTokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 120
+      required:
+      - token
     Brand:
       type: object
       properties:
@@ -10283,6 +11289,34 @@ components:
       required:
       - comment
       - requested_by
+    Channel:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The id Telegram returned, as a string.
+        title:
+          type: string
+        username:
+          type: string
+          nullable: true
+      required:
+      - id
+      - title
+      - username
+    ChannelInputRequest:
+      type: object
+      properties:
+        channel:
+          type: string
+          minLength: 1
+          description: '@username or -100… id'
+          maxLength: 64
+        end_approvals:
+          type: boolean
+          default: false
+      required:
+      - channel
     Checklist:
       type: object
       properties:
@@ -10758,6 +11792,7 @@ components:
       - needs_review
       - approved
       - scheduled
+      - published
       type: string
       description: |-
         * `draft` - draft
@@ -10765,6 +11800,7 @@ components:
         * `needs_review` - needs_review
         * `approved` - approved
         * `scheduled` - scheduled
+        * `published` - published
     ContentSuggestion:
       type: object
       properties:
@@ -10902,6 +11938,24 @@ components:
       - name
       - position
       - total
+    DaysEnum:
+      enum:
+      - mon
+      - tue
+      - wed
+      - thu
+      - fri
+      - sat
+      - sun
+      type: string
+      description: |-
+        * `mon` - mon
+        * `tue` - tue
+        * `wed` - wed
+        * `thu` - thu
+        * `fri` - fri
+        * `sat` - sat
+        * `sun` - sun
     Detail:
       type: object
       properties:
@@ -10909,6 +11963,16 @@ components:
           type: string
       required:
       - detail
+    DisconnectRequest:
+      type: object
+      properties:
+        confirm:
+          type: string
+          minLength: 1
+          description: The product name.
+          maxLength: 200
+      required:
+      - confirm
     EmailRequest:
       type: object
       properties:
@@ -11107,6 +12171,18 @@ components:
         * `differentiators` - Differentiators
         * `limitations` - Limitations
         * `other` - Other
+    Failure:
+      type: object
+      properties:
+        code:
+          type: string
+        detail:
+          type: string
+          nullable: true
+          description: Telegram's words, if it refused.
+      required:
+      - code
+      - detail
     GenerateRequest:
       type: object
       properties:
@@ -11389,6 +12465,15 @@ components:
           maximum: 180
           minimum: 7
           default: 30
+    MarkPublishedRequest:
+      type: object
+      properties:
+        message_id:
+          type: integer
+          maximum: 9007199254740992
+          minimum: 1
+          format: int64
+          nullable: true
     Marked:
       type: object
       properties:
@@ -11708,6 +12793,18 @@ components:
         * `source` - Source
         * `ai` - Ai
         * `user` - User
+    OutcomeEnum:
+      enum:
+      - sent
+      - refused
+      - not_sent
+      - uncertain
+      type: string
+      description: |-
+        * `sent` - sent
+        * `refused` - refused
+        * `not_sent` - not_sent
+        * `uncertain` - uncertain
     Overview:
       type: object
       properties:
@@ -11959,6 +13056,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Product'
+    PaginatedPublicationList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Publication'
     PaginatedRunList:
       type: object
       required:
@@ -12741,6 +13857,174 @@ components:
           maxLength: 64
       required:
       - name
+    Publication:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        content_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        version:
+          type: integer
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/PublicationStatusEnum'
+        channel_id:
+          type: string
+        approved_by_name:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+        next_attempt_at:
+          type: string
+          format: date-time
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        message_id:
+          type: integer
+          nullable: true
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+        failure:
+          allOf:
+          - $ref: '#/components/schemas/Failure'
+          nullable: true
+          readOnly: true
+        settled_at:
+          type: string
+          format: date-time
+          nullable: true
+        settled_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - approved_by_name
+      - channel_id
+      - content_id
+      - failure
+      - id
+      - message_id
+      - number
+      - scheduled_at
+      - settled_by_name
+      - title
+      - url
+      - version
+    PublicationDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        content_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        version:
+          type: integer
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/PublicationStatusEnum'
+        channel_id:
+          type: string
+        approved_by_name:
+          type: string
+        scheduled_at:
+          type: string
+          format: date-time
+        next_attempt_at:
+          type: string
+          format: date-time
+          nullable: true
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+        message_id:
+          type: integer
+          nullable: true
+        url:
+          type: string
+          nullable: true
+          readOnly: true
+        failure:
+          allOf:
+          - $ref: '#/components/schemas/Failure'
+          nullable: true
+          readOnly: true
+        settled_at:
+          type: string
+          format: date-time
+          nullable: true
+        settled_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        attempts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attempt'
+          readOnly: true
+      required:
+      - approved_by_name
+      - attempts
+      - channel_id
+      - content_id
+      - failure
+      - id
+      - message_id
+      - number
+      - scheduled_at
+      - settled_by_name
+      - title
+      - url
+      - version
+    PublicationStatusEnum:
+      enum:
+      - scheduled
+      - validating
+      - dispatching
+      - published
+      - failed
+      - blocked
+      - uncertain
+      - overdue
+      - cancelled
+      type: string
+      description: |-
+        * `scheduled` - Scheduled
+        * `validating` - Validating
+        * `dispatching` - Dispatching
+        * `published` - Published
+        * `failed` - Failed
+        * `blocked` - Blocked
+        * `uncertain` - Uncertain
+        * `overdue` - Overdue
+        * `cancelled` - Cancelled
+    PublishRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
     RegisterRequest:
       type: object
       properties:
@@ -12832,6 +14116,15 @@ components:
       required:
       - from_version
       - version
+    ResumePreview:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Publication'
+      required:
+      - items
     ReviewStatusEnum:
       enum:
       - needs_review
@@ -14982,6 +16275,120 @@ components:
         * `performance_analysis` - Performance Analysis
         * `strategy_review` - Strategy Review
         * `manual_action` - Manual Action
+    Telegram:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TelegramStatusEnum'
+        failure_code:
+          type: string
+          nullable: true
+        bot:
+          allOf:
+          - $ref: '#/components/schemas/Bot'
+          nullable: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/Channel'
+          nullable: true
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        checked_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_published_at:
+          type: string
+          format: date-time
+          nullable: true
+        scheduled_count:
+          type: integer
+        sending_enabled:
+          type: boolean
+        preferences:
+          $ref: '#/components/schemas/TelegramPreferences'
+      required:
+      - bot
+      - channel
+      - checked_at
+      - failure_code
+      - last_published_at
+      - preferences
+      - scheduled_count
+      - sending_enabled
+      - status
+      - verified_at
+    TelegramPreferences:
+      type: object
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DaysEnum'
+          maxItems: 7
+        window_from:
+          type: string
+          format: time
+          nullable: true
+        window_to:
+          type: string
+          format: time
+          nullable: true
+      required:
+      - days
+      - window_from
+      - window_to
+    TelegramPreferencesRequest:
+      type: object
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DaysEnum'
+          maxItems: 7
+        window_from:
+          type: string
+          format: time
+          nullable: true
+        window_to:
+          type: string
+          format: time
+          nullable: true
+      required:
+      - days
+      - window_from
+      - window_to
+    TelegramStatusEnum:
+      enum:
+      - not_connected
+      - incomplete
+      - connected
+      - degraded
+      - auth_failed
+      - permission_missing
+      - disconnected
+      type: string
+      description: |-
+        * `not_connected` - not_connected
+        * `incomplete` - incomplete
+        * `connected` - connected
+        * `degraded` - degraded
+        * `auth_failed` - auth_failed
+        * `permission_missing` - permission_missing
+        * `disconnected` - disconnected
+    TestPost:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+        message_id:
+          type: integer
+          nullable: true
+      required:
+      - message_id
+      - outcome
     ThemeEnum:
       enum:
       - light

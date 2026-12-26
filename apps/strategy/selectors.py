@@ -3,6 +3,7 @@
 from django.db.models import Count, Q
 
 from apps.agent.models import AgentRun
+from apps.integrations import selectors as integrations
 from apps.intelligence.models import (
     Audience,
     AudienceKind,
@@ -77,6 +78,7 @@ def readiness(product, *, goal_id=None, audience_id=None) -> dict:
     goal = goal_of(product, goal_id)
     audience = audience_of(product, audience_id)
     brand = BrandGuideline.objects.filter(product=product).first()
+    channel = integrations.can_schedule(product)
     items = [
         {
             "key": "product_knowledge",
@@ -109,8 +111,13 @@ def readiness(product, *, goal_id=None, audience_id=None) -> dict:
             "status": "ready" if brand and brand.tone else "missing",
             "detail": {"tone": brand.tone} if brand and brand.tone else None,
         },
-        # There is no channel connection yet; a strategy does not need one.
-        {"key": "telegram_channel", "required": False, "status": "unavailable", "detail": None},
+        # A strategy does not need a channel.
+        {
+            "key": "telegram_channel",
+            "required": False,
+            "status": "ready" if channel else "missing",
+            "detail": None,
+        },
     ]
     ready = all(item["status"] == "ready" for item in items if item["required"])
     return {"ready": ready, "items": items, "missing_basics": missing_basics(product)}

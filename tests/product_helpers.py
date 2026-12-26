@@ -9,8 +9,9 @@ from PIL import Image
 
 from apps.agent.models import AgentRun
 from apps.content import drafts as content_drafts
-from apps.content.models import ContentImage, ContentSuggestion
-from apps.core import files
+from apps.content.models import Approval, ContentImage, ContentSuggestion
+from apps.core import crypto, files
+from apps.integrations.models import TelegramConnection
 from apps.intelligence.models import (
     Audience,
     Competitor,
@@ -18,6 +19,7 @@ from apps.intelligence.models import (
     FactConflict,
     KnowledgeSource,
 )
+from apps.publishing.models import Publication
 from apps.reports.models import Goal
 from apps.strategy import drafts, plan_content, plan_drafts
 from apps.strategy.models import SectionSuggestion
@@ -77,6 +79,27 @@ def pdf_bytes(text="Hello from a document") -> bytes:
 def make_source(product, **fields) -> KnowledgeSource:
     values = {"type": "note", "label": "Notes", "text": "Some notes", "status": "ready"}
     return KnowledgeSource.objects.create(product=product, **{**values, **fields})
+
+
+BOT_TOKEN = "123456789:AAHfakeTOKENfakeTOKENfakeTOKEN-abc_1"
+CHANNEL_ID = -1001234567890
+
+
+def connect_channel(product, **fields) -> TelegramConnection:
+    """A connected channel, written directly: for tests that are not about connecting."""
+    values = {
+        "status": "connected",
+        "token_encrypted": crypto.encrypt(BOT_TOKEN),
+        "token_hint": crypto.mask(BOT_TOKEN),
+        "bot_id": 123456789,
+        "bot_username": "mavio_test_bot",
+        "bot_name": "Test bot",
+        "channel_id": CHANNEL_ID,
+        "channel_title": "Test channel",
+        "channel_username": "test_channel",
+        **fields,
+    }
+    return TelegramConnection.objects.get_or_create(product=product, defaults=values)[0]
 
 
 def make_fact(product, **fields) -> Fact:
@@ -196,8 +219,29 @@ def fill_product(product) -> dict:
     revision = ContentSuggestion.objects.create(
         content=content, base_version=2, instructions="Shorter"
     )
+    post_version = content.versions.order_by("-number").first()
+    approval = Approval.objects.create(
+        content=content,
+        version=post_version,
+        content_hash="0" * 64,
+        channel="telegram",
+        channel_id=CHANNEL_ID,
+        scheduled_at=timezone.now(),
+        approver_id=content.pk,
+        approved_by_name="Owner",
+    )
+    publication = Publication.objects.create(
+        product=product,
+        content=content,
+        version=post_version,
+        approval=approval,
+        status="cancelled",
+        channel_id=CHANNEL_ID,
+        scheduled_at=approval.scheduled_at,
+    )
     return {
         "content_id": content.pk,
+        "publication_id": publication.pk,
         "revision_id": revision.pk,
         "number": 2,
         "other_number": 1,

@@ -120,6 +120,21 @@ def work_approved(product, task_id, actor_name) -> None:
         settle(product)
 
 
+def work_published(product, task_id, actor_name) -> None:
+    """A publishing task is done when its post is out."""
+    task = Task.objects.get(pk=task_id)
+    if task.type != TaskType.PUBLISHING:
+        return
+    if task.status in (S.PLANNED, S.SCHEDULED, S.WAITING, S.BLOCKED, S.FAILED):
+        if task.status in (S.WAITING, S.BLOCKED, S.FAILED):
+            move(task, S.PLANNED, "resumed", actor_name)
+        move(task, S.IN_PROGRESS, "started", actor_name)
+    if task.status == S.IN_PROGRESS:
+        task.completed_at = timezone.now()
+        move(task, S.COMPLETED, "completed", actor_name)
+        settle(product)
+
+
 def is_mavios_writing(task) -> bool:
     return task.type == TaskType.CONTENT_CREATION and task.assignee_type == AssigneeType.MAVIO
 

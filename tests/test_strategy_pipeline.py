@@ -63,7 +63,7 @@ def test_readiness_is_computed_from_the_data():
         "target_audience": "ready",
         "marketing_goal": "ready",
         "brand_preferences": "missing",
-        "telegram_channel": "unavailable",
+        "telegram_channel": "missing",
     }
     Fact.objects.filter(key="value_proposition").update(status="needs_review")
     data = client.get(url(product, "/strategies/readiness")).json()

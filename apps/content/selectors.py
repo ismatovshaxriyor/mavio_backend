@@ -4,18 +4,23 @@ import difflib
 import hashlib
 import json
 
-from django.db.models import Case, CharField, Count, F, OuterRef, Q, Subquery, Value, When
+from django.db.models import Case, CharField, Count, Exists, F, OuterRef, Q, Subquery, Value, When
 from django.http import Http404
 
 from apps.content import telegram
 from apps.content.models import Content, ContentVersion
+from apps.publishing.models import Publication
 
 GENERATE, REVISE = "generate_content", "revise_content"
 
 
-STATUSES = ("draft", "changes_requested", "needs_review", "approved", "scheduled")
-# From what is stored; nothing is published yet.
+STATUSES = ("draft", "changes_requested", "needs_review", "approved", "scheduled", "published")
+# From what is stored.
 _STATUS = Case(
+    When(
+        Exists(Publication.objects.filter(content=OuterRef("pk"), status="published")),
+        then=Value("published"),
+    ),
     When(approval__scheduled_at__isnull=False, then=Value("scheduled")),
     When(approval__isnull=False, then=Value("approved")),
     When(submitted_version=F("current_version"), then=Value("needs_review")),
@@ -83,16 +88,19 @@ def version(content, number) -> ContentVersion:
     return found
 
 
-def content_hash(version) -> str:
+def content_hash(version, channel_id=None) -> str:
     """Of everything that would be published: the text as sent with its formatting and links,
     the bytes of the image and the channel."""
+    parts = {
+        "channel": version.content.channel,
+        "parse_mode": "HTML",
+        "text": version.body,
+        "image": version.image.sha256 if version.image else None,
+    }
+    if channel_id is not None:  # absent, not empty: hashes made without one stay true
+        parts["channel_id"] = channel_id
     canonical = json.dumps(
-        {
-            "channel": version.content.channel,
-            "parse_mode": "HTML",
-            "text": version.body,
-            "image": version.image.sha256 if version.image else None,
-        },
+        parts,
         sort_keys=True,
         separators=(",", ":"),
     )

@@ -21,7 +21,7 @@ APPROVAL_REQUIRED = (
     _item("confirmed_fact_changes", "Changes to confirmed facts"),
     _item("strategy_activation", "Strategy activation"),
     _item("weekly_plan_activation", "Weekly plan activation"),
-    _item("telegram_publishing", "Telegram publishing", False),
+    _item("telegram_publishing", "Telegram publishing"),
     _item("approved_content_changes", "Changes to approved content"),
     _item("active_strategy_changes", "Changes to active strategy"),
 )

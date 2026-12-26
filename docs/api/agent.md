@@ -318,7 +318,7 @@ Screen: 180. Fixed: there is no way to change them.
   ],
   "approval_required": [
     { "key": "confirmed_fact_changes", "label": "Changes to confirmed facts", "available": true },
-    { "key": "telegram_publishing", "label": "Telegram publishing", "available": false }
+    { "key": "telegram_publishing", "label": "Telegram publishing", "available": true }
   ],
   "restricted": [
     { "key": "spending_money", "label": "Spending money", "available": true }

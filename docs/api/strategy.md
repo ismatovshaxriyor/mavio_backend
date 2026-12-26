@@ -66,7 +66,7 @@ Screen: 35.
     { "key": "marketing_goal", "required": true, "status": "ready",
       "detail": { "goal_id": "efed08b2-a22a-446f-8176-1c0cd31b879c" } },
     { "key": "brand_preferences", "required": false, "status": "missing", "detail": null },
-    { "key": "telegram_channel", "required": false, "status": "unavailable", "detail": null }
+    { "key": "telegram_channel", "required": false, "status": "missing", "detail": null }
   ]
 }
 ```
@@ -77,7 +77,7 @@ Screen: 35.
 | `target_audience` | the primary audience segment is confirmed |
 | `marketing_goal` | there is a primary goal |
 | `brand_preferences` | optional: a tone is chosen |
-| `telegram_channel` | optional: `unavailable`, channels cannot be connected yet |
+| `telegram_channel` | optional: `ready` with a working connection, else `missing` |
 
 `missing_basics` lists the basic facts of which none is confirmed: `product_summary`,
 `value_proposition`, `key_features`, `pricing`. It blocks nothing; show it as "add your price" and

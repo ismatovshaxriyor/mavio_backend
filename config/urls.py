@@ -24,6 +24,8 @@ API_APPS = (
     "strategy",
     "tasks",
     "content",
+    "integrations",
+    "publishing",
 )
 
 urlpatterns = [

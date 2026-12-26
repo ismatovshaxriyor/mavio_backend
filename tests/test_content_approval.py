@@ -20,7 +20,7 @@ from apps.tasks import services as tasks
 from apps.tasks.models import Task
 from tests.agent_helpers import WIRE, answer, get_run, retry, url, world
 from tests.helpers import add_member, assert_error, client_for
-from tests.product_helpers import fill_product, image_bytes, make_fact
+from tests.product_helpers import connect_channel, fill_product, image_bytes, make_fact
 from tests.test_agent_concurrency import hold, race
 
 pytestmark = pytest.mark.django_db
@@ -37,6 +37,7 @@ class Post:
 
     def __init__(self, client, product, body=CLEAN, **fields):
         self.client, self.product = client, product
+        connect_channel(product)
         response = client.post(url(product, "/content"), {"title": "Post", "body": body, **fields})
         assert response.status_code == 201, response.content
         self.id = response.json()["id"]
@@ -484,6 +485,7 @@ def test_the_database_keeps_an_approval_while_its_post_exists(deliver):
 
 
 def _made(owner, product, **fields):
+    connect_channel(product)
     return services.create(owner, product.pk, title="Post", body=CLEAN, **fields)
 
 

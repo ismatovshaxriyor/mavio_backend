@@ -10,8 +10,11 @@ exist. Writes under an archived product give `409 product_archived`.
 | `content.edit` (owner, admin, editor) | create, write, edit, upload, generate, revise, restore, duplicate, submit, withdraw a submission |
 | `content.approve` (owner, admin) | acknowledge a warning, approve, request changes, schedule, unschedule, withdraw an approval |
 
-**Publishing is not built yet.** A scheduled post is stored with its time and is shown in the
-calendar; nothing is sent, and nothing is marked as published. Say so on the screen.
+A scheduled post is sent at its time; what happens then is in `publishing.md`. Approving **with a
+time** needs a connected Telegram channel (`409 channel_not_connected`, see `telegram.md`);
+approving without a time does not. A published post has `status: "published"` and cannot be
+changed (`409 post_published`); while one is being sent or its outcome is unknown, changes are
+refused with `publication_in_progress` or `publication_uncertain`.
 
 ## The flow
 
@@ -45,7 +48,7 @@ content or publishing task), `plan_id` (an approved plan; a task brings its own)
 | `scheduled` | approved for `scheduled_at` |
 
 `GET P/content?status=…` for the tabs; `GET P/content/summary` for the counters (`total` and one
-per status). Nothing is published yet, so there is no published count.
+per status, `published` among them).
 
 All actions are `POST C/{action}` with `version`, the current one, and return the post.
 
@@ -108,7 +111,8 @@ emoji is 2 or more, tags count nothing. `limit` is 4096, or 1024 with an image (
 `sendMessage.text` and `sendPhoto.caption`). A longer draft can be saved; it has the blocking
 check `too_long`.
 
-`content_hash` covers the channel, the HTML and the bytes of the image.
+`content_hash` covers the channel (also the connected channel's id), the HTML and the bytes of the
+image.
 
 ## Images
 
@@ -195,7 +199,7 @@ rewritten; `notes` say so. The product's website is added as the link.
 
 The preview with `length`/`limit`; the image; blocking items first, then open warnings; the
 version's `notes`; every entry of `links` in full; the exact version number that is being approved.
-Say that nothing is published.
+It is sent then (`publishing.md`).
 
 A tracked link will replace the product's link when tracking is built; until then the link in the
 text is the plain address and no clicks are counted.

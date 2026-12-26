@@ -8,7 +8,7 @@ from django.core.cache import cache
 from apps.ai import transport
 from apps.core import safe_http
 from apps.core.logs import JsonFormatter
-from tests import ai_fake, local_site
+from tests import ai_fake, local_site, telegram_fake
 from tests.agent_helpers import fill_site
 
 
@@ -79,4 +79,12 @@ def provider(db, monkeypatch, settings):
     """A fake AI provider that both model classes are routed to."""
     with ai_fake.serve() as server:
         ai_fake.connect("openai", server, monkeypatch, settings)
+        yield server
+
+
+@pytest.fixture
+def bot_api(settings):
+    """A fake Telegram that the product's requests go to."""
+    with telegram_fake.serve() as server:
+        settings.TELEGRAM_API_URL = server.url
         yield server

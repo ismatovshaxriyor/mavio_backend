@@ -24,6 +24,7 @@ from apps.audit.services import record
 from apps.core import ratelimit
 from apps.core.errors import APIError
 from apps.products.locking import product_write
+from apps.publishing import schedule as publications
 
 USER_STARTS_PER_HOUR = 20
 PRODUCT_STARTS_PER_HOUR = 10
@@ -93,6 +94,7 @@ def resume(user, product_id, *, ip) -> None:
         state = lifecycle.state_of(product)
         if state.status == AgentStatus.ACTIVE:
             return
+        publications.mark_missed(product)
         state.status, state.paused_by, state.paused_at = AgentStatus.ACTIVE, None, None
         state.save()
         _audit_state(

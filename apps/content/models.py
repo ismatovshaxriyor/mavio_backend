@@ -130,6 +130,9 @@ class Approval(TimeStampedUUIDModel):
     version = models.ForeignKey(ContentVersion, models.CASCADE, related_name="+")
     content_hash = models.CharField(max_length=64)
     channel = models.CharField(max_length=8)
+    # The id Telegram gave the channel. Empty for an approval without a time made before a
+    # channel was connected.
+    channel_id = models.BigIntegerField(null=True)
     scheduled_at = models.DateTimeField(null=True)
     approver_id = models.UUIDField()
     approved_by_name = models.CharField(max_length=150)

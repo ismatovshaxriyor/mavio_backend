@@ -12,7 +12,7 @@ from tests.helpers import (
     make_user,
     make_workspace,
 )
-from tests.product_helpers import GOAL, P, fill_product, png_upload
+from tests.product_helpers import BOT_TOKEN, GOAL, P, fill_product, png_upload
 from tests.test_tenancy import PARAMETER, scoped_routes, url_for
 
 pytestmark = pytest.mark.django_db
@@ -31,12 +31,15 @@ OBJECT_IDS = (
     "task_id",
     "content_id",
     "revision_id",
+    "publication_id",
 )
 
 V = f"{P}/strategies/versions/<uuid:version_id>"
 G = f"{V}/suggestions/<uuid:suggestion_id>"
 W = f"{P}/weekly-plans/<uuid:plan_id>"
 T = f"{P}/tasks/<uuid:task_id>"
+PUB = f"{P}/publications/<uuid:publication_id>"
+TG = f"{P}/integrations/telegram"
 
 C = f"{P}/content/<uuid:content_id>"
 CS = f"{C}/suggestions/<uuid:revision_id>"
@@ -124,6 +127,16 @@ WRITES = {
     ("post", f"{C}/revise"): {"version": 2, "instructions": "Shorter"},
     ("post", f"{CS}/accept"): {"version": 2},
     ("post", f"{CS}/discard"): None,
+    ("post", f"{C}/publish"): {"version": 2},
+    ("post", f"{PUB}/retry"): None,
+    ("post", f"{PUB}/mark-published"): {},
+    ("post", f"{PUB}/confirm-not-sent"): None,
+    ("put", f"{TG}/token"): {"token": BOT_TOKEN},
+    ("put", f"{TG}/channel"): {"channel": "@some_channel"},
+    ("post", f"{TG}/verify"): None,
+    ("post", f"{TG}/test-post"): None,
+    ("put", f"{TG}/preferences"): {"days": ["mon"], "window_from": None, "window_to": None},
+    ("post", f"{TG}/disconnect"): {"confirm": "LaunchKit"},
 }
 ALLOWED_WHEN_ARCHIVED = {("delete", P), ("post", f"{P}/archive"), ("post", f"{P}/restore")}
 

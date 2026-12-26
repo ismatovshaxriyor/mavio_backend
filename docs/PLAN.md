@@ -234,7 +234,8 @@ Har bosqich o'z testlari, migratsiyasi va API hujjati bilan tugaydi.
 | 4c | Bilim xavfsizligi | «Cheklovlar» fakti (dizaynda yo'q), zid manbalar haqida ogohlantirish, foydalanuvchi buyrug'idagi tasdiqlanmagan raqamlarni belgilash | QandNazorat sinovidagi cheklovlar saqlanadi va strategiyaga yetib boradi; eski va yangi narx zidligi ko'rinadi |
 | 5a | Kontent | Postlar, o'zgarmas versiyalar, Telegram matni va rasm, sifat tekshiruvi, AI yozishi va tahriri, odamcha yozilgan matnlar | AI faqat qoralama yozadi; tahrir yangi versiya ochadi; bazaning o'zi versiyani o'zgartirtirmaydi |
 | 5b | Tasdiq | Ko'rib chiqish, tasdiqlash, jadval, vazifalarga bog'lash | Tahrir tasdiqni bekor qiladi; Editor tasdiqlay olmaydi; ogohlantirishlar ko'rilmaguncha tasdiq yo'q |
-| 6 | Telegram va tracking | Ulash, jadval, e'lon, `uncertain`, redirect, pauza va davom ettirish | Sinov kanaliga post chiqadi; worker o'chirilganda dublikat yo'q |
+| 6a | Telegram | Kanalni ulash, jadval bo'yicha e'lon, `uncertain`, kechikkan postlar, pauza va davom ettirish | Sinov kanaliga post chiqadi; worker o'chirilganda dublikat yo'q |
+| 6b | Tracking | Kuzatiladigan havolalar, redirect, bosishlar hisobi, integratsiyalar holati | Havola tasdiqdan oldin almashadi; bosish hisoblanadi, bot va preview alohida |
 | 7 | Ask Mavio | Chat, kontekst, taklif kartalari, qidiruv | Taklif faqat tasdiqdan keyin yozuv yaratadi, takror bosish dublikat bermaydi |
 | 8 | Hisobot va maqsadlar | Metrikalar, haftalik hisobot, insight, tavsiya, CSV | AI ishlamasa ham deterministik hisobot chiqadi |
 | 9 | Ishga tushirish | Prod compose, zaxira va tiklash, monitoring, yuklama va xavfsizlik tekshiruvi, OpenAPI yakuni | Staging'da to'liq oqim o'tadi |

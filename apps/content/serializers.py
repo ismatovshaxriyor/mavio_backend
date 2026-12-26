@@ -4,6 +4,7 @@ from rest_framework import serializers
 from apps.content import selectors, telegram
 from apps.content.models import PostType, SuggestionStatus, VersionSource, Writer
 from apps.core.choices import Language
+from apps.integrations import selectors as integrations
 from apps.tasks.serializers import AwareDateTimeField
 
 
@@ -196,7 +197,9 @@ class VersionSerializer(VersionSummarySerializer):
         }
 
     def get_content_hash(self, version) -> str:
-        return selectors.content_hash(version)
+        # As an approval made now would have it: with the channel of the product.
+        channel_id = integrations.channel_id(version.content.product)
+        return selectors.content_hash(version, channel_id)
 
 
 class ContentDetailSerializer(ContentSerializer):

@@ -4,6 +4,7 @@
 from apps.audit.models import Action
 from apps.audit.services import record
 from apps.content.models import Content
+from apps.publishing import schedule as publications
 from apps.tasks import states
 from apps.tasks.models import CLOSED, Task, TaskType
 
@@ -41,6 +42,7 @@ def void(
     approval = content.approval
     if approval is None:
         return False
+    publications.stop(content)  # refused once the post may be out
     content.approval = None
     content.save(update_fields=["approval", "updated_at"])
     if release and approval.scheduled_at and content.task_id:
