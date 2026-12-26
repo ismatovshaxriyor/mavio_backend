@@ -2,11 +2,10 @@
 
 Guide for the frontend. It describes only what exists today.
 
-**Status:** accounts, workspaces, members, invitations, notifications, audit history, products,
-onboarding, knowledge sources, facts, conflicts, audiences, competitors, brand guidelines, goals,
-the AI budget with its usage pages, agent runs with live progress, agent controls, the website and
-source analysis, the marketing strategy, weekly plans, tasks and the calendar. The analysis, the
-strategy and weekly plans use AI. Chat, reports and overviews are not available.
+**Status:** every module in the table below works, with real AI where the text says that Mavio
+writes. Not available: charts beyond clicks by day, streaming a chat answer word by word (it comes
+whole; its steps come live), sign-ups and visits as numbers, other channels than Telegram, payment,
+two-factor sign-in and PDF export. `screens.md` says for each screen what on it has no data.
 
 | File | Contents |
 |---|---|
@@ -35,8 +34,22 @@ strategy and weekly plans use AI. Chat, reports and overviews are not available.
 
 ## Base URL
 
-Local development: `http://localhost:8000`. The versioned API lives under `/api/v1`. Paths have no
-trailing slash.
+| Where | API | Frontend origins allowed |
+|---|---|---|
+| Test server | `https://mavio-api.thesofmebel.uz` | `https://mavio.thesofmebel.uz`, `https://mavio-gray.vercel.app` |
+| Local development | `http://localhost:8000` | `http://localhost:3000`, `http://localhost:5173` |
+
+The versioned API lives under `/api/v1`. Paths have no trailing slash. Keep the address in an
+environment variable: the test server's domain is temporary.
+
+**Sign-in works only from the same site as the API.** The session cookie is `SameSite=Lax`, so
+from `mavio-gray.vercel.app` requests are answered but nobody stays signed in. Use
+`https://mavio.thesofmebel.uz` once that domain is connected in Vercel.
+
+On the test server for now: no mail is sent (nobody can finish signing up; ask for an account),
+nothing is posted to Telegram, and links in posts are not shortened. Use invented products only.
+
+There is no WebSocket. Progress of a run comes as server-sent events (`agent.md`).
 
 ## Session and CSRF
 

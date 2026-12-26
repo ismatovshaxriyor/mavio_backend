@@ -4,6 +4,8 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Guides corrected: the test server's address, sign-in from the same site only, and sentences that
+  called finished parts missing. No endpoint changed.
 - Owners and admins are notified (`agent_failure`) when something the clock was to do did not
   happen (`agent.md`).
 - Agent preferences: new switch `auto_weekly_plan`, `auto_content_drafts` now works, and `GET`

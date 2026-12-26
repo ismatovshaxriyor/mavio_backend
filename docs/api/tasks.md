@@ -116,7 +116,7 @@ on it stays blocked until its `depends_on` is changed.
 `nothing_to_stop`, `dependency_cycle`, `task_limit_reached` (500 open tasks), `product_archived`,
 `idempotency_conflict`.
 
-## Not available yet
+## Not available
 
 "Run now" for Mavio's other kinds of task (above) and the board's
 drag-and-drop between states (use the endpoints above).

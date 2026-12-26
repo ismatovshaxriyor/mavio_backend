@@ -203,8 +203,8 @@ Screens: 35, 37, 39, 42, 43.
 without sections (shortened here), or `null`. `generation` is the latest one, or `null`;
 `version_id` is `null` until the draft exists.
 
-Weekly plans, measured visits and channel connection shown on screen 42 do not exist yet: there is
-no field for them. Do not show numbers for them.
+Screen 42 also shows the week's plan (`weekly-plans.md`), the channel (`telegram.md`) and clicks
+(`reports.md`): they are read there. Visits are not measured; do not show a number for them.
 
 ## `GET V`: one version
 
