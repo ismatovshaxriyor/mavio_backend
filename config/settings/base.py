@@ -23,6 +23,7 @@ DEBUG = False
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 
 INSTALLED_APPS = [
+    "jazzmin",  # the look of the admin; has to come before it
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -97,6 +98,33 @@ CACHES = {
         "OPTIONS": {"socket_connect_timeout": 2, "socket_timeout": 2},
     }
 }
+
+JAZZMIN_SETTINGS = {
+    "site_title": "Mavio",
+    "site_header": "Mavio",
+    "site_brand": "Mavio",
+    "welcome_sign": "Mavio administration",
+    "copyright": "Mavio",
+    # Nothing is loaded from other sites, and nobody restyles the admin from a page.
+    "use_google_fonts_cdn": False,
+    "show_ui_builder": False,
+    "order_with_respect_to": [
+        "ai",
+        "ai.providercredential",
+        "ai.aimodel",
+        "ai.modelroute",
+        "accounts",
+    ],
+    "icons": {
+        "ai": "fas fa-robot",
+        "ai.providercredential": "fas fa-key",
+        "ai.aimodel": "fas fa-microchip",
+        "ai.modelroute": "fas fa-route",
+        "accounts": "fas fa-users",
+        "accounts.user": "fas fa-user",
+    },
+}
+JAZZMIN_UI_TWEAKS = {"default_theme_mode": "auto"}
 
 AUTH_USER_MODEL = "accounts.User"
 PASSWORD_HASHERS = [
