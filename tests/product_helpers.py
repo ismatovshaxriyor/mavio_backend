@@ -1,6 +1,7 @@
 """Builders for products and their knowledge."""
 
 import io
+from datetime import date
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
@@ -16,8 +17,9 @@ from apps.intelligence.models import (
     KnowledgeSource,
 )
 from apps.reports.models import Goal
-from apps.strategy import drafts
+from apps.strategy import drafts, plan_content, plan_drafts
 from apps.strategy.models import SectionSuggestion
+from apps.tasks.models import Task
 
 P = "api/v1/products/<uuid:product_id>"
 
@@ -140,6 +142,27 @@ def fill_product(product) -> dict:
     suggestion = SectionSuggestion.objects.create(
         product=product, version=version, section="direction", instructions="Shorter", base={}
     )
+    plan = plan_drafts.create(
+        product,
+        drafts.create(
+            product,
+            content={"period": {"starts_on": "2027-01-04", "ends_on": "2027-02-02"}},
+            author="person",
+            created_by_name="Owner",
+        ),
+        date(2027, 1, 4),
+        plan_content.clean({"title": "Week 1"}),
+        author="person",
+        created_by_name="Owner",
+    )
+    task = Task.objects.create(
+        product=product,
+        number=1,
+        title="A task",
+        type="research",
+        assignee_type="user",
+        created_by_name="Owner",
+    )
     return {
         "source_id": source.pk,
         "fact_id": fact.pk,
@@ -151,5 +174,7 @@ def fill_product(product) -> dict:
         "version_id": version.pk,
         "other_id": version.pk,
         "suggestion_id": suggestion.pk,
+        "plan_id": plan.pk,
+        "task_id": task.pk,
         "section": "direction",
     }

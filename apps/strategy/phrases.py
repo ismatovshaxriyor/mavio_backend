@@ -1,0 +1,114 @@
+"""What our own code writes into generated content, in each content language.
+
+A key is one sentence or name; every language has every key (a test checks it).
+"""
+
+from apps.core.choices import Language
+
+_TEXTS = {
+    Language.EN_US: {
+        "no_baseline": "Current results are not measured yet, so no baseline is known.",
+        "target_note": "The {target} target for {name} is a planning goal, not a guaranteed "
+        "outcome.",
+        "illustrative": "The {target} target for {name} is an illustrative assumption of Mavio.",
+        "social_proof": "Social proof posts may only use customer quotes or case studies that are "
+        "confirmed in Product Intelligence.",
+        "left_out": "Statements that nothing confirmed supports were left out.",
+        "unconfirmed": "Not confirmed in Product Intelligence, so only assumed: {labels}.",
+        "objective.grow_signups": "Grow signups",
+        "objective.community_awareness": "Build community awareness",
+        "objective.launch_feature": "Launch a feature",
+        "objective.educate_users": "Educate users",
+        "objective.other": "Marketing objective",
+        "kpi.tracked_clicks": "Tracked clicks",
+        "kpi.published_posts": "Published posts",
+        "kpi.manual": "Manual KPI",
+        "label.Product summary": "Product summary",
+        "label.Value proposition": "Value proposition",
+        "label.Key features": "Key features",
+        "label.Category": "Category",
+        "label.Pricing": "Pricing",
+        "label.Differentiators": "Differentiators",
+        "label.Competitor": "Competitor",
+        "label.Description": "Description",
+        "label.Target market": "Target market",
+        "plan_title": "Week {number}",
+    },
+    Language.UZ: {
+        "no_baseline": "Hozirgi natijalar hali oʻlchanmaydi, shuning uchun boshlangʻich "
+        "koʻrsatkich nomaʼlum.",
+        "target_note": "«{name}» boʻyicha {target} maqsadi rejadagi moʻljal boʻlib, kafolatlangan "
+        "natija emas.",
+        "illustrative": "«{name}» boʻyicha {target} maqsadi Mavioning taxminiy farazi.",
+        "social_proof": "Ijtimoiy isbot postlarida faqat Product Intelligence boʻlimida "
+        "tasdiqlangan mijoz fikrlari yoki keyslardan foydalanish mumkin.",
+        "left_out": "Tasdiqlangan maʼlumotlarga tayanmaydigan gaplar olib tashlandi.",
+        "unconfirmed": "Product Intelligence boʻlimida tasdiqlanmagani uchun faqat faraz "
+        "sifatida olindi: {labels}.",
+        "objective.grow_signups": "Roʻyxatdan oʻtishlarni koʻpaytirish",
+        "objective.community_awareness": "Hamjamiyatda tanilishni oshirish",
+        "objective.launch_feature": "Yangi funksiyani ishga tushirish",
+        "objective.educate_users": "Foydalanuvchilarni oʻrgatish",
+        "objective.other": "Marketing maqsadi",
+        "kpi.tracked_clicks": "Kuzatilgan bosishlar",
+        "kpi.published_posts": "Eʼlon qilingan postlar",
+        "kpi.manual": "Qoʻlda kiritiladigan koʻrsatkich",
+        "label.Product summary": "Mahsulot tavsifi",
+        "label.Value proposition": "Qiymat taklifi",
+        "label.Key features": "Asosiy imkoniyatlar",
+        "label.Category": "Toifa",
+        "label.Pricing": "Narxlar",
+        "label.Differentiators": "Ajralib turadigan jihatlar",
+        "label.Competitor": "Raqobatchi",
+        "label.Description": "Tavsif",
+        "label.Target market": "Maqsadli bozor",
+        "plan_title": "{number}-hafta",
+    },
+    Language.RU: {
+        "no_baseline": "Текущие результаты пока не измеряются, поэтому исходный уровень "
+        "неизвестен.",
+        "target_note": "Цель {target} по показателю «{name}» — это плановый ориентир, а не "
+        "гарантированный результат.",
+        "illustrative": "Цель {target} по показателю «{name}» — примерное предположение Mavio.",
+        "social_proof": "В постах с социальными доказательствами можно использовать только отзывы "
+        "клиентов и кейсы, подтверждённые в Product Intelligence.",
+        "left_out": "Утверждения, не подкреплённые подтверждёнными данными, удалены.",
+        "unconfirmed": "Не подтверждено в Product Intelligence, поэтому принято только как "
+        "предположение: {labels}.",
+        "objective.grow_signups": "Увеличить число регистраций",
+        "objective.community_awareness": "Повысить узнаваемость в сообществе",
+        "objective.launch_feature": "Запустить новую функцию",
+        "objective.educate_users": "Обучить пользователей",
+        "objective.other": "Маркетинговая цель",
+        "kpi.tracked_clicks": "Отслеживаемые клики",
+        "kpi.published_posts": "Опубликованные посты",
+        "kpi.manual": "Показатель, вносимый вручную",
+        "label.Product summary": "Описание продукта",
+        "label.Value proposition": "Ценностное предложение",
+        "label.Key features": "Ключевые возможности",
+        "label.Category": "Категория",
+        "label.Pricing": "Цены",
+        "label.Differentiators": "Отличия",
+        "label.Competitor": "Конкурент",
+        "label.Description": "Описание",
+        "label.Target market": "Целевой рынок",
+        "plan_title": "Неделя {number}",
+    },
+}
+
+
+def text(language, key, **values) -> str:
+    return _TEXTS[Language(language)][key].format(**values)
+
+
+def objective(language, value) -> str:
+    return text(language, f"objective.{value}")
+
+
+def kpi(language, value) -> str:
+    return text(language, f"kpi.{value}")
+
+
+def label(language, name) -> str:
+    """Of a detail of the product; one that a person named stays as they wrote it."""
+    return _TEXTS[Language(language)].get(f"label.{name}", name)

@@ -1616,6 +1616,61 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived
+  /api/v1/products/{product_id}/calendar:
+    get:
+      operationId: products_calendar_retrieve
+      parameters:
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      tags:
+      - tasks
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
   /api/v1/products/{product_id}/competitors:
     get:
       operationId: products_competitors_list
@@ -3911,7 +3966,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ApproveRequest'
+              $ref: '#/components/schemas/StrategyApproveRequest'
         required: true
       security:
       - cookieAuth: []
@@ -3920,7 +3975,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/StrategyVersionDetail'
+                $ref: '#/components/schemas/StrategyApproved'
           description: ''
         '400':
           content:
@@ -4461,6 +4516,1399 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: product_archived, suggestion_not_ready
+  /api/v1/products/{product_id}/tasks:
+    get:
+      operationId: products_tasks_list
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          enum:
+          - me
+          - mavio
+          type: string
+          minLength: 1
+        description: |-
+          * `me` - me
+          * `mavio` - mavio
+      - in: query
+        name: attention
+        schema:
+          type: boolean
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: priority
+        schema:
+          enum:
+          - high
+          - medium
+          - low
+          type: string
+          minLength: 1
+        description: |-
+          * `high` - High
+          * `medium` - Medium
+          * `low` - Low
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: status
+        schema:
+          enum:
+          - planned
+          - scheduled
+          - in_progress
+          - waiting_for_approval
+          - blocked
+          - completed
+          - failed
+          - cancelled
+          type: string
+          minLength: 1
+        description: |-
+          * `planned` - Planned
+          * `scheduled` - Scheduled
+          * `in_progress` - In Progress
+          * `waiting_for_approval` - Waiting
+          * `blocked` - Blocked
+          * `completed` - Completed
+          * `failed` - Failed
+          * `cancelled` - Cancelled
+      - in: query
+        name: type
+        schema:
+          enum:
+          - research
+          - content_creation
+          - content_review
+          - publishing
+          - performance_analysis
+          - strategy_review
+          - manual_action
+          type: string
+          minLength: 1
+        description: |-
+          * `research` - Research
+          * `content_creation` - Content Creation
+          * `content_review` - Content Review
+          * `publishing` - Publishing
+          * `performance_analysis` - Performance Analysis
+          * `strategy_review` - Strategy Review
+          * `manual_action` - Manual Action
+      tags:
+      - tasks
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTaskList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+    post:
+      operationId: products_tasks_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, task_limit_reached, dependency_cycle, idempotency_conflict
+  /api/v1/products/{product_id}/tasks/{task_id}:
+    get:
+      operationId: products_tasks_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    patch:
+      operationId: products_tasks_partial_update
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTaskEditRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, transition_not_allowed,
+            task_closed, dependency_cycle, task_in_progress
+  /api/v1/products/{product_id}/tasks/{task_id}/approve:
+    post:
+      operationId: products_tasks_approve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, transition_not_allowed,
+            task_closed, nothing_to_approve, time_passed
+  /api/v1/products/{product_id}/tasks/{task_id}/cancel:
+    post:
+      operationId: products_tasks_cancel
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, transition_not_allowed,
+            task_closed, nothing_to_stop
+  /api/v1/products/{product_id}/tasks/{task_id}/cancel-impact:
+    get:
+      operationId: products_tasks_cancel_impact_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelImpact'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/tasks/{task_id}/complete:
+    post:
+      operationId: products_tasks_complete
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, transition_not_allowed,
+            task_closed
+  /api/v1/products/{product_id}/tasks/{task_id}/fail:
+    post:
+      operationId: products_tasks_fail
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, transition_not_allowed,
+            task_closed
+  /api/v1/products/{product_id}/tasks/{task_id}/retry:
+    post:
+      operationId: products_tasks_retry
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, transition_not_allowed,
+            task_closed
+  /api/v1/products/{product_id}/tasks/{task_id}/schedule:
+    post:
+      operationId: products_tasks_schedule
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, transition_not_allowed,
+            task_closed, task_in_progress
+  /api/v1/products/{product_id}/tasks/{task_id}/start:
+    post:
+      operationId: products_tasks_start
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: task_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, transition_not_allowed,
+            task_closed, task_blocked, approval_required, task_cannot_run_yet, plan_paused
+  /api/v1/products/{product_id}/tasks/summary:
+    get:
+      operationId: products_tasks_summary_retrieve
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/products/{product_id}/weekly-plans:
+    get:
+      operationId: products_weekly_plans_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: status
+        schema:
+          enum:
+          - draft
+          - active
+          - paused
+          - rejected
+          - archived
+          type: string
+          minLength: 1
+        description: |-
+          * `draft` - Draft
+          * `active` - Active
+          * `paused` - Paused
+          * `rejected` - Rejected
+          * `archived` - Archived
+      tags:
+      - weekly plans
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWeeklyPlanList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+    post:
+      operationId: products_weekly_plans_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - weekly plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanCreateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyPlanDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, strategy_not_active, strategy_period_over,
+            idempotency_conflict
+  /api/v1/products/{product_id}/weekly-plans/{plan_id}:
+    get:
+      operationId: products_weekly_plans_retrieve
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - weekly plans
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyPlanDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+    put:
+      operationId: products_weekly_plans_update
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - weekly plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanEditRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyPlanDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, plan_not_editable
+  /api/v1/products/{product_id}/weekly-plans/{plan_id}/approve:
+    post:
+      operationId: products_weekly_plans_approve_create
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - weekly plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanApproveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyPlanDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, version_conflict, plan_not_editable, plan_incomplete,
+            plan_week_passed, plan_times_passed, week_already_planned
+  /api/v1/products/{product_id}/weekly-plans/{plan_id}/pause:
+    post:
+      operationId: products_weekly_plans_pause_create
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - weekly plans
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyPlanDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, plan_not_approved
+  /api/v1/products/{product_id}/weekly-plans/{plan_id}/reject:
+    post:
+      operationId: products_weekly_plans_reject_create
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - weekly plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyPlanDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, plan_not_editable
+  /api/v1/products/{product_id}/weekly-plans/{plan_id}/resume:
+    post:
+      operationId: products_weekly_plans_resume_create
+      parameters:
+      - in: path
+        name: plan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - weekly plans
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyPlanDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, plan_not_approved
+  /api/v1/products/{product_id}/weekly-plans/generate:
+    post:
+      operationId: products_weekly_plans_generate_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Repeating a request with the same key within 24 hours runs it
+          only once.
+      - in: path
+        name: product_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - weekly plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanConfigRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, strategy_not_active, strategy_period_over,
+            run_in_progress, agent_paused, idempotency_conflict
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured, service_unavailable
   /api/v1/runs/{run_id}:
     get:
       operationId: runs_retrieve
@@ -4933,6 +6381,12 @@ paths:
           - agent.resumed
           - strategy.approved
           - strategy.rejected
+          - weekly_plan.approved
+          - weekly_plan.rejected
+          - weekly_plan.paused
+          - weekly_plan.resumed
+          - task.approved
+          - task.cancelled
           type: string
           minLength: 1
         description: |-
@@ -4964,6 +6418,12 @@ paths:
           * `agent.resumed` - Agent Resumed
           * `strategy.approved` - Strategy Approved
           * `strategy.rejected` - Strategy Rejected
+          * `weekly_plan.approved` - Plan Approved
+          * `weekly_plan.rejected` - Plan Rejected
+          * `weekly_plan.paused` - Plan Paused
+          * `weekly_plan.resumed` - Plan Resumed
+          * `task.approved` - Task Approved
+          * `task.cancelled` - Task Cancelled
       - in: query
         name: actor_type
         schema:
@@ -6429,6 +7889,12 @@ components:
       - agent.resumed
       - strategy.approved
       - strategy.rejected
+      - weekly_plan.approved
+      - weekly_plan.rejected
+      - weekly_plan.paused
+      - weekly_plan.resumed
+      - task.approved
+      - task.cancelled
       type: string
       description: |-
         * `workspace.created` - Workspace Created
@@ -6459,6 +7925,12 @@ components:
         * `agent.resumed` - Agent Resumed
         * `strategy.approved` - Strategy Approved
         * `strategy.rejected` - Strategy Rejected
+        * `weekly_plan.approved` - Plan Approved
+        * `weekly_plan.rejected` - Plan Rejected
+        * `weekly_plan.paused` - Plan Paused
+        * `weekly_plan.resumed` - Plan Resumed
+        * `task.approved` - Task Approved
+        * `task.cancelled` - Task Cancelled
     Activity:
       type: object
       properties:
@@ -6468,6 +7940,16 @@ components:
             $ref: '#/components/schemas/ActivityRow'
       required:
       - results
+    ActivityEnum:
+      enum:
+      - light
+      - standard
+      - focused
+      type: string
+      description: |-
+        * `light` - light
+        * `standard` - standard
+        * `focused` - focused
     ActivityRow:
       type: object
       properties:
@@ -6575,8 +8057,9 @@ components:
           description: |-
             Blank: the workspace's language.
 
+            * `uz` - Uzbek (Latin)
+            * `ru` - Russian
             * `en-US` - English (US)
-            * `es` - Spanish
           oneOf:
           - $ref: '#/components/schemas/LanguageEnum'
           - $ref: '#/components/schemas/BlankEnum'
@@ -6615,8 +8098,9 @@ components:
           description: |-
             Blank: the workspace's language.
 
+            * `uz` - Uzbek (Latin)
+            * `ru` - Russian
             * `en-US` - English (US)
-            * `es` - Spanish
           oneOf:
           - $ref: '#/components/schemas/LanguageEnum'
           - $ref: '#/components/schemas/BlankEnum'
@@ -6676,20 +8160,6 @@ components:
           type: string
           format: uuid
           description: 'Analyze this source only. Absent: the whole product.'
-    ApproveRequest:
-      type: object
-      properties:
-        number:
-          type: string
-          minLength: 1
-          maxLength: 20
-        content_hash:
-          type: string
-          minLength: 1
-          maxLength: 64
-      required:
-      - content_hash
-      - number
     AssignableRoleEnum:
       enum:
       - admin
@@ -6700,6 +8170,30 @@ components:
         * `admin` - Admin
         * `editor` - Editor
         * `viewer` - Viewer
+    Assignee:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/AssigneeTypeEnum'
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          nullable: true
+      required:
+      - id
+      - name
+      - type
+    AssigneeTypeEnum:
+      enum:
+      - mavio
+      - user
+      type: string
+      description: |-
+        * `mavio` - Mavio
+        * `user` - User
     Audience:
       type: object
       properties:
@@ -6992,6 +8486,67 @@ components:
       description: |-
         * `weekly` - Weekly
         * `total` - Total
+    Calendar:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        timezone:
+          type: string
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        unscheduled_count:
+          type: integer
+        unscheduled:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+      required:
+      - from
+      - tasks
+      - timezone
+      - to
+      - unscheduled
+      - unscheduled_count
+    CancelImpact:
+      type: object
+      properties:
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CancelScopeEnum'
+        blocked_by_cancelling:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskRef'
+      required:
+      - blocked_by_cancelling
+      - scopes
+    CancelRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        scope:
+          $ref: '#/components/schemas/CancelScopeEnum'
+      required:
+      - scope
+      - version
+    CancelScopeEnum:
+      enum:
+      - attempt
+      - task
+      type: string
+      description: |-
+        * `attempt` - attempt
+        * `task` - task
     CategoryEnum:
       enum:
       - approval
@@ -7040,11 +8595,6 @@ components:
       required:
       - current_password
       - new_password
-    ChannelEnum:
-      enum:
-      - telegram
-      type: string
-      description: '* `telegram` - telegram'
     Checklist:
       type: object
       properties:
@@ -7066,10 +8616,22 @@ components:
         key:
           type: string
         state:
-          $ref: '#/components/schemas/StateEnum'
+          $ref: '#/components/schemas/ChecklistItemStateEnum'
       required:
       - key
       - state
+    ChecklistItemStateEnum:
+      enum:
+      - confirmed
+      - needs_review
+      - outdated
+      - missing
+      type: string
+      description: |-
+        * `confirmed` - confirmed
+        * `needs_review` - needs_review
+        * `outdated` - outdated
+        * `missing` - missing
     Competitor:
       type: object
       properties:
@@ -7358,6 +8920,26 @@ components:
       - message
       - retryable
       - stage
+    Event:
+      type: object
+      properties:
+        action:
+          type: string
+        from_status:
+          type: string
+        to_status:
+          type: string
+        actor_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - action
+      - actor_name
+      - created_at
+      - from_status
+      - to_status
     Fact:
       type: object
       properties:
@@ -7627,12 +9209,14 @@ components:
         * `manual` - Manual
     LanguageEnum:
       enum:
+      - uz
+      - ru
       - en-US
-      - es
       type: string
       description: |-
+        * `uz` - Uzbek (Latin)
+        * `ru` - Russian
         * `en-US` - English (US)
-        * `es` - Spanish
     LoginRequest:
       type: object
       properties:
@@ -7694,7 +9278,7 @@ components:
         full_name:
           type: string
           maxLength: 150
-        ui_language:
+        lang_id:
           $ref: '#/components/schemas/LanguageEnum'
         timezone:
           type: string
@@ -7833,6 +9417,18 @@ components:
       - id
       - permissions
       - role
+    NoteRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        note:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - version
     Notification:
       type: object
       properties:
@@ -8285,6 +9881,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StrategyVersion'
+    PaginatedTaskList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
     PaginatedUsageRecordList:
       type: object
       required:
@@ -8304,6 +9919,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UsageRecord'
+    PaginatedWeeklyPlanList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyPlan'
     PaginatedWorkspaceList:
       type: object
       required:
@@ -8415,7 +10049,7 @@ components:
           type: string
           minLength: 1
           maxLength: 150
-        ui_language:
+        lang_id:
           $ref: '#/components/schemas/LanguageEnum'
         timezone:
           type: string
@@ -8483,6 +10117,44 @@ components:
           type: string
           minLength: 1
           maxLength: 50000
+    PatchedTaskEditRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        type:
+          $ref: '#/components/schemas/TaskTypeEnum'
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        assignee_type:
+          $ref: '#/components/schemas/AssigneeTypeEnum'
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        channel:
+          $ref: '#/components/schemas/TaskChannelEnum'
+        expected_output:
+          type: string
+          maxLength: 500
+        deadline_at:
+          type: string
+          format: date-time
+          nullable: true
+        depends_on:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 20
+        version:
+          type: integer
+          minimum: 1
     PatchedWorkspaceWriteRequest:
       type: object
       properties:
@@ -8524,6 +10196,101 @@ components:
       - code
       - name
       - status
+    PlanApproveRequest:
+      type: object
+      properties:
+        number:
+          type: integer
+          minimum: 1
+        content_hash:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - content_hash
+      - number
+    PlanConfigRequest:
+      type: object
+      properties:
+        week_start:
+          type: string
+          format: date
+          description: A Monday.
+        activity:
+          allOf:
+          - $ref: '#/components/schemas/ActivityEnum'
+          default: standard
+        focus:
+          type: string
+          default: ''
+          maxLength: 300
+        instructions:
+          type: string
+          default: ''
+          maxLength: 1000
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+    PlanCreateRequest:
+      type: object
+      properties:
+        week_start:
+          type: string
+          format: date
+          description: A Monday.
+        content: {}
+    PlanEditRequest:
+      type: object
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+        content: {}
+      required:
+      - content
+      - revision
+    PlanStateEnum:
+      enum:
+      - draft
+      - waiting_for_approval
+      - active
+      - paused
+      - completed
+      - rejected
+      - archived
+      type: string
+      description: |-
+        * `draft` - draft
+        * `waiting_for_approval` - waiting_for_approval
+        * `active` - active
+        * `paused` - paused
+        * `completed` - completed
+        * `rejected` - rejected
+        * `archived` - archived
+    PlanStatusEnum:
+      enum:
+      - draft
+      - active
+      - paused
+      - rejected
+      - archived
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `active` - Active
+        * `paused` - Paused
+        * `rejected` - Rejected
+        * `archived` - Archived
+    PlanStrategy:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+      required:
+      - id
+      - number
     Preference:
       type: object
       properties:
@@ -8566,6 +10333,16 @@ components:
             $ref: '#/components/schemas/PreferenceRequest'
       required:
       - preferences
+    PriorityEnum:
+      enum:
+      - high
+      - medium
+      - low
+      type: string
+      description: |-
+        * `high` - High
+        * `medium` - Medium
+        * `low` - Low
     Product:
       type: object
       properties:
@@ -9073,14 +10850,22 @@ components:
       - cost
       - input_tokens
       - output_tokens
-    ScopeEnum:
-      enum:
-      - workspace
-      - products
-      type: string
-      description: |-
-        * `workspace` - workspace
-        * `products` - products
+    ScheduleRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+        approve:
+          type: boolean
+          default: false
+      required:
+      - scheduled_at
+      - version
     SectionEnum:
       enum:
       - direction
@@ -9425,18 +11210,6 @@ components:
         * `completed` - Completed
         * `failed` - Failed
         * `skipped` - Skipped
-    StateEnum:
-      enum:
-      - confirmed
-      - needs_review
-      - outdated
-      - missing
-      type: string
-      description: |-
-        * `confirmed` - confirmed
-        * `needs_review` - needs_review
-        * `outdated` - outdated
-        * `missing` - missing
     StatusEnum:
       enum:
       - pending
@@ -9449,6 +11222,388 @@ components:
         * `accepted` - Accepted
         * `revoked` - Revoked
         * `expired` - Expired
+    StrategyApproveRequest:
+      type: object
+      properties:
+        number:
+          type: string
+          minLength: 1
+          maxLength: 20
+        content_hash:
+          type: string
+          minLength: 1
+          maxLength: 64
+        generate_week_01:
+          type: boolean
+          default: false
+      required:
+      - content_hash
+      - number
+    StrategyApproved:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+        status:
+          $ref: '#/components/schemas/StrategyStatusEnum'
+        title:
+          type: string
+          nullable: true
+          readOnly: true
+        starts_on:
+          type: string
+          nullable: true
+          readOnly: true
+        ends_on:
+          type: string
+          nullable: true
+          readOnly: true
+        author:
+          $ref: '#/components/schemas/StrategyAuthorEnum'
+        author_name:
+          type: string
+        based_on:
+          allOf:
+          - $ref: '#/components/schemas/StrategyVersionRef'
+          nullable: true
+        change_summary:
+          type: string
+        complete:
+          type: boolean
+        revision:
+          type: integer
+        content_hash:
+          type: string
+          readOnly: true
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        rejected_at:
+          type: string
+          format: date-time
+          nullable: true
+        rejected_by:
+          type: string
+          nullable: true
+          readOnly: true
+        rejection_reason:
+          type: string
+        linked_weekly_plans:
+          type: integer
+          default: 0
+          description: Approved weekly plans made from it.
+        config:
+          description: What was asked of the generation; {} by hand.
+        sections:
+          description: All sections of a version; a partial draft has nulls.
+          properties:
+            period:
+              additionalProperties: false
+              properties:
+                starts_on:
+                  format: date
+                  type: string
+                ends_on:
+                  format: date
+                  type: string
+              required:
+              - starts_on
+              - ends_on
+              type: object
+              nullable: true
+            direction:
+              additionalProperties: false
+              properties:
+                title:
+                  maxLength: 150
+                  minLength: 1
+                  type: string
+                summary:
+                  maxLength: 2000
+                  minLength: 1
+                  type: string
+                rationale:
+                  maxLength: 2000
+                  minLength: 1
+                  type: string
+              required:
+              - title
+              - summary
+              - rationale
+              type: object
+              nullable: true
+            objectives:
+              additionalProperties: false
+              properties:
+                items:
+                  items:
+                    additionalProperties: false
+                    properties:
+                      name:
+                        maxLength: 200
+                        minLength: 1
+                        type: string
+                      kpi:
+                        maxLength: 100
+                        minLength: 1
+                        type: string
+                      tracking:
+                        enum:
+                        - measured
+                        - manual
+                        - unavailable
+                        type: string
+                      primary:
+                        type: boolean
+                      target:
+                        maximum: 1000000000
+                        minimum: 0
+                        type: integer
+                        nullable: true
+                      cadence:
+                        enum:
+                        - weekly
+                        - total
+                        type: string
+                        nullable: true
+                      target_source:
+                        enum:
+                        - goal
+                        - person
+                        - assumption
+                        type: string
+                        nullable: true
+                      baseline:
+                        maximum: 1000000000
+                        minimum: 0
+                        type: integer
+                        nullable: true
+                    required:
+                    - name
+                    - kpi
+                    - tracking
+                    type: object
+                  maxItems: 6
+                  minItems: 1
+                  type: array
+              required:
+              - items
+              type: object
+              nullable: true
+            audience_channel:
+              additionalProperties: false
+              properties:
+                audience:
+                  maxLength: 200
+                  minLength: 1
+                  type: string
+                pain_points:
+                  items:
+                    maxLength: 300
+                    minLength: 1
+                    type: string
+                  maxItems: 5
+                  type: array
+                desired_outcomes:
+                  items:
+                    maxLength: 300
+                    minLength: 1
+                    type: string
+                  maxItems: 5
+                  type: array
+                channel:
+                  type: string
+                  enum:
+                  - telegram
+                posts_per_week:
+                  maximum: 21
+                  minimum: 1
+                  type: integer
+                formats:
+                  items:
+                    maxLength: 100
+                    minLength: 1
+                    type: string
+                  maxItems: 8
+                  type: array
+              required:
+              - audience
+              - pain_points
+              - desired_outcomes
+              - channel
+              - posts_per_week
+              - formats
+              type: object
+              nullable: true
+            pillars:
+              additionalProperties: false
+              properties:
+                items:
+                  items:
+                    additionalProperties: false
+                    properties:
+                      name:
+                        maxLength: 100
+                        minLength: 1
+                        type: string
+                      weight:
+                        maximum: 100
+                        minimum: 1
+                        type: integer
+                      description:
+                        maxLength: 500
+                        minLength: 1
+                        type: string
+                      social_proof:
+                        type: boolean
+                    required:
+                    - name
+                    - weight
+                    - description
+                    type: object
+                  maxItems: 5
+                  minItems: 3
+                  type: array
+              required:
+              - items
+              type: object
+              nullable: true
+            themes:
+              additionalProperties: false
+              properties:
+                items:
+                  items:
+                    additionalProperties: false
+                    properties:
+                      title:
+                        maxLength: 150
+                        minLength: 1
+                        type: string
+                      description:
+                        maxLength: 500
+                        minLength: 1
+                        type: string
+                      pillar:
+                        maxLength: 100
+                        minLength: 0
+                        type: string
+                      starts_on:
+                        format: date
+                        type: string
+                      ends_on:
+                        format: date
+                        type: string
+                    required:
+                    - title
+                    - description
+                    - starts_on
+                    - ends_on
+                    type: object
+                  maxItems: 12
+                  minItems: 1
+                  type: array
+              required:
+              - items
+              type: object
+              nullable: true
+            risks:
+              additionalProperties: false
+              properties:
+                assumptions:
+                  items:
+                    maxLength: 500
+                    minLength: 1
+                    type: string
+                  maxItems: 15
+                  type: array
+                tracking_limits:
+                  items:
+                    maxLength: 500
+                    minLength: 1
+                    type: string
+                  maxItems: 10
+                  type: array
+                risks:
+                  items:
+                    maxLength: 500
+                    minLength: 1
+                    type: string
+                  maxItems: 10
+                  type: array
+              required:
+              - assumptions
+              - tracking_limits
+              - risks
+              type: object
+              nullable: true
+          required:
+          - period
+          - direction
+          - objectives
+          - audience_channel
+          - pillars
+          - themes
+          - risks
+          type: object
+          readOnly: true
+        missing_sections:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        open_suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Suggestion'
+          readOnly: true
+        week_generation:
+          allOf:
+          - $ref: '#/components/schemas/WeekGeneration'
+          description: Only when `generate_week_01` was asked for.
+      required:
+      - approved_at
+      - approved_by
+      - author
+      - author_name
+      - based_on
+      - change_summary
+      - complete
+      - config
+      - content_hash
+      - created_at
+      - ends_on
+      - id
+      - missing_sections
+      - number
+      - open_suggestions
+      - rejected_at
+      - rejected_by
+      - rejection_reason
+      - revision
+      - run_id
+      - sections
+      - starts_on
+      - status
+      - title
+      - updated_at
     StrategyAuthorEnum:
       enum:
       - person
@@ -9491,6 +11646,11 @@ components:
       - from
       - impact
       - to
+    StrategyConfigChannelEnum:
+      enum:
+      - telegram
+      type: string
+      description: '* `telegram` - telegram'
     StrategyConfigRequest:
       type: object
       description: Screen 36. It guides one draft and changes nothing in the knowledge
@@ -9506,7 +11666,7 @@ components:
           description: 'A confirmed segment. Absent: the primary one.'
         channel:
           allOf:
-          - $ref: '#/components/schemas/ChannelEnum'
+          - $ref: '#/components/schemas/StrategyConfigChannelEnum'
           default: telegram
         duration_days:
           type: integer
@@ -9687,6 +11847,10 @@ components:
           readOnly: true
         rejection_reason:
           type: string
+        linked_weekly_plans:
+          type: integer
+          default: 0
+          description: Approved weekly plans made from it.
       required:
       - approved_at
       - approved_by
@@ -9776,6 +11940,10 @@ components:
           readOnly: true
         rejection_reason:
           type: string
+        linked_weekly_plans:
+          type: integer
+          default: 0
+          description: Approved weekly plans made from it.
         config:
           description: What was asked of the generation; {} by hand.
         sections:
@@ -10127,6 +12295,28 @@ components:
         * `ready` - Ready
         * `accepted` - Accepted
         * `discarded` - Discarded
+    Summary:
+      type: object
+      properties:
+        total:
+          type: integer
+        completed:
+          type: integer
+        in_progress:
+          type: integer
+        needs_attention:
+          type: integer
+        assigned_to_mavio:
+          type: integer
+        assigned_to_me:
+          type: integer
+      required:
+      - assigned_to_mavio
+      - assigned_to_me
+      - completed
+      - in_progress
+      - needs_attention
+      - total
     Target:
       type: object
       properties:
@@ -10140,6 +12330,347 @@ components:
       - id
       - label
       - type
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        type:
+          $ref: '#/components/schemas/TaskTypeEnum'
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        status:
+          $ref: '#/components/schemas/TaskStatusEnum'
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/Assignee'
+          readOnly: true
+        channel:
+          $ref: '#/components/schemas/TaskChannelEnum'
+        expected_output:
+          type: string
+          maxLength: 500
+        pillar:
+          type: string
+          maxLength: 100
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/TaskPlan'
+          nullable: true
+        depends_on:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskRef'
+          readOnly: true
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+        deadline_at:
+          type: string
+          format: date-time
+          nullable: true
+        requires_approval:
+          type: boolean
+        approved:
+          type: boolean
+          readOnly: true
+        approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        cannot_run_reason:
+          type: string
+          nullable: true
+          readOnly: true
+        overdue:
+          type: boolean
+          readOnly: true
+        result_note:
+          type: string
+          maxLength: 2000
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - approved
+      - approved_by
+      - assignee
+      - cannot_run_reason
+      - created_at
+      - depends_on
+      - id
+      - number
+      - overdue
+      - plan
+      - status
+      - title
+      - type
+      - updated_at
+    TaskChannelEnum:
+      enum:
+      - telegram
+      - none
+      type: string
+      description: |-
+        * `telegram` - Telegram
+        * `none` - None
+    TaskCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        type:
+          $ref: '#/components/schemas/TaskTypeEnum'
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        assignee_type:
+          $ref: '#/components/schemas/AssigneeTypeEnum'
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        channel:
+          $ref: '#/components/schemas/TaskChannelEnum'
+        expected_output:
+          type: string
+          maxLength: 500
+        deadline_at:
+          type: string
+          format: date-time
+          nullable: true
+        depends_on:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 20
+        plan_id:
+          type: string
+          format: uuid
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+        approve:
+          type: boolean
+          default: false
+      required:
+      - assignee_type
+      - title
+      - type
+    TaskDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        type:
+          $ref: '#/components/schemas/TaskTypeEnum'
+        priority:
+          $ref: '#/components/schemas/PriorityEnum'
+        status:
+          $ref: '#/components/schemas/TaskStatusEnum'
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/Assignee'
+          readOnly: true
+        channel:
+          $ref: '#/components/schemas/TaskChannelEnum'
+        expected_output:
+          type: string
+          maxLength: 500
+        pillar:
+          type: string
+          maxLength: 100
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/TaskPlan'
+          nullable: true
+        depends_on:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskRef'
+          readOnly: true
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+        deadline_at:
+          type: string
+          format: date-time
+          nullable: true
+        requires_approval:
+          type: boolean
+        approved:
+          type: boolean
+          readOnly: true
+        approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        cannot_run_reason:
+          type: string
+          nullable: true
+          readOnly: true
+        overdue:
+          type: boolean
+          readOnly: true
+        result_note:
+          type: string
+          maxLength: 2000
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        version:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        required_by:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskRef'
+          readOnly: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+          readOnly: true
+      required:
+      - approved
+      - approved_by
+      - assignee
+      - cannot_run_reason
+      - created_at
+      - depends_on
+      - history
+      - id
+      - number
+      - overdue
+      - plan
+      - required_by
+      - status
+      - title
+      - type
+      - updated_at
+    TaskPlan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        week_number:
+          type: integer
+        status:
+          type: string
+      required:
+      - id
+      - status
+      - week_number
+    TaskRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          readOnly: true
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/TaskStatusEnum'
+      required:
+      - id
+      - number
+      - status
+      - title
+    TaskStatusEnum:
+      enum:
+      - planned
+      - scheduled
+      - in_progress
+      - waiting_for_approval
+      - blocked
+      - completed
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `planned` - Planned
+        * `scheduled` - Scheduled
+        * `in_progress` - In Progress
+        * `waiting_for_approval` - Waiting
+        * `blocked` - Blocked
+        * `completed` - Completed
+        * `failed` - Failed
+        * `cancelled` - Cancelled
+    TaskTypeEnum:
+      enum:
+      - research
+      - content_creation
+      - content_review
+      - publishing
+      - performance_analysis
+      - strategy_review
+      - manual_action
+      type: string
+      description: |-
+        * `research` - Research
+        * `content_creation` - Content Creation
+        * `content_review` - Content Review
+        * `publishing` - Publishing
+        * `performance_analysis` - Performance Analysis
+        * `strategy_review` - Strategy Review
+        * `manual_action` - Manual Action
     ThemeEnum:
       enum:
       - light
@@ -10240,7 +12771,7 @@ components:
           type: string
           format: date-time
         scope:
-          $ref: '#/components/schemas/ScopeEnum'
+          $ref: '#/components/schemas/UsageOverviewScopeEnum'
         currency:
           type: string
         cost:
@@ -10284,6 +12815,14 @@ components:
       - reserved
       - scope
       - tokens
+    UsageOverviewScopeEnum:
+      enum:
+      - workspace
+      - products
+      type: string
+      description: |-
+        * `workspace` - workspace
+        * `products` - products
     UsageProducts:
       type: object
       properties:
@@ -10368,6 +12907,14 @@ components:
         * `recorded` - Recorded
         * `partial` - Partial
         * `estimated` - Estimated
+    VersionRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
     Warning:
       type: object
       properties:
@@ -10387,6 +12934,33 @@ components:
       - message
       - source_id
       - url
+    WeekError:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        retry_after:
+          type: integer
+          description: Seconds; only with `throttled`.
+      required:
+      - code
+      - message
+    WeekGeneration:
+      type: object
+      properties:
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        error:
+          allOf:
+          - $ref: '#/components/schemas/WeekError'
+          nullable: true
+      required:
+      - error
+      - run_id
     WeekdayEnum:
       enum:
       - monday
@@ -10405,6 +12979,296 @@ components:
         * `friday` - Friday
         * `saturday` - Saturday
         * `sunday` - Sunday
+    WeeklyPlan:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        week_number:
+          type: integer
+        week_start:
+          type: string
+          format: date
+        week_end:
+          type: string
+          format: date
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        objective:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/PlanStatusEnum'
+        state:
+          allOf:
+          - $ref: '#/components/schemas/PlanStateEnum'
+          readOnly: true
+        author:
+          $ref: '#/components/schemas/StrategyAuthorEnum'
+        author_name:
+          type: string
+        strategy_version:
+          $ref: '#/components/schemas/PlanStrategy'
+        complete:
+          type: boolean
+        revision:
+          type: integer
+        content_hash:
+          type: string
+          readOnly: true
+        tasks_total:
+          type: integer
+          default: 0
+        tasks_completed:
+          type: integer
+          default: 0
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        paused_at:
+          type: string
+          format: date-time
+          nullable: true
+        rejection_reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - approved_at
+      - approved_by
+      - author
+      - author_name
+      - complete
+      - content_hash
+      - created_at
+      - id
+      - number
+      - objective
+      - paused_at
+      - rejection_reason
+      - revision
+      - run_id
+      - state
+      - status
+      - strategy_version
+      - title
+      - updated_at
+      - week_end
+      - week_number
+      - week_start
+    WeeklyPlanDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        week_number:
+          type: integer
+        week_start:
+          type: string
+          format: date
+        week_end:
+          type: string
+          format: date
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        objective:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/PlanStatusEnum'
+        state:
+          allOf:
+          - $ref: '#/components/schemas/PlanStateEnum'
+          readOnly: true
+        author:
+          $ref: '#/components/schemas/StrategyAuthorEnum'
+        author_name:
+          type: string
+        strategy_version:
+          $ref: '#/components/schemas/PlanStrategy'
+        complete:
+          type: boolean
+        revision:
+          type: integer
+        content_hash:
+          type: string
+          readOnly: true
+        tasks_total:
+          type: integer
+          default: 0
+        tasks_completed:
+          type: integer
+          default: 0
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        approved_by:
+          type: string
+          nullable: true
+          readOnly: true
+        paused_at:
+          type: string
+          format: date-time
+          nullable: true
+        rejection_reason:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        config:
+          description: What was asked of the generation; {} by hand.
+        content:
+          additionalProperties: false
+          properties:
+            title:
+              maxLength: 150
+              minLength: 1
+              type: string
+            objective:
+              maxLength: 300
+              minLength: 0
+              type: string
+            summary:
+              maxLength: 2000
+              minLength: 0
+              type: string
+            rationale:
+              maxLength: 2000
+              minLength: 0
+              type: string
+            tasks:
+              items:
+                additionalProperties: false
+                properties:
+                  key:
+                    pattern: ^[A-Za-z0-9_-]{0,20}$
+                    type: string
+                  title:
+                    maxLength: 200
+                    minLength: 1
+                    type: string
+                  description:
+                    maxLength: 2000
+                    minLength: 0
+                    type: string
+                  type:
+                    enum:
+                    - research
+                    - content_creation
+                    - content_review
+                    - publishing
+                    - performance_analysis
+                    - strategy_review
+                    - manual_action
+                    type: string
+                  priority:
+                    enum:
+                    - high
+                    - medium
+                    - low
+                    type: string
+                  date:
+                    format: date
+                    type: string
+                  time:
+                    pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                    type: string
+                    nullable: true
+                  assignee_type:
+                    enum:
+                    - mavio
+                    - user
+                    type: string
+                  assignee_id:
+                    format: uuid
+                    type: string
+                    nullable: true
+                  channel:
+                    enum:
+                    - telegram
+                    - none
+                    type: string
+                  expected_output:
+                    maxLength: 500
+                    minLength: 0
+                    type: string
+                  pillar:
+                    maxLength: 100
+                    minLength: 0
+                    type: string
+                  depends_on:
+                    items:
+                      pattern: ^[A-Za-z0-9_-]{0,20}$
+                      type: string
+                    maxItems: 10
+                    type: array
+                required:
+                - title
+                - type
+                - date
+                type: object
+              maxItems: 30
+              type: array
+          required:
+          - title
+          type: object
+          readOnly: true
+      required:
+      - approved_at
+      - approved_by
+      - author
+      - author_name
+      - complete
+      - config
+      - content
+      - content_hash
+      - created_at
+      - id
+      - number
+      - objective
+      - paused_at
+      - rejection_reason
+      - revision
+      - run_id
+      - state
+      - status
+      - strategy_version
+      - title
+      - updated_at
+      - week_end
+      - week_number
+      - week_start
     Workspace:
       type: object
       description: 'Serializes the user''s membership: the workspace as that member

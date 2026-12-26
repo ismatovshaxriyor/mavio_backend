@@ -285,10 +285,10 @@ def test_one_source_can_be_analyzed_again(acme, website, provider, deliver):
 
 def test_the_content_language_is_asked_for(acme, provider, deliver):
     _, client, product = acme
-    AgentState.objects.update_or_create(product=product, defaults={"content_language": "es"})
+    AgentState.objects.update_or_create(product=product, defaults={"content_language": "ru"})
     queue_answers(provider)
     analyze(client, product, deliver)
-    assert all("in Spanish" in system for system, _ in prompts(provider))
+    assert all("in Russian" in system for system, _ in prompts(provider))
 
 
 def test_without_a_model_the_start_is_refused_at_once(website, deliver):

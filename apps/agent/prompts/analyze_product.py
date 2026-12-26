@@ -9,7 +9,7 @@ import secrets
 
 from pydantic import BaseModel, Field
 
-VERSION = 1
+VERSION = 2
 
 _RULES = """You help a small company describe its own product from its website and documents.
 

@@ -48,7 +48,7 @@ def test_the_overview_shows_only_what_is_measured():
     assert metrics["waiting_for_approval"] == {
         "value": 0,
         "status": "measured",
-        "source": "strategy_versions",
+        "source": "approvals",
         "reason": None,
     }
     assert metrics["active_runs"]["value"] == 0
@@ -84,7 +84,7 @@ def test_the_controls_cannot_be_changed():
 
 
 PREFERENCES = {
-    "content_language": "es",
+    "content_language": "ru",
     "planning_day": "sunday",
     "planning_time": "18:00",
     "report_day": "friday",
@@ -110,7 +110,7 @@ def test_preferences():
         "notify_recommendations": False,
     }
     saved = client.put(url(product, "/agent/preferences"), PREFERENCES).json()
-    assert saved == {**PREFERENCES, "effective_content_language": "es"}
+    assert saved == {**PREFERENCES, "effective_content_language": "ru"}
     assert client.get(url(product, "/agent/preferences")).json() == saved
     bad = {**PREFERENCES, "planning_time": "8 pm", "content_language": "de"}
     error = assert_error(

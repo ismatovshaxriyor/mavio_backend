@@ -8,34 +8,28 @@ writes drafts (`apps.strategy.drafts`), and never one that a person has changed 
 import json
 from datetime import date
 
+from pydantic import ConfigDict, ValidationError
 from rest_framework import status
 
 from apps.agent import pipelines
-from apps.agent.errors import StageError
+from apps.agent.errors import StageError, message
 from apps.agent.prompts import strategy as prompts
 from apps.ai import client as ai
+from apps.ai.errors import AIError
 from apps.ai.types import UserMessage
-from apps.core.choices import Language
+from apps.core.choices import content_language, language_name
 from apps.core.errors import APIError
 from apps.core.text import Figures
 from apps.products.models import Product
-from apps.strategy import checks, drafts, sections, selectors, services
+from apps.strategy import checks, drafts, phrases, sections, selectors, services
 from apps.strategy.models import GenerationBrief
+from apps.usage.errors import BudgetExceeded
 
 FAST, REASONING = "fast-extract", "reasoning-standard"
 # Output limits, thinking included. Each is reserved in full before its call.
 FAST_OUTPUT, DIRECTION_OUTPUT, RECOMMENDATION_OUTPUT = 4000, 10_000, 10_000
 # Of the knowledge sent with each request, in characters.
 MAX_FACTS, MAX_UNCONFIRMED = 12_000, 4000
-
-_NO_BASELINE = "Current results are not measured yet, so no baseline is known."
-_TARGET_NOTE = "The {target} target for {name} is a planning goal, not a guaranteed outcome."
-_ILLUSTRATIVE = "The {target} target for {name} is an illustrative assumption of Mavio."
-_SOCIAL_PROOF = (
-    "Social proof posts may only use customer quotes or case studies that are confirmed in "
-    "Product Intelligence."
-)
-_LEFT_OUT = "Statements that nothing confirmed supports were left out."
 
 
 def _require_ready(product, config):
@@ -60,6 +54,10 @@ def _prepare(product, input):
 
 def _brief(context) -> GenerationBrief:
     return GenerationBrief.objects.get(pk=context.run.input["brief_id"], product=context.product)
+
+
+def _language(context, brief) -> str:
+    return content_language(context.product.workspace, brief.config.get("language"))
 
 
 def _lines(pairs, limit) -> str:
@@ -108,7 +106,9 @@ def _blocks(context, brief) -> tuple[dict, checks.Verifier]:
             MAX_UNCONFIRMED,
         ),
         "brand": _lines([(k, v) for k, v in voice if v], MAX_UNCONFIRMED),
-        "goal": json.dumps(services.goal_objective(goal), ensure_ascii=False),
+        "goal": json.dumps(
+            services.goal_objective(goal, _language(context, brief)), ensure_ascii=False
+        ),
         "plan": (
             f"Period: {period['starts_on']} to {period['ends_on']}, "
             f"{config['duration_days']} days\n"
@@ -133,15 +133,100 @@ def verifier(blocks) -> checks.Verifier:
     return checks.Verifier(Figures(*trusted, skip_names=True), unconfirmed)
 
 
-def _ask(context, task, schema, alias, max_output_tokens, blocks, language):
-    """One paid request. The model gets no tool and its answer is only data."""
-    result = ai.generate_structured(
-        context.call(alias, max_output_tokens=max_output_tokens),
-        schema,
-        [UserMessage(prompts.user(blocks))],
-        system=prompts.system(task, Language(language).label),
-    )
+def _objecting_once(schema, problem):
+    """`schema`, refusing the first answer in which `problem` finds that a needed part would be
+    lost. That goes through the one repair request every answer may have. Returns the schema and
+    what is kept of the refused answer."""
+    state = {"answers": 0, "refused": None}
+
+    class Objecting(schema):
+        model_config = ConfigDict(title=schema.__name__)
+
+        @classmethod
+        def model_validate_json(cls, text, **kwargs):
+            state["answers"] += 1
+            answer = super().model_validate_json(text, **kwargs)
+            if state["answers"] == 1 and (found := problem(answer)):
+                state["refused"] = answer
+                error = {"type": "value_error", "loc": (), "input": None}
+                raise ValidationError.from_exception_data(
+                    schema.__name__, [{**error, "ctx": {"error": ValueError(found)}}]
+                )
+            return answer
+
+    return Objecting, state
+
+
+def _ask(context, task, schema, alias, max_output_tokens, blocks, language, problem=None):
+    """One paid request, and at most one repair. The model gets no tool and its answer is only
+    data. With `problem`, see `_objecting_once`."""
+    state = {"refused": None}
+    if problem:
+        schema, state = _objecting_once(schema, problem)
+    try:
+        result = ai.generate_structured(
+            context.call(alias, max_output_tokens=max_output_tokens),
+            schema,
+            [UserMessage(prompts.user(blocks))],
+            system=prompts.system(task, language_name(language)),
+        )
+    except (AIError, BudgetExceeded):
+        # The repair failed or could not be paid for: the answer that was paid for is used.
+        if state["refused"] is None:
+            raise
+        return state["refused"]
     return result.data
+
+
+def _lost(verify, values: dict, field: str) -> str | None:
+    """What to say if checking would leave one of `values` empty."""
+    for name, value in values.items():
+        check = checks.Verifier(verify.allowed, verify.claims)
+        if not check.text(value):
+            return prompts.unsupported(f"{field}.{name}", check.unsupported(value) or 1)
+    return None
+
+
+def _direction_problem(verify):
+    def problem(plan):
+        found = _lost(verify, plan.direction.model_dump(), "direction")
+        for index, pillar in enumerate(plan.pillars.items):
+            fields = {"name": pillar.name, "description": pillar.description}
+            found = found or _lost(verify, fields, f"pillars.items.{index}")
+        return found
+
+    return problem
+
+
+def _themes(themes, verify, period, names) -> list[dict]:
+    """Those that are sound and lie within the period."""
+    kept = []
+    for theme in themes.model_dump(mode="json")["items"]:
+        item = verify.item(theme, "title", "description")
+        if (
+            item
+            and period["starts_on"] <= item["starts_on"] <= item["ends_on"] <= period["ends_on"]
+        ):
+            kept.append({**item, "pillar": item["pillar"] if item["pillar"] in names else ""})
+    return kept
+
+
+def _themes_problem(verify, period):
+    def problem(data):
+        check = checks.Verifier(verify.allowed, verify.claims)
+        if _themes(data.themes, check, period, set()):
+            return None
+        first = data.themes.items[0]
+        lost = _lost(
+            verify, {"title": first.title, "description": first.description}, "themes.items.0"
+        )
+        return lost or "themes: every theme must lie within the period of the plan."
+
+    return problem
+
+
+def _warning(code) -> dict:
+    return {"source_id": None, "url": None, "code": code, "message": message(code)}
 
 
 def _filled_by_person(context, brief, *names) -> bool:
@@ -178,7 +263,9 @@ def evaluate_objectives(context):
         "period": services.period_of(
             product, date.fromisoformat(config["starts_on"]), config["duration_days"]
         ),
-        "objectives": sections.clean("objectives", {"items": [services.goal_objective(goal)]}),
+        "objectives": sections.clean(
+            "objectives", {"items": [services.goal_objective(goal, _language(context, brief))]}
+        ),
         "audience_channel": sections.clean(
             "audience_channel",
             {
@@ -214,7 +301,7 @@ def identify_opportunities(context):
         FAST,
         FAST_OUTPUT,
         blocks,
-        brief.config["language"],
+        _language(context, brief),
     )
     angles = [verify.item(angle.model_dump(), "title", "why") for angle in data.angles]
     angles = [angle for angle in angles if angle]
@@ -235,18 +322,20 @@ def develop_direction(context):
         REASONING,
         DIRECTION_OUTPUT,
         blocks,
-        brief.config["language"],
+        _language(context, brief),
+        _direction_problem(verify),
     )
     plan = data.model_dump(mode="json")
     direction = verify.item(plan["direction"], "title", "summary", "rationale")
     pillars = [verify.item(p, "name", "description") for p in plan["pillars"]["items"]]
-    if direction is None or not all(pillars):
-        # Nothing sound is left of a part that cannot be left out.
-        raise StageError("ai_invalid_output")
-    changes = {
-        "direction": sections.clean("direction", direction),
-        "pillars": sections.clean("pillars", {"items": pillars}),
-    }
+    # What is sound is kept; a section that lost a needed part is left for a person to write.
+    changes, warnings = {}, []
+    if direction:
+        changes["direction"] = sections.clean("direction", direction)
+    if all(pillars):
+        changes["pillars"] = sections.clean("pillars", {"items": pillars})
+    if len(changes) < 2:
+        warnings.append(_warning("section_left_empty"))
     formats = verify.texts(plan["formats"])
 
     def apply(product):
@@ -255,35 +344,35 @@ def develop_direction(context):
         if untouched and (channel := version.content.get("audience_channel")):
             changes["audience_channel"] = {**channel, "formats": formats}
         version = drafts.fill(product, brief, changes)
-        summary = f"Direction and {len(pillars)} content pillars saved in {version.number}."
+        saved = " and ".join(name for name in ("direction", "pillars") if name in changes)
+        summary = f"Saved in {version.number}: {saved or 'formats only'}."
         if verify.dropped:
             summary += f" Unsupported statements left out: {verify.dropped}."
         return summary
 
-    return pipelines.Outcome(result={"dropped": verify.dropped}, apply=apply)
+    return pipelines.Outcome(result={"dropped": verify.dropped}, apply=apply, warnings=warnings)
 
 
-def _risks(content, data, verify, unconfirmed, *, dropped_before) -> dict:
+def _risks(content, data, verify, unconfirmed, *, language, dropped_before) -> dict:
     """What our code knows to be true comes first; the model's sentences follow."""
-    assumptions, limits = [], [_NO_BASELINE]
+    assumptions, limits = [], [phrases.text(language, "no_baseline")]
     for item in content["objectives"]["items"] if content.get("objectives") else []:
         if item["target"] is None:
             continue
-        note = _ILLUSTRATIVE if item["target_source"] == "assumption" else _TARGET_NOTE
-        assumptions.append(note.format(target=item["target"], name=item["name"])[:500])
+        note = "illustrative" if item["target_source"] == "assumption" else "target_note"
+        sentence = phrases.text(language, note, target=item["target"], name=item["name"])
+        assumptions.append(sentence[:500])
     if unconfirmed:
-        labels = ", ".join(dict.fromkeys(unconfirmed))
-        assumptions.append(
-            f"Not confirmed in Product Intelligence, so only assumed: {labels}."[:500]
-        )
+        labels = ", ".join(dict.fromkeys(phrases.label(language, name) for name in unconfirmed))
+        assumptions.append(phrases.text(language, "unconfirmed", labels=labels)[:500])
     pillars = (content.get("pillars") or {}).get("items", [])
     if any(pillar["social_proof"] for pillar in pillars):
-        assumptions.append(_SOCIAL_PROOF)
+        assumptions.append(phrases.text(language, "social_proof"))
     assumptions += verify.texts(data.assumptions)
     limits += verify.texts(data.tracking_limits)
     risks = verify.texts(data.risks)
     if dropped_before or verify.dropped:
-        risks.insert(0, _LEFT_OUT)
+        risks.insert(0, phrases.text(language, "left_out"))
     return {"assumptions": assumptions[:15], "tracking_limits": limits[:10], "risks": risks[:10]}
 
 
@@ -321,6 +410,11 @@ def prepare_recommendations(context):
     blocks["direction"] = json.dumps(given, ensure_ascii=False)
     # A person's own direction may hold their own figures.
     verify.allowed.add(blocks["direction"])
+    period = content.get("period") or services.period_of(
+        context.product,
+        date.fromisoformat(brief.config["starts_on"]),
+        brief.config["duration_days"],
+    )
     data = _ask(
         context,
         "recommendations",
@@ -328,24 +422,12 @@ def prepare_recommendations(context):
         REASONING,
         RECOMMENDATION_OUTPUT,
         blocks,
-        brief.config["language"],
-    )
-    period = content.get("period") or services.period_of(
-        context.product,
-        date.fromisoformat(brief.config["starts_on"]),
-        brief.config["duration_days"],
+        _language(context, brief),
+        _themes_problem(verify, period),
     )
     names = {p["name"] for p in (content.get("pillars") or {}).get("items", [])}
-    themes = []
-    for theme in data.themes.model_dump(mode="json")["items"]:
-        item = verify.item(theme, "title", "description")
-        if (
-            item
-            and period["starts_on"] <= item["starts_on"] <= item["ends_on"] <= period["ends_on"]
-        ):
-            themes.append({**item, "pillar": item["pillar"] if item["pillar"] in names else ""})
-    if not themes:
-        raise StageError("ai_invalid_output")
+    themes = _themes(data.themes, verify, period, names)
+    warnings = [] if themes else [_warning("section_left_empty")]
     extra = _extra_objectives(data.extra_objectives, verify)
     unconfirmed = [
         line.partition(": ")[0] for line in blocks["unconfirmed_facts"].splitlines() if line
@@ -356,17 +438,22 @@ def prepare_recommendations(context):
         brief = _brief(context)
         version, untouched = drafts.draft_of(brief)
         content = version.content
-        changes = {"themes": sections.clean("themes", {"items": themes})}
+        changes = {"themes": sections.clean("themes", {"items": themes})} if themes else {}
         if untouched and content.get("objectives") and extra:
             items = content["objectives"]["items"]
             changes["objectives"] = sections.clean("objectives", {"items": [*items, *extra]})
         risks = _risks(
-            {**content, **changes}, data, verify, unconfirmed, dropped_before=dropped_before
+            {**content, **changes},
+            data,
+            verify,
+            unconfirmed,
+            language=_language(context, brief),
+            dropped_before=dropped_before,
         )
         changes["risks"] = sections.clean("risks", risks)
         return _finish(context, product, drafts.fill(product, brief, changes))
 
-    return pipelines.Outcome(apply=apply)
+    return pipelines.Outcome(apply=apply, warnings=warnings)
 
 
 def _finish(context, product, version) -> str:

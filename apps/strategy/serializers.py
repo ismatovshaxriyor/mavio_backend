@@ -1,10 +1,19 @@
+import datetime
+
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core.choices import Language
-from apps.strategy import sections, selectors
+from apps.strategy import plan_content, sections, selectors
 from apps.strategy import sections as section_types
-from apps.strategy.models import Author, SectionSuggestion, SuggestionStatus, VersionStatus
+from apps.strategy.models import (
+    APPROVED_PLANS,
+    Author,
+    PlanStatus,
+    SectionSuggestion,
+    SuggestionStatus,
+    VersionStatus,
+)
 
 
 class StrategyConfigSerializer(serializers.Serializer):
@@ -60,6 +69,10 @@ class ApproveSerializer(serializers.Serializer):
     content_hash = serializers.CharField(max_length=64)
 
 
+class StrategyApproveSerializer(ApproveSerializer):
+    generate_week_01 = serializers.BooleanField(default=False)
+
+
 class RejectSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500, allow_blank=True, default="")
 
@@ -95,6 +108,9 @@ class StrategyVersionSerializer(serializers.Serializer):
     rejected_at = serializers.DateTimeField(allow_null=True)
     rejected_by = serializers.SerializerMethodField()
     rejection_reason = serializers.CharField(allow_blank=True)
+    linked_weekly_plans = serializers.IntegerField(
+        source="linked_plans", default=0, help_text="Approved weekly plans made from it."
+    )
 
     def get_title(self, version) -> str | None:
         return (version.content.get("direction") or {}).get("title")
@@ -154,6 +170,25 @@ class StrategyVersionDetailSerializer(StrategyVersionSerializer):
         return SuggestionSerializer(selectors.open_suggestions(version), many=True).data
 
 
+class WeekErrorSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    message = serializers.CharField()
+    retry_after = serializers.IntegerField(
+        required=False, help_text="Seconds; only with `throttled`."
+    )
+
+
+class WeekGenerationSerializer(serializers.Serializer):
+    run_id = serializers.UUIDField(allow_null=True)
+    error = WeekErrorSerializer(allow_null=True)
+
+
+class StrategyApprovedSerializer(StrategyVersionDetailSerializer):
+    week_generation = WeekGenerationSerializer(
+        required=False, help_text="Only when `generate_week_01` was asked for."
+    )
+
+
 class StrategyGenerationSerializer(serializers.Serializer):
     run_id = serializers.UUIDField()
     status = serializers.CharField(help_text="A run status.")
@@ -193,3 +228,112 @@ class StrategyComparisonSerializer(serializers.Serializer):
             "changes": StrategyChangeSerializer(many=True),
             "impact": serializers.CharField(),
         }
+
+
+# Weekly plans
+
+
+class PlanConfigSerializer(serializers.Serializer):
+    week_start = serializers.DateField(required=False, help_text="A Monday.")
+    activity = serializers.ChoiceField(choices=["light", "standard", "focused"], default="standard")
+    focus = serializers.CharField(max_length=300, allow_blank=True, default="")
+    instructions = serializers.CharField(max_length=1000, allow_blank=True, default="")
+    language = serializers.ChoiceField(choices=Language.choices, required=False)
+
+
+class PlanCreateSerializer(serializers.Serializer):
+    week_start = serializers.DateField(required=False, help_text="A Monday.")
+    content = serializers.JSONField(required=False)
+
+
+class PlanEditSerializer(serializers.Serializer):
+    revision = serializers.IntegerField(min_value=1)
+    content = serializers.JSONField()
+
+
+class PlanApproveSerializer(serializers.Serializer):
+    number = serializers.IntegerField(min_value=1)
+    content_hash = serializers.CharField(max_length=64)
+
+
+class PlanFilterSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=PlanStatus.choices, required=False)
+
+
+PLAN_STATES = [
+    "draft",
+    "waiting_for_approval",
+    "active",
+    "paused",
+    "completed",
+    "rejected",
+    "archived",
+]
+
+
+class PlanStrategySerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.CharField()
+
+
+class WeeklyPlanSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.IntegerField()
+    week_number = serializers.IntegerField()
+    week_start = serializers.DateField()
+    week_end = serializers.SerializerMethodField()
+    title = serializers.SerializerMethodField()
+    objective = serializers.SerializerMethodField()
+    status = serializers.ChoiceField(choices=PlanStatus.choices)
+    state = serializers.SerializerMethodField()
+    author = serializers.ChoiceField(choices=Author.choices)
+    author_name = serializers.CharField(source="created_by_name")
+    strategy_version = PlanStrategySerializer()
+    complete = serializers.BooleanField()
+    revision = serializers.IntegerField()
+    content_hash = serializers.SerializerMethodField()
+    tasks_total = serializers.IntegerField(default=0)
+    tasks_completed = serializers.IntegerField(default=0)
+    run_id = serializers.UUIDField(allow_null=True)
+    approved_at = serializers.DateTimeField(allow_null=True)
+    approved_by = serializers.SerializerMethodField()
+    paused_at = serializers.DateTimeField(allow_null=True)
+    rejection_reason = serializers.CharField(allow_blank=True)
+    created_at = serializers.DateTimeField()
+    updated_at = serializers.DateTimeField()
+
+    def get_week_end(self, plan) -> datetime.date:
+        return plan.week_start + datetime.timedelta(days=6)
+
+    def get_title(self, plan) -> str:
+        return plan.content["title"]
+
+    def get_objective(self, plan) -> str:
+        return plan.content["objective"]
+
+    @extend_schema_field(serializers.ChoiceField(choices=PLAN_STATES))
+    def get_state(self, plan):
+        """What screen 44 shows."""
+        if plan.status == PlanStatus.DRAFT:
+            return "waiting_for_approval" if plan.complete else "draft"
+        over = self.get_week_end(plan) < self.context["today"]
+        if plan.status in APPROVED_PLANS and over:
+            return "completed"
+        return plan.status
+
+    def get_content_hash(self, plan) -> str:
+        return plan_content.content_hash(
+            plan.number, plan.week_start, plan.strategy_version_id, plan.content
+        )
+
+    def get_approved_by(self, plan) -> str | None:
+        return plan.approved_by_name or None
+
+
+class WeeklyPlanDetailSerializer(WeeklyPlanSerializer):
+    config = serializers.JSONField(help_text="What was asked of the generation; {} by hand.")
+    content = serializers.SerializerMethodField()
+
+    @extend_schema_field(section_types.openapi_schema(plan_content.PlanContent))
+    def get_content(self, plan):
+        return plan.content

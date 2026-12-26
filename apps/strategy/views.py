@@ -10,7 +10,7 @@ from apps.core.client_ip import client_ip_or_none
 from apps.core.idempotency import idempotent
 from apps.core.schema import IDEMPOTENCY_KEY, endpoint
 from apps.products.api import READ_ERRORS, product_for, validated, write_errors
-from apps.strategy import sections, selectors, serializers, services
+from apps.strategy import plans, sections, selectors, serializers, services
 from apps.strategy.models import SectionSuggestion
 
 TAGS = ["strategy"]
@@ -230,18 +230,27 @@ class DiscardView(APIView):
 
 class ApproveView(APIView):
     @endpoint(
-        request=serializers.ApproveSerializer,
-        responses={200: _DETAIL},
+        request=serializers.StrategyApproveSerializer,
+        responses={200: serializers.StrategyApprovedSerializer},
         errors=write_errors(c409="version_conflict, version_not_editable, strategy_incomplete"),
         tags=TAGS,
     )
     def post(self, request, product_id, version_id):
         product_for(request, product_id, "strategy.approve")
-        data = validated(serializers.ApproveSerializer, request.data)
+        data = validated(serializers.StrategyApproveSerializer, request.data)
+        generate = data.pop("generate_week_01")
         services.approve(
             request.user, product_id, version_id, ip=client_ip_or_none(request), **data
         )
-        return _version_response(request, product_id, version_id)
+        product = product_for(request, product_id)
+        version = _version_or_404(product, version_id)
+        # Written out before the generation: whatever happens to the product or the user's
+        # access meanwhile, the approval that was made is answered.
+        data = serializers.StrategyApprovedSerializer(version).data
+        if generate:
+            week = plans.generate_first_week(request.user, product_id)
+            data["week_generation"] = serializers.WeekGenerationSerializer(week).data
+        return Response(data)
 
 
 class RejectView(APIView):

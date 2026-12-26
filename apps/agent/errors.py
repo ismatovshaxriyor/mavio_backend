@@ -27,6 +27,11 @@ _ERRORS = {
     "timeout": (True, "The work took too long."),
     "internal_error": (True, "Something went wrong on our side."),
     "strategy_not_ready": (True, "Confirmed knowledge, an audience or a goal is missing."),
+    "plan_week_passed": (False, "The week that was to be planned is over."),
+    "section_left_empty": (
+        False,
+        "A part was left empty: what was written for it could not be supported.",
+    ),
 }
 # Reading a source failed: these cannot change by trying again.
 _PERMANENT_FETCH = {

@@ -63,7 +63,7 @@ Screen: 200. Who: anyone.
     "email": "alex@example.com",
     "email_verified": false,
     "full_name": "Alex Rivera",
-    "ui_language": "en-US",
+    "lang_id": "en-US",
     "timezone": "UTC",
     "theme": "system",
     "password_changed_at": null
@@ -179,7 +179,7 @@ Screen: 206. Who: signed in.
   "email": "alex@example.com",
   "email_verified": false,
   "full_name": "Alex Rivera",
-  "ui_language": "en-US",
+  "lang_id": "en-US",
   "timezone": "UTC",
   "theme": "system",
   "password_changed_at": null
@@ -195,7 +195,7 @@ Screen: 206. Who: signed in. Send only what changes; returns the same object as 
 | Field | Values |
 |---|---|
 | `full_name` | string |
-| `ui_language` | `en-US`, `es` |
+| `lang_id` | the user's own interface language: `uz` (Uzbek, Latin script), `ru` or `en-US` (default). It changes nothing for other members or for the language of generated content |
 | `timezone` | IANA name, for example `America/Los_Angeles` |
 | `theme` | `light`, `dark`, `system` |
 

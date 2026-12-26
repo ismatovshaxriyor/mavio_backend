@@ -27,10 +27,14 @@ OBJECT_IDS = (
     "version_id",
     "other_id",
     "suggestion_id",
+    "plan_id",
+    "task_id",
 )
 
 V = f"{P}/strategies/versions/<uuid:version_id>"
 G = f"{V}/suggestions/<uuid:suggestion_id>"
+W = f"{P}/weekly-plans/<uuid:plan_id>"
+T = f"{P}/tasks/<uuid:task_id>"
 
 # A valid body for every write under a product, so that validation never answers first.
 WRITES = {
@@ -64,7 +68,7 @@ WRITES = {
     ("post", f"{P}/agent/pause"): None,
     ("post", f"{P}/agent/resume"): None,
     ("put", f"{P}/agent/preferences"): {
-        "content_language": "es",
+        "content_language": "ru",
         "planning_day": "monday",
         "planning_time": "08:00",
         "report_day": "friday",
@@ -83,6 +87,22 @@ WRITES = {
     ("post", f"{G}/discard"): None,
     ("post", f"{V}/approve"): {"number": "v1.0", "content_hash": "x"},
     ("post", f"{V}/reject"): {},
+    ("post", f"{P}/weekly-plans"): {},
+    ("post", f"{P}/weekly-plans/generate"): {},
+    ("put", W): {"revision": 1, "content": {"title": "Week 1"}},
+    ("post", f"{W}/approve"): {"number": 1, "content_hash": "x"},
+    ("post", f"{W}/reject"): {},
+    ("post", f"{W}/pause"): None,
+    ("post", f"{W}/resume"): None,
+    ("post", f"{P}/tasks"): {"title": "A", "type": "research", "assignee_type": "user"},
+    ("patch", T): {"version": 1, "title": "y"},
+    ("post", f"{T}/schedule"): {"version": 1, "scheduled_at": None},
+    ("post", f"{T}/approve"): {"version": 1},
+    ("post", f"{T}/start"): {"version": 1},
+    ("post", f"{T}/complete"): {"version": 1},
+    ("post", f"{T}/fail"): {"version": 1},
+    ("post", f"{T}/retry"): {"version": 1},
+    ("post", f"{T}/cancel"): {"version": 1, "scope": "task"},
 }
 ALLOWED_WHEN_ARCHIVED = {("delete", P), ("post", f"{P}/archive"), ("post", f"{P}/restore")}
 

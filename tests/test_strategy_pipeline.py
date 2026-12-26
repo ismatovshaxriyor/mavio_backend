@@ -456,11 +456,11 @@ def test_text_never_leaves_through_runs_logs_or_the_audit(kit, provider, deliver
 def test_the_language_and_the_config_reach_the_model(kit, provider, deliver):
     _, client, product = kit
     queue_strategy(provider)
-    generate(client, product, deliver, language="es", instructions="Focus on changelogs")
+    generate(client, product, deliver, language="uz", instructions="Focus on changelogs")
     system, user = prompts(provider)[1]
-    assert "Spanish" in system and "Focus on changelogs" in user
+    assert "Uzbek in the Latin script, with oʻ and gʻ" in system and "Focus on changelogs" in user
     config = StrategyVersion.objects.get().config
-    assert config["language"] == "es" and config["duration_days"] == 30
+    assert config["language"] == "uz" and config["duration_days"] == 30
 
 
 def test_bad_config_is_refused(kit):
@@ -646,3 +646,62 @@ def test_what_can_be_revised(draft):
     response = client.post(path, {"section": "themes", "instructions": "x"})
     assert_error(response, 409, "section_empty")
     assert AgentRun.objects.count() == 1
+
+
+# A paid answer that loses a needed part
+
+
+def unsupported_direction():
+    plan = direction()
+    plan["direction"]["rationale"] = "Teams save 38% of their week."
+    return plan
+
+
+def test_the_model_is_told_once_which_sentence_has_no_support(kit, provider, deliver):
+    _, client, product = kit
+    provider.queue(
+        answer(opportunities()),
+        answer(unsupported_direction()),
+        answer(direction()),
+        answer(recommendations()),
+    )
+    run = generate(client, product, deliver)
+    assert run["status"] == "completed" and len(provider.requests) == 4
+    assert "direction.rationale: sentence 1" in prompts(provider)[2][1]
+    version = get_version(client, product, StrategyVersion.objects.get().pk)
+    assert version["complete"]
+
+
+@pytest.mark.parametrize("second", ["unsupported", "invalid", "provider_error"])
+def test_a_second_failure_keeps_the_sound_parts(kit, provider, deliver, second):
+    _, client, product = kit
+    replies = {
+        "unsupported": answer(unsupported_direction()),
+        "invalid": answer({"direction": None}),
+        "provider_error": WIRE.error(500),
+    }
+    provider.queue(
+        answer(opportunities()),
+        answer(unsupported_direction()),
+        replies[second],
+        answer(recommendations()),
+    )
+    run = generate(client, product, deliver)
+    assert run["status"] == "partial", run
+    assert [w["code"] for w in run["warnings"]] == ["section_left_empty"]
+    assert len(provider.requests) == 4
+    version = get_version(client, product, StrategyVersion.objects.get().pk)
+    assert version["missing_sections"] == ["direction"] and not version["complete"]
+    assert version["sections"]["pillars"] and version["sections"]["themes"]
+    assert_error(approve(client, product, version), 409, "strategy_incomplete")
+
+
+def test_no_sound_theme_leaves_the_themes_empty(kit, provider, deliver):
+    _, client, product = kit
+    bad = recommendations(themes={"items": [theme("Trusted by 500 teams")]})
+    provider.queue(answer(opportunities()), answer(direction()), answer(bad), answer(bad))
+    run = generate(client, product, deliver)
+    assert run["status"] == "partial" and len(provider.requests) == 4
+    assert "themes.items.0.title: sentence 1" in prompts(provider)[3][1]
+    version = get_version(client, product, StrategyVersion.objects.get().pk)
+    assert version["missing_sections"] == ["themes"] and version["sections"]["risks"]

@@ -4,6 +4,24 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- **BREAKING:** content and interface languages are now `uz` (Uzbek, Latin script), `ru` and
+  `en-US`. Spanish (`es`) is removed; stored settings were moved to `en-US`.
+- **BREAKING:** the user field `ui_language` is renamed to `lang_id` in `GET`/`PATCH /me` and in
+  every response that holds the user. The old name is ignored, like any unknown field.
+- Notes that the server writes into a strategy are in the content language.
+- A generation whose text cannot be supported keeps the sound parts and ends `partial` with the
+  warning `section_left_empty`, instead of failing.
+- Figures written with number words or suffixes ("45 ming", "2 mln", "45 тыс.", "320k") are
+  recognised.
+- Weekly plans (`weekly-plans.md`), tasks (`tasks.md`) and the calendar (`calendar.md`).
+- `POST …/strategies/versions/{id}/approve` accepts `generate_week_01`; versions have
+  `linked_weekly_plans`.
+- **BREAKING:** `source` of `waiting_for_approval` and `pending_approvals` is now `approvals`; they
+  count strategy drafts, weekly plan drafts and tasks that wait for approval.
+  `weekly_plan_activation` of the agent controls is `available`.
+- New audit actions `weekly_plan.approved|rejected|paused|resumed`, `task.approved|cancelled`;
+  `approval` notifications with `target_type` `weekly_plan`.
+
 - Marketing strategy (`strategy.md`): readiness, generation with a draft that fills as the run works,
   writing by hand, section edits, AI revision of one section as a suggestion, approve and reject,
   copy, history and comparison, under `/products/{id}/strategies`. A version lists its

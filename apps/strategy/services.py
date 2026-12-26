@@ -13,9 +13,10 @@ from apps.agent import services as agent
 from apps.agent.models import Trigger
 from apps.audit.models import Action
 from apps.audit.services import record
+from apps.core.choices import content_language
 from apps.core.errors import APIError
 from apps.products.locking import product_write
-from apps.strategy import drafts, sections, selectors
+from apps.strategy import drafts, phrases, sections, selectors
 from apps.strategy.models import (
     Author,
     GenerationBrief,
@@ -65,12 +66,11 @@ def period_of(product, starts_on=None, duration_days=DEFAULT_DURATION) -> dict:
     return {"starts_on": start.isoformat(), "ends_on": end.isoformat()}
 
 
-def goal_objective(goal) -> dict:
+def goal_objective(goal, language) -> dict:
     """The person's goal as the primary objective. Nothing about it is added."""
-    name = goal.objective_text or goal.get_objective_display().replace("_", " ").capitalize()
     return {
-        "name": name,
-        "kpi": goal.kpi_label or goal.get_kpi_display().replace("_", " ").capitalize(),
+        "name": goal.objective_text or phrases.objective(language, goal.objective),
+        "kpi": goal.kpi_label or phrases.kpi(language, goal.kpi),
         "tracking": "manual" if goal.kpi == "manual" else "measured",
         "primary": True,
         "target": goal.target,
@@ -117,7 +117,8 @@ def create_manual(user, product_id, *, starts_on=None, duration_days=DEFAULT_DUR
     with product_write(user, product_id, "content.edit") as product:
         content = {"period": period_of(product, starts_on, duration_days)}
         if goal := selectors.goal_of(product):
-            content["objectives"] = sections.clean("objectives", {"items": [goal_objective(goal)]})
+            objective = goal_objective(goal, content_language(product.workspace))
+            content["objectives"] = sections.clean("objectives", {"items": [objective]})
         return drafts.create(
             product,
             content=content,

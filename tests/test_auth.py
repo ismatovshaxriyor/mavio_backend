@@ -383,12 +383,12 @@ def test_the_email_change_link_cannot_be_used_to_guess_the_password(deliver, mai
 def test_profile():
     client = client_for(make_user("a@example.com", verified=False))
     body = client.get("/api/v1/me").json()
-    assert (body["ui_language"], body["timezone"], body["theme"]) == ("en-US", "UTC", "system")
+    assert (body["lang_id"], body["timezone"], body["theme"]) == ("en-US", "UTC", "system")
     response = client.patch(
         "/api/v1/me",
         {
             "full_name": "Alex Rivera",
-            "ui_language": "es",
+            "lang_id": "ru",
             "timezone": "America/Los_Angeles",
             "theme": "dark",
             "email": "hijack@example.com",
@@ -401,7 +401,7 @@ def test_profile():
 
 @pytest.mark.parametrize(
     ("field", "value"),
-    [("timezone", "PST8"), ("timezone", "localtime"), ("ui_language", "fr"), ("theme", "blue")],
+    [("timezone", "PST8"), ("timezone", "localtime"), ("lang_id", "fr"), ("theme", "blue")],
 )
 def test_profile_rejects_unknown_values(field, value):
     client = client_for(make_user())

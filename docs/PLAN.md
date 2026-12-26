@@ -231,6 +231,7 @@ Har bosqich o'z testlari, migratsiyasi va API hujjati bilan tugaydi.
 | 2 | Product va Intelligence | Mahsulot CRUD, onboarding, manbalar, faktlar, konfliktlar, `safe_http` | Qo'lda onboarding to'liq o'tadi; SSRF testlari |
 | 3 | Agent va AI | Run mexanizmi, SSE, 4 ta adapter, kalit tekshiruvi, yo'naltirish, byudjet, sayt tahlili | Haqiqiy sayt tahlil qilinadi; admin'da provayder almashtirilsa, kod o'zgarmasdan ishlaydi; retry bosqichdan davom etadi; parallel so'rovda byudjet oshmaydi |
 | 4 | Strategiya, reja, task | Versiyalar, tasdiqlar, bog'liqliklar, kalendar | Strategiya → Week 01 → tasklar oqimi |
+| 4c | Bilim xavfsizligi | «Cheklovlar» fakti (dizaynda yo'q), zid manbalar haqida ogohlantirish, foydalanuvchi buyrug'idagi tasdiqlanmagan raqamlarni belgilash | QandNazorat sinovidagi cheklovlar saqlanadi va strategiyaga yetib boradi; eski va yangi narx zidligi ko'rinadi |
 | 5 | Kontent va tasdiq | Versiyalar, tekshiruvlar, AI tahrir, review | Tahrir tasdiqni bekor qiladi; Editor tasdiqlay olmaydi |
 | 6 | Telegram va tracking | Ulash, jadval, e'lon, `uncertain`, redirect, pauza va davom ettirish | Sinov kanaliga post chiqadi; worker o'chirilganda dublikat yo'q |
 | 7 | Ask Mavio | Chat, kontekst, taklif kartalari, qidiruv | Taklif faqat tasdiqdan keyin yozuv yaratadi, takror bosish dublikat bermaydi |

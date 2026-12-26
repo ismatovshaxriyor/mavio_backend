@@ -207,9 +207,10 @@ def content_hash(number: str, content) -> str:
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
-def openapi_schema() -> dict:
-    """`Sections` for the API schema, which has no null type: nullable fields are marked."""
-    schema = Sections.model_json_schema()
+def openapi_schema(model=None) -> dict:
+    """A model (`Sections` by default) for the API schema, which has no null type: nullable fields
+    are marked."""
+    schema = (model or Sections).model_json_schema()
     definitions = schema.pop("$defs", {})
 
     def convert(node):

@@ -2,7 +2,8 @@
 
 import pytest
 
-from apps.core.text import Figures
+from apps.core.text import Figures, flat
+from apps.strategy.checks import sentences
 
 
 @pytest.mark.parametrize(
@@ -50,6 +51,35 @@ from apps.core.text import Figures
         ("10 000 20 000", "20000"),
         ("$29 a month", "29"),
         ("5-10 seats", "10"),
+        # Number words and suffixes, in both directions.
+        ("45 ming so'm", "45,000"),
+        ("45 000 so'm", "45 ming"),
+        ("2 mln", "2 000 000"),
+        ("2000000", "2 million"),
+        ("1,5 mln", "1500000"),
+        ("1 500 000", "1,5 million"),
+        ("3 mlrd", "3 000 000 000"),
+        ("3 000 000 000", "3 milliard"),
+        ("320k", "320 000"),
+        ("320,000", "320K"),
+        ("2M users", "2000000"),
+        ("2 000 000", "2M"),
+        ("1.5 million", "1500000"),
+        ("45 thousand", "45000"),
+        ("45 тыс. рублей", "45 000"),
+        ("2 млн", "2000000"),
+        ("3 млрд", "3 000 000 000"),
+        ("5 миллионов", "5 mln"),
+        ("7 тысяч", "7 ming"),
+        ("5 mingta mijoz", "5000"),
+        ("45 mingdan", "45,000"),
+        ("2 millionga yaqin", "2000000"),
+        ("10-20 ming so'm", "10 000"),
+        ("10-20 ming so'm", "20,000"),
+        ("$5-10k", "5000"),
+        ("1 million 200 ming so'm", "1 200 000"),
+        ("1 200 000", "1 million 200 ming"),
+        ("5 million users", "5 million"),
     ],
 )
 def test_a_supported_figure(source, claim):
@@ -84,19 +114,68 @@ def test_a_supported_figure(source, claim):
         ("10 000", "20 000"),
         ("10 and 20", "10 20 30"),
         ("nothing here", "7"),
+        # A multiplied figure does not hold the bare one, and the other way round.
+        ("5 million users", "5"),
+        ("5 mingta mijoz", "5"),
+        ("45 ming", "45"),
+        ("320k", "320"),
+        ("45 тыс.", "45"),
+        ("45", "45 ming"),
+        ("2 mln", "2 ming"),
+        ("10-20 ming", "10"),
+        ("1 million 200 ming", "1000000"),
+        ("1 million 200 ming", "200000"),
+        # "m" is metres, and other words are no multipliers.
+        ("3 m long", "3000000"),
+        ("3m long", "3 million"),
+        ("3 000 000", "3 m"),
+        ("5 km", "5000"),
+        ("4 minglab emas, 4 mingyillik", "4000"),
+        ("2 Million", "2 billion"),
     ],
 )
 def test_an_unsupported_figure(source, claim):
     assert not Figures(source).covers(claim)
 
 
-@pytest.mark.parametrize("text", ["B2B", "v2.4", "Week 2", "Days 10 and on", "Step 3."])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "B2B",
+        "v2.4",
+        "Week 2",
+        "Days 10 and on",
+        "Step 3.",
+        "1-hafta rejasi",
+        "2-kunda",
+        "Hafta 3",
+        "3-bosqichning",
+        "неделя 2",
+        "2-я неделя",
+        "3-й день",
+        "на 2-й неделе",
+        "Этап 1.",
+    ],
+)
 def test_names_and_numbering_are_no_figures_for_strategy_only(text):
     assert Figures(skip_names=True).covers(text)
     assert not Figures().covers(text)
 
 
-@pytest.mark.parametrize("text", ["2 weeks", "Week 100", "Week 2 000 users", "Month 5,5"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "2 weeks",
+        "Week 100",
+        "Week 2 000 users",
+        "Month 5,5",
+        "30 kunlik reja",
+        "2 hafta",
+        "5 дней",
+        "в день 5 постов",
+        "неделя 200",
+    ],
+)
 def test_a_figure_beside_such_words_still_counts(text):
     assert not Figures(skip_names=True).covers(text)
 
@@ -110,3 +189,25 @@ def test_more_can_be_added():
 def test_a_long_column_of_figures_is_not_slow():
     figures = Figures(" ".join(["123"] * 20_000))
     assert figures.covers("123") and not figures.covers("124")
+
+
+@pytest.mark.parametrize(
+    "written", ["o\u02bbrganing", "o'rganing", "o\u2018rganing", "o\u2019rganing", "o`rganing"]
+)
+def test_every_way_of_typing_an_uzbek_letter_is_the_same(written):
+    assert flat(written) == "o'rganing"
+
+
+@pytest.mark.parametrize(
+    ("text", "parts"),
+    [
+        ("Narxi 45 тыс. so'm. Keyin yozing.", ["Narxi 45 тыс. so'm.", "Keyin yozing."]),
+        ("Цена 45 тыс. рублей в месяц. Это всё.", ["Цена 45 тыс. рублей в месяц.", "Это всё."]),
+        ("Бюджет 2 млн. USD на год.", ["Бюджет 2 млн. USD на год."]),
+        ("Их 5 тыс. Это много.", ["Их 5 тыс.", "Это много."]),
+        ("Narxi 45 000 so'm. per month.", ["Narxi 45 000 so'm. per month."]),
+        ("Users read. 500 teams agree!\nNew line", ["Users read.", "500 teams agree!", "New line"]),
+    ],
+)
+def test_an_abbreviation_does_not_part_a_figure_from_its_unit(text, parts):
+    assert sentences(text) == parts

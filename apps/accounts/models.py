@@ -27,7 +27,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     email_verified_at = models.DateTimeField(null=True, blank=True)
     date_joined = models.DateTimeField(default=timezone.now, editable=False)
     password_changed_at = models.DateTimeField(null=True, blank=True, editable=False)
-    ui_language = models.CharField(max_length=5, choices=Language, default=Language.EN_US)
+    lang_id = models.CharField(max_length=5, choices=Language, default=Language.EN_US)
     timezone = models.CharField(max_length=64, default="UTC", validators=[validate_timezone])
     theme = models.CharField(max_length=6, choices=Theme, default=Theme.SYSTEM)
 

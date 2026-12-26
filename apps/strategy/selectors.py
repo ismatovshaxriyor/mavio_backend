@@ -1,5 +1,7 @@
 """Read queries: versions, readiness and what a generation may be told."""
 
+from django.db.models import Count, Q
+
 from apps.agent.models import AgentRun
 from apps.intelligence.models import (
     Audience,
@@ -16,14 +18,17 @@ from apps.products.selectors import REQUIRED_FACTS
 from apps.reports.models import Goal
 from apps.strategy import sections
 from apps.strategy.models import (
+    APPROVED_PLANS,
     GenerationBrief,
     SectionSuggestion,
     StrategyVersion,
     SuggestionStatus,
     VersionStatus,
+    WeeklyPlan,
 )
 
 GENERATE = "generate_strategy"
+GENERATE_PLAN = "generate_weekly_plan"
 
 
 def goal_of(product, goal_id=None) -> Goal | None:
@@ -121,7 +126,31 @@ def knowledge(product, *, audience_id=None) -> dict:
 
 
 def versions(product, *, status=None):
-    queryset = StrategyVersion.objects.filter(product=product).select_related("based_on")
+    queryset = (
+        StrategyVersion.objects.filter(product=product)
+        .select_related("based_on")
+        .annotate(linked_plans=Count("plans", filter=Q(plans__status__in=APPROVED_PLANS)))
+        .order_by(*StrategyVersion._meta.ordering)
+    )
+    return queryset.filter(status=status) if status else queryset
+
+
+def active_version(product) -> StrategyVersion | None:
+    return versions(product, status=VersionStatus.ACTIVE).first()
+
+
+def plans(product, *, status=None):
+    """With the counts of their tasks."""
+    live = ~Q(tasks__status="cancelled")
+    queryset = (
+        WeeklyPlan.objects.filter(product=product)
+        .select_related("strategy_version")
+        .annotate(
+            tasks_total=Count("tasks", filter=live),
+            tasks_completed=Count("tasks", filter=Q(tasks__status="completed")),
+        )
+        .order_by("-week_start", "-number")
+    )
     return queryset.filter(status=status) if status else queryset
 
 
@@ -162,6 +191,7 @@ IMPACT = (
     "Activating {number} only applies to weekly plans made after it. Nothing that was already "
     "approved or scheduled is changed."
 )
+KEPT = " {count} approved weekly plan(s) made from {older} stay as they are."
 
 
 def compare(older, newer) -> dict:
@@ -176,9 +206,11 @@ def compare(older, newer) -> dict:
         for name, (label, _) in sections.SECTIONS.items()
         if older.content.get(name) != newer.content.get(name)
     ]
+    kept = older.plans.filter(status__in=APPROVED_PLANS).count()
     return {
         "from": older,
         "to": newer,
         "changes": changes,
-        "impact": IMPACT.format(number=newer.number),
+        "impact": IMPACT.format(number=newer.number)
+        + (KEPT.format(count=kept, older=older.number) if kept else ""),
     }

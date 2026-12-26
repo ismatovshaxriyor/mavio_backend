@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.usage",
     "apps.agent",
     "apps.strategy",
+    "apps.tasks",
 ]
 
 MIDDLEWARE = [
@@ -221,6 +222,14 @@ SPECTACULAR_SETTINGS = {
         "StrategyStatusEnum": "apps.strategy.models.VersionStatus",
         "StrategyAuthorEnum": "apps.strategy.models.Author",
         "SuggestionStatusEnum": "apps.strategy.models.SuggestionStatus",
+        "PlanStatusEnum": "apps.strategy.models.PlanStatus",
+        "TaskStatusEnum": "apps.tasks.models.TaskStatus",
+        "TaskTypeEnum": "apps.tasks.models.TaskType",
+        "PriorityEnum": "apps.tasks.models.Priority",
+        "AssigneeTypeEnum": "apps.tasks.models.AssigneeType",
+        "TaskChannelEnum": "apps.tasks.models.Channel",
+        "CancelScopeEnum": "apps.tasks.serializers.CANCEL_SCOPES",
+        "PlanStateEnum": "apps.strategy.serializers.PLAN_STATES",
     },
 }
 

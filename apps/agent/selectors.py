@@ -16,7 +16,9 @@ from apps.agent.models import (
     RunStage,
     RunStatus,
 )
-from apps.strategy.models import StrategyVersion, VersionStatus
+from apps.core.choices import content_language
+from apps.strategy.models import PlanStatus, StrategyVersion, VersionStatus, WeeklyPlan
+from apps.tasks.models import Task, TaskStatus
 from apps.usage.models import UsageRecord
 from apps.usage.selectors import TOKENS, current_period
 from apps.workspaces.access import accessible_products, get_product_or_404
@@ -71,16 +73,23 @@ def _measured(value, source):
 
 
 def _waiting(products) -> dict:
-    """By product id: strategy drafts that are complete and wait for a decision."""
-    rows = (
-        StrategyVersion.objects.filter(
-            product__in=products, status=VersionStatus.DRAFT, complete=True
+    """By product id: complete strategy and weekly plan drafts, and tasks, that wait for a
+    person's approval."""
+    totals = {}
+    for queryset in (
+        StrategyVersion.objects.filter(status=VersionStatus.DRAFT, complete=True),
+        WeeklyPlan.objects.filter(status=PlanStatus.DRAFT, complete=True),
+        Task.objects.filter(status=TaskStatus.WAITING),
+    ):
+        rows = (
+            queryset.filter(product__in=products)
+            .values("product_id")
+            .annotate(total=Count("pk"))
+            .order_by()
         )
-        .values("product_id")
-        .annotate(total=Count("pk"))
-        .order_by()
-    )
-    return {row["product_id"]: row["total"] for row in rows}
+        for row in rows:
+            totals[row["product_id"]] = totals.get(row["product_id"], 0) + row["total"]
+    return totals
 
 
 def _run_counts(products) -> dict:
@@ -133,9 +142,7 @@ def overview(product) -> dict:
         "last_activity_at": counts["last_activity"],
         "metrics": {
             "active_runs": _measured(counts["active"], "agent_runs"),
-            "waiting_for_approval": _measured(
-                _waiting([product]).get(product.pk, 0), "strategy_versions"
-            ),
+            "waiting_for_approval": _measured(_waiting([product]).get(product.pk, 0), "approvals"),
             "completed_7d": _measured(counts["completed"], "agent_runs"),
             "failed_or_partial_7d": _measured(counts["unfinished"], "agent_runs"),
             "ai_cost_month": _measured(f"{cost:.6f}", "usage_records"),
@@ -167,7 +174,7 @@ def activity(membership) -> list[dict]:
                 "product_status": product.status,
                 "state": _state(states.get(product.pk)),
                 "current_run": current.get(product.pk),
-                "pending_approvals": _measured(waiting.get(product.pk, 0), "strategy_versions"),
+                "pending_approvals": _measured(waiting.get(product.pk, 0), "approvals"),
                 "failed_or_partial_7d": _measured(row["unfinished"], "agent_runs"),
                 "ai_cost_month": _measured(f"{costs.get(product.pk, ZERO):.6f}", "usage_records"),
                 "last_activity_at": row["last_activity"],
@@ -180,7 +187,7 @@ def preferences(product) -> dict:
     state = lifecycle.state_of(product)
     return {
         "content_language": state.content_language,
-        "effective_content_language": state.content_language or product.workspace.default_language,
+        "effective_content_language": content_language(product.workspace, state.content_language),
         "planning_day": state.planning_day,
         "planning_time": state.planning_time,
         "report_day": state.report_day,

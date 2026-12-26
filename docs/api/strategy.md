@@ -44,7 +44,7 @@ A version is `v{major}.{minor}`, numbered per product and never reused.
 
 **An approved version (`active`, `superseded`) never changes.** To change the strategy, make a
 draft from it and approve that. There is no pause or end of an active strategy (screen 42 "Pause"):
-there are no weekly plans yet that pausing would stop. Hide that button.
+pause a weekly plan instead (`weekly-plans.md`). Hide that button.
 
 `complete` is `true` when all sections are there. A partial draft cannot be approved. Several drafts
 can be open at once.
@@ -105,7 +105,7 @@ Screen: 36. `content.edit`. Send `Idempotency-Key`. Every field is optional.
 | `duration_days` | 7 to 180, default 30 (screen: 30, 60, 90 or custom) |
 | `starts_on` | default: today in the product's time zone |
 | `posts_per_week` | 1 to 14, default 3 |
-| `language` | `en-US` or `es`; default: the workspace's language |
+| `language` | `uz` (Uzbek, Latin script), `ru` or `en-US`; default: the workspace's language |
 | `brand_restrictions`, `instructions` | up to 1000 and 2000 characters |
 
 These settings guide one draft. **They change nothing in Product Intelligence.**
@@ -147,6 +147,13 @@ Show this to the reviewer as the meaning of the draft:
 - The primary objective is the goal as it is. A target that Mavio proposes has
   `target_source: "assumption"`: label it as illustrative.
 - `baseline` is always `null` until a person enters it.
+- The notes that the server adds itself (assumptions, tracking limits, names of the goal and its
+  KPI) are written in the content language. API errors, run summaries, `change_summary` and
+  notifications stay English.
+- If a needed text of a part cannot be supported, the AI is told once and asked again. If it still
+  cannot, the run ends `partial` with a warning `section_left_empty`: that section is `null` for a
+  person to write, and the rest is kept. A version config may still say `es`, a language that is no
+  longer offered; the workspace's language is then used.
 
 ### A run that fails (screens 37 and 38)
 
@@ -372,7 +379,8 @@ Screens: 39, 41. `strategy.approve`. Send what the person saw:
 `200` with the version, now `active`, with `approved_at` and `approved_by`. The version that was
 active becomes `superseded`. Nothing is published and nothing else changes. Approving the active
 version again with the same hash returns it. It is recorded in the audit history
-(`strategy.approved`). "Approve & generate Week 01 plan" is not available: offer "Approve only".
+(`strategy.approved`). `"generate_week_01": true` also starts the plan of the first week; see
+`weekly-plans.md`. It needs the same hash and number.
 
 | Status and code | Meaning |
 |---|---|
@@ -409,7 +417,7 @@ hand-written drafts stay.
 ## `GET P/strategies/versions`: history
 
 Screen: 52. Cursor paginated, newest first, versions without `config` and `sections`. Filter
-`status`. "Weekly plans linked" does not exist yet.
+`status`. `linked_weekly_plans` counts the approved weekly plans made from a version.
 
 Errors: `400 validation_error`.
 

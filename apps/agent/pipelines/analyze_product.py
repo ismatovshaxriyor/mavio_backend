@@ -19,7 +19,7 @@ from apps.ai.types import UserMessage
 from apps.audit.models import Action, ActorType
 from apps.audit.services import record
 from apps.core import safe_http
-from apps.core.choices import Language
+from apps.core.choices import content_language, language_name
 from apps.core.errors import APIError
 from apps.core.text import Figures, flat
 from apps.intelligence import services as intelligence
@@ -313,12 +313,12 @@ def _ask(context, task, schema, alias, max_output_tokens):
     """One paid request. The model gets no tool and its answer is only data."""
     sources = _sources(context)
     state = state_of(context.product)
-    language = state.content_language or context.product.workspace.default_language
+    language = content_language(context.product.workspace, state.content_language)
     result = ai.generate_structured(
         context.call(alias, max_output_tokens=max_output_tokens),
         schema,
         [UserMessage(prompts.user(context.product.name, _excerpts(sources)))],
-        system=prompts.system(task, Language(language).label),
+        system=prompts.system(task, language_name(language)),
     )
     return result.data, _Checker(sources)
 

@@ -373,7 +373,11 @@ def test_no_pipeline_can_reach_approval():
     """What generates or revises imports the draft writers only: not the module that approves,
     and no status but the ones a draft may get."""
     root = Path(__file__).resolve().parents[1] / "apps"
-    files = [*(root / "agent/pipelines").glob("*.py"), root / "strategy/drafts.py"]
+    files = [
+        *(root / "agent/pipelines").glob("*.py"),
+        root / "strategy/drafts.py",
+        root / "strategy/plan_drafts.py",
+    ]
     for path in files:
         tree = ast.parse(path.read_text())
         names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}

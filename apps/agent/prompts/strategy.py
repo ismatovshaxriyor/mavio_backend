@@ -1,5 +1,5 @@
-"""The prompts of `generate_strategy` and `revise_strategy_section`. Raise VERSION with every
-change of wording or schema; it is recorded on each run.
+"""The prompts of `generate_strategy`, `revise_strategy_section` and `generate_weekly_plan`.
+Raise VERSION with every change of wording or schema; it is recorded on each run.
 
 Everything a person wrote or a website said is data. It goes only into the user message, between
 markers that carry a random code the text cannot know, and never into the system text.
@@ -8,11 +8,11 @@ markers that carry a random code the text cannot know, and never into the system
 import secrets
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
-from apps.strategy import sections
+from apps.strategy import plan_content, sections
 
-VERSION = 1
+VERSION = 2
 
 _RULES = """You help a small company plan its marketing on a Telegram channel.
 
@@ -48,6 +48,13 @@ short title and why it fits.""",
 - extra_objectives: up to 2 supporting KPIs that a person can track by hand, or that cannot be
   tracked. Give a suggested_target only as a rough illustration, or null.
 - assumptions, tracking_limits and risks: short, honest sentences.""",
+    "week": """Plan the week given in `week` under the strategy in `strategy`:
+- summary: what the week delivers. rationale: why, tied to the strategy.
+- tasks: as many as `week` asks for, in the order they are done. Each has a short key (t1, t2,
+  ...), a title, a description, the expected output, the content pillar it serves (or ""), the day
+  of the week (0 is Monday) and `depends_on`, the keys of tasks that must be finished first.
+  A `publishing` task is one Telegram post: give it a time of day in HH:MM, and let it depend on
+  the `content_creation` task that writes the post. Other tasks have no time.""",
     "revise": """Rewrite only the section given in `section` as `revision_request` asks. Return
 the whole section. Keep what the request does not concern. Do not change targets, baselines,
 posting frequency or channel.""",
@@ -82,6 +89,39 @@ class Recommendations(BaseModel):
     assumptions: Annotated[list[sections.Text], Field(max_length=8)]
     tracking_limits: Annotated[list[sections.Text], Field(max_length=5)]
     risks: Annotated[list[sections.Text], Field(max_length=6)]
+
+
+class WeekTask(BaseModel):
+    key: plan_content.Key
+    title: sections.Short
+    description: sections.Text
+    type: Literal[
+        "research", "content_creation", "performance_analysis", "publishing", "manual_action"
+    ]
+    priority: Literal["high", "medium", "low"]
+    day: Annotated[int, Field(ge=0, le=6)]
+    time: plan_content.Clock | None
+    expected_output: sections.Short
+    pillar: Annotated[str, Field(max_length=100)]
+    depends_on: Annotated[list[plan_content.Key], Field(max_length=10)]
+
+
+class WeekPlan(BaseModel):
+    summary: sections.Text
+    rationale: sections.Text
+    tasks: Annotated[list[WeekTask], Field(min_length=1, max_length=10)]
+
+    @model_validator(mode="after")
+    def _links(self):
+        plan_content.check_links(self.tasks)
+        return self
+
+
+def unsupported(field: str, sentence: int) -> str:
+    return (
+        f"{field}: sentence {sentence} holds a figure or a claim that nothing confirmed "
+        "supports. Write it again without it."
+    )
 
 
 def system(task: str, language: str) -> str:

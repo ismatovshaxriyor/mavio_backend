@@ -16,8 +16,8 @@ from apps.agent.pipelines.generate_strategy import (
     verifier,
 )
 from apps.agent.prompts import strategy as prompts
-from apps.core.choices import Language
-from apps.strategy import sections, selectors, services
+from apps.core.choices import content_language
+from apps.strategy import checks, sections, selectors, services
 from apps.strategy.models import SectionSuggestion, SuggestionStatus, VersionStatus
 
 OUTPUT = 8000
@@ -79,6 +79,20 @@ def _keep_facts(section, value, base) -> dict:
     return {"items": items}
 
 
+def _problem(section, verify):
+    def problem(answer):
+        check = checks.Verifier(verify.allowed, verify.claims)
+        try:
+            kept = _sound(section, answer.model_dump(mode="json"), check)
+        except StageError:
+            kept = None
+        if kept is None or kept.get("items") == []:
+            return f"{section}: a required text holds a figure or a claim nothing supports."
+        return None
+
+    return problem
+
+
 def revise_section(context):
     suggestion = _suggestion(context)
     section, base = suggestion.section, suggestion.base
@@ -100,7 +114,7 @@ def revise_section(context):
         "revision_request": suggestion.instructions,
     }
     verify = verifier(blocks)
-    language = version.config.get("language") or context.product.workspace.default_language
+    language = content_language(context.product.workspace, version.config.get("language"))
     data = _ask(
         context,
         "revise",
@@ -108,7 +122,8 @@ def revise_section(context):
         REASONING,
         OUTPUT,
         blocks,
-        Language(language),
+        language,
+        _problem(section, verify),
     )
     value = _sound(section, data.model_dump(mode="json"), verify)
     value = _keep_facts(section, value, base)

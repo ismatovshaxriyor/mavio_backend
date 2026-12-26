@@ -133,6 +133,15 @@ def _check(budget, period, spend: Spend, amount: Decimal) -> None:
         )
 
 
+def ensure_available(product) -> None:
+    """Raise BudgetExceeded if nothing is left to spend for `product`. It reserves nothing: every
+    call is still checked when it is made."""
+    spend = Spend(product.workspace, "", "", "", product=product)
+    with transaction.atomic():
+        budget = _locked_budget(product.workspace_id)
+        _check(budget, _period(budget, timezone.now()), spend, ZERO)
+
+
 def reserve(spend: Spend, estimate: Estimate, price: Price) -> UsageReservation:
     if spend.product is not None and spend.product.workspace_id != spend.workspace.pk:
         raise ValueError("The product belongs to another workspace.")

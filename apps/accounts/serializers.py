@@ -70,7 +70,7 @@ class MeSerializer(serializers.ModelSerializer):
             "email",
             "email_verified",
             "full_name",
-            "ui_language",
+            "lang_id",
             "timezone",
             "theme",
             "password_changed_at",

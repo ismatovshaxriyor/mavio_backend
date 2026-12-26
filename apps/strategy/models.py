@@ -114,3 +114,79 @@ class SectionSuggestion(TimeStampedUUIDModel):
     status = models.CharField(
         max_length=9, choices=SuggestionStatus, default=SuggestionStatus.PENDING
     )
+
+
+class PlanStatus(models.TextChoices):
+    DRAFT = "draft"
+    ACTIVE = "active"  # approved
+    PAUSED = "paused"  # approved; its tasks do not start
+    REJECTED = "rejected"
+    ARCHIVED = "archived"  # a generated draft nobody touched, replaced by a newer one
+
+
+APPROVED_PLANS = (PlanStatus.ACTIVE, PlanStatus.PAUSED)
+
+
+class WeeklyPlan(TimeStampedUUIDModel):
+    """One week, Monday to Sunday in the product's time zone, under one strategy version.
+    An approved plan never changes; only pausing moves it (migration 0004)."""
+
+    product = models.ForeignKey("products.Product", models.CASCADE, related_name="weekly_plans")
+    strategy_version = models.ForeignKey(StrategyVersion, models.RESTRICT, related_name="plans")
+    number = models.PositiveIntegerField()  # of the product's plans
+    week_start = models.DateField()
+    week_number = models.PositiveSmallIntegerField()  # within the strategy's period
+    status = models.CharField(max_length=8, choices=PlanStatus, default=PlanStatus.DRAFT)
+    author = models.CharField(max_length=6, choices=Author)
+    created_by_name = models.CharField(max_length=150)
+    run_id = models.UUIDField(null=True)
+    config = models.JSONField(default=dict)
+    content = models.JSONField()  # the shape is in `plan_content`
+    complete = models.BooleanField(default=False)  # it has tasks
+    revision = models.PositiveIntegerField(default=1)
+    edited_at = models.DateTimeField(null=True)
+    approved_at = models.DateTimeField(null=True)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.SET_NULL, null=True, related_name="+"
+    )
+    approved_by_name = models.CharField(max_length=150, blank=True)
+    approved_hash = models.CharField(max_length=64, blank=True)
+    paused_at = models.DateTimeField(null=True)
+    rejected_at = models.DateTimeField(null=True)
+    rejected_by_name = models.CharField(max_length=150, blank=True)
+    rejection_reason = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["product", "number"], name="plan_number"),
+            models.UniqueConstraint(
+                fields=["product", "week_start"],
+                condition=Q(status__in=["active", "paused"]),
+                name="plan_one_approved_per_week",
+            ),
+            models.CheckConstraint(
+                condition=Q(week_start__iso_week_day=1), name="plan_week_starts_monday"
+            ),
+            models.CheckConstraint(
+                condition=Q(status__in=["draft", "rejected"], approved_at__isnull=True)
+                | Q(status__in=["active", "paused"], approved_at__isnull=False, complete=True)
+                | Q(status="archived"),
+                name="plan_approval_matches_status",
+            ),
+        ]
+
+    def __str__(self):
+        return f"plan {self.number} of {self.product_id}"
+
+
+class PlanBrief(TimeStampedUUIDModel):
+    """What the generation of a plan was asked for, and the draft it writes."""
+
+    product = models.ForeignKey("products.Product", models.CASCADE, related_name="+")
+    strategy_version = models.ForeignKey(StrategyVersion, models.CASCADE, related_name="+")
+    week_start = models.DateField()
+    run_id = models.UUIDField(null=True)
+    config = models.JSONField()
+    requested_by_name = models.CharField(max_length=150)
+    plan = models.ForeignKey(WeeklyPlan, models.CASCADE, null=True, related_name="+")
+    draft_revision = models.PositiveIntegerField(default=0)

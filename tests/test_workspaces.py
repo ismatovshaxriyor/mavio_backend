@@ -69,7 +69,7 @@ def test_create_and_list():
     client = client_for(user)
     response = client.post(
         "/api/v1/workspaces",
-        {"name": "Acme", "default_language": "es", "default_timezone": "Europe/Madrid"},
+        {"name": "Acme", "default_language": "uz", "default_timezone": "Europe/Madrid"},
     )
     assert response.status_code == 201
     body = response.json()

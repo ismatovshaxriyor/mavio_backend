@@ -5,9 +5,29 @@ import re
 
 from apps.core.text import Figures, flat
 
-_SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+_BOUNDARY = re.compile(r"(?<=[.!?])\s+|\n+")
+# Their full stop does not end a sentence: "45 тыс. so'm" must stay with its figure.
+_ABBREVIATION = re.compile(
+    r"\b(?:тыс|млн|млрд|руб|долл|сум|mln|mlrd|approx|e\.g|i\.e|см|им)\.$", re.IGNORECASE
+)
 # A shorter value would match ordinary words.
 _MIN_CLAIM = 10
+
+
+def sentences(text: str) -> list[str]:
+    found, start = [], 0
+    for boundary in _BOUNDARY.finditer(text):
+        before, after = text[start : boundary.start()], text[boundary.end() :]
+        if "\n" not in boundary[0] and after:
+            # A sentence does not begin with a small letter.
+            if after[0].islower():
+                continue
+            if _ABBREVIATION.search(before) and not (after[:1].isupper() and after[1:2].islower()):
+                continue
+        found.append(before)
+        start = boundary.end()
+    found.append(text[start:])
+    return [sentence for sentence in found if sentence.strip()]
 
 
 class Verifier:
@@ -23,13 +43,20 @@ class Verifier:
         words = flat(sentence)
         return self.allowed.covers(sentence) and not any(c in words for c in self.claims)
 
+    def unsupported(self, value: str) -> int | None:
+        """The number of the first sentence that would be removed."""
+        for number, sentence in enumerate(sentences(value), start=1):
+            if not self._sound(sentence):
+                return number
+        return None
+
     def text(self, value: str) -> str:
         """What is left of `value`; empty if nothing."""
-        sentences = [s for s in _SENTENCE.split(value) if s.strip()]
-        kept = [s for s in sentences if self._sound(s)]
-        if len(kept) == len(sentences):
+        parts = sentences(value)
+        kept = [s for s in parts if self._sound(s)]
+        if len(kept) == len(parts):
             return value
-        self.dropped += len(sentences) - len(kept)
+        self.dropped += len(parts) - len(kept)
         return " ".join(kept)
 
     def texts(self, values) -> list[str]:
