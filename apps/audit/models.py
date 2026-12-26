@@ -67,6 +67,7 @@ class Action(models.TextChoices):
     CONTENT_SCHEDULED = "content.scheduled"
     CONTENT_UNSCHEDULED = "content.unscheduled"
     CONTENT_APPROVAL_ENDED = "content.approval_ended"
+    PROPOSAL_CONFIRMED = "proposal.confirmed"
 
 
 class AuditEvent(models.Model):

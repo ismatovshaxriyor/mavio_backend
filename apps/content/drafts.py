@@ -19,6 +19,7 @@ def create(
     created_by_name,
     source,
     run_id=None,
+    proposal_id=None,
     notes=(),
     **fields,
 ) -> Content:
@@ -40,6 +41,7 @@ def create(
         created_by_name=created_by_name,
         source=source,
         run_id=run_id,
+        proposal_id=proposal_id,
         notes=list(notes),
     )
     return content

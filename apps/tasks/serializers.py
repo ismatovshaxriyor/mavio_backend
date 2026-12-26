@@ -147,6 +147,7 @@ class TaskSerializer(serializers.ModelSerializer):
             "overdue",
             "result_note",
             "completed_at",
+            "proposal_id",
             "version",
             "created_at",
             "updated_at",

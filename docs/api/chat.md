@@ -1,7 +1,8 @@
 # Ask Mavio
 
-`P` = `/api/v1/products/{id}`. A chat about one product. It reads and answers; it creates,
-approves, publishes, schedules, sends and changes nothing.
+`P` = `/api/v1/products/{id}`. A chat about one product. It reads, answers and prepares cards.
+By itself it creates and changes nothing, and nothing of it approves, publishes, schedules, sends,
+connects or changes settings or money.
 
 **Who sees what.** A conversation is its starter's own. Nobody else in the team, owners included,
 sees it, its messages or its run (`404`). Using the chat needs `content.edit` (owner, admin,
@@ -50,7 +51,8 @@ Refused before any AI work, leaving nothing behind: `402 ai_budget_exceeded`, `4
   "sources": [{ "type": "publications", "id": null, "label": "Publications" }],
   "steps": [{ "label": "Link clicks", "status": "done" }],
   "missing": ["marketing_goal"],
-  "error": null }
+  "error": null,
+  "proposals": [] }
 ```
 
 - `status`: `pending`, `complete`, `stopped`, `failed`.
@@ -67,6 +69,56 @@ Refused before any AI work, leaving nothing behind: `402 ai_budget_exceeded`, `4
 
 The answer is in the person's `lang_id`, or in the language they clearly write in when it is
 another of `uz`, `ru`, `en-US`.
+
+## Cards (screens 61-65)
+
+`proposals` of an answer are the cards Mavio prepared, at most 3 of one answer. Nothing exists
+until the owner of the conversation confirms one. Show everything in `fields` and `about` before
+offering the button.
+
+| Call | Does |
+|---|---|
+| `GET /api/v1/proposals/{id}` | one card |
+| `POST /api/v1/proposals/{id}/confirm` `{fields?}` | make it (`200`, the card) |
+| `POST /api/v1/proposals/{id}/dismiss` | refuse it (`200`, the card) |
+
+```json
+{ "id": "…", "kind": "task", "status": "open", "stale": false, "starts_ai": false,
+  "fields": { "title": "Ask five customers", "type": "research", "…": "…" },
+  "about": {}, "result": null }
+```
+
+| `kind` | `fields` (all but the marked can be changed when confirming) | `about` | Confirming makes |
+|---|---|---|---|
+| `task` | `title`, `description`, `type` (not `publishing`), `priority`, `assignee_type`, `expected_output`, `channel`, `deadline_at`; `assignee_id` may be added | | a task, not approved and without a time |
+| `content` | `title`, `body` (Telegram HTML), `post_type`, `pillar` | | a new draft post |
+| `content_change` | `title`, `body` | `post`, `current_title`, `current_body`, `ends_approval` | a new version of the post |
+| `weekly_plan` | `week_start` (fixed), `activity`, `focus`, `instructions` | `strategy` | a generation run; its result is a draft plan |
+| `strategy_change` | `section` (fixed), `instructions` | `section_name`, `version`, `makes_new_draft`, `current` | a suggestion for that section on a draft, a new draft copy first if there is none |
+
+`fields` are checked like the ordinary endpoints; a field that cannot be changed is
+`400 validation_error`.
+
+- Warn before confirming when `ends_approval` is `true`: the post leaves the schedule and needs
+  approval again.
+- `starts_ai`: confirming starts AI work, shown as a run (`result.run_id`, follow it like any
+  run). The suggestion is then accepted or discarded as usual (`strategy.md`); a plan is approved
+  as usual (`weekly-plans.md`).
+- `result`: `{type, id, label, run_id}`; `type` is `task`, `content`, `strategy_version` or
+  `weekly_plan_generation` (`id` is `null`: the plan appears when the run ends).
+- Confirming again, also at the same moment, returns the same card and makes nothing new; other
+  `fields` are ignored then. Confirming needs `content.edit` at that moment.
+- `status`: `open`, `confirmed`, `dismissed`. `stale: true` on an open one: what it was made
+  against has changed (the post got another version, the strategy changed, the week was planned
+  or is over). Offer to ask again; confirming is refused.
+- Refusals: `409 proposal_stale`, `proposal_dismissed`, `proposal_confirmed` (dismissing a
+  confirmed one), `product_archived`; for what starts AI also `409 agent_paused`,
+  `run_in_progress`, `402 ai_budget_exceeded`, `503 ai_not_configured`. A refusal leaves the card
+  open.
+- A stopped or failed answer keeps the cards it had already shown; they can be confirmed or
+  dismissed. A retry does not make them twice.
+- Deleting the conversation removes its cards and keeps what was made. Tasks and post versions
+  carry `proposal_id`.
 
 ## Following an answer (SSE)
 

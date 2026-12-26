@@ -106,6 +106,7 @@ class SectionSuggestion(TimeStampedUUIDModel):
     product = models.ForeignKey("products.Product", models.CASCADE, related_name="+")
     version = models.ForeignKey(StrategyVersion, models.CASCADE, related_name="suggestions")
     run_id = models.UUIDField(null=True)
+    proposal_id = models.UUIDField(null=True)  # the chat card it was confirmed from
     section = models.CharField(max_length=20)
     instructions = models.CharField(max_length=1000)
     # What was revised: the section as the person saw it, unsaved changes included.
@@ -187,6 +188,7 @@ class PlanBrief(TimeStampedUUIDModel):
     strategy_version = models.ForeignKey(StrategyVersion, models.CASCADE, related_name="+")
     week_start = models.DateField()
     run_id = models.UUIDField(null=True)
+    proposal_id = models.UUIDField(null=True)  # the chat card it was confirmed from
     config = models.JSONField()
     requested_by_name = models.CharField(max_length=150)
     plan = models.ForeignKey(WeeklyPlan, models.CASCADE, null=True, related_name="+")

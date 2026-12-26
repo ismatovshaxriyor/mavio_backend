@@ -93,7 +93,9 @@ def _check_room(product):
         raise _conflict("content_limit_reached", "This product has too many posts.")
 
 
-def create(user, product_id, *, title, body="", task_id=None, plan_id=None, **fields) -> Content:
+def create(
+    user, product_id, *, title, body="", task_id=None, plan_id=None, proposal_id=None, **fields
+) -> Content:
     with product_write(user, product_id, "content.edit") as product:
         _check_room(product)
         links = _links(product, task_id=task_id, plan_id=plan_id)
@@ -105,6 +107,7 @@ def create(user, product_id, *, title, body="", task_id=None, plan_id=None, **fi
             author=Writer.PERSON,
             created_by_name=user.full_name,
             source=VersionSource.MANUAL,
+            proposal_id=proposal_id,
             **links,
             **fields,
         )
@@ -133,7 +136,16 @@ def _add(content, previous, *, user, source, **changes) -> ContentVersion:
 
 
 def edit(
-    user, product_id, content_id, *, version, title=None, body=None, remove_image=False, **labels
+    user,
+    product_id,
+    content_id,
+    *,
+    version,
+    title=None,
+    body=None,
+    remove_image=False,
+    proposal_id=None,
+    **labels,
 ) -> Content:
     """A new version if the title, the text or the image changes."""
     with product_write(user, product_id, "content.edit") as product:
@@ -152,7 +164,14 @@ def edit(
                 setattr(content, name, value)
             content.save(update_fields=[*labels, "updated_at"])
         if changes:
-            _add(content, previous, user=user, source=VersionSource.EDIT, **changes)
+            _add(
+                content,
+                previous,
+                user=user,
+                source=VersionSource.EDIT,
+                proposal_id=proposal_id,
+                **changes,
+            )
     return content
 
 

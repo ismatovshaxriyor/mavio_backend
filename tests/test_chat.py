@@ -7,7 +7,7 @@ from django.apps import apps
 from django.db import models
 
 from apps.agent.models import AgentRun, RunEvent
-from apps.chat import history, reading, tools
+from apps.chat import history, proposals, reading, tools
 from apps.chat.models import Conversation, Message, MessageStatus, Role
 from apps.intelligence.models import Fact
 from apps.notifications.models import Notification
@@ -169,7 +169,14 @@ def test_no_tool_can_change_anything_or_name_a_product(chat):
         "link_clicks",
         "goals",
     }
-    for tool in tools.TOOLS:
+    assert set(proposals.PROPOSERS) == {
+        "propose_task",
+        "propose_post",
+        "propose_post_change",
+        "propose_weekly_plan",
+        "propose_strategy_change",
+    }
+    for tool in [*tools.TOOLS, *(entry[0] for entry in proposals.PROPOSERS.values())]:
         assert not {"product", "product_id", "workspace"} & set(tool.parameters.model_fields)
     other = make_product(chat.product.workspace, "Other")
     Task.objects.create(

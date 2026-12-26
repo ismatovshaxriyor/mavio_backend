@@ -96,6 +96,7 @@ class ContentVersion(TimeStampedUUIDModel):
     source = models.CharField(max_length=10, choices=VersionSource)
     based_on = models.PositiveIntegerField(null=True)  # a version number of the same post
     run_id = models.UUIDField(null=True)
+    proposal_id = models.UUIDField(null=True)  # the chat card it was confirmed from
     notes = models.JSONField(default=list)  # what the reviewer should check
 
     class Meta:

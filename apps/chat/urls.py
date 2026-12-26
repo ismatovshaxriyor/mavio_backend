@@ -11,4 +11,7 @@ urlpatterns = [
     path(f"{C}/messages", views.MessageListView.as_view()),
     path(f"{C}/stop", views.StopView.as_view()),
     path(f"{P}/search", views.SearchView.as_view()),
+    path("proposals/<uuid:proposal_id>", views.ProposalView.as_view()),
+    path("proposals/<uuid:proposal_id>/confirm", views.ConfirmView.as_view()),
+    path("proposals/<uuid:proposal_id>/dismiss", views.DismissView.as_view()),
 ]

@@ -238,6 +238,7 @@ Har bosqich o'z testlari, migratsiyasi va API hujjati bilan tugaydi.
 | 6b | Tracking | Kuzatiladigan havolalar, redirect, bosishlar hisobi, integratsiyalar holati | Havola tasdiqdan oldin almashadi; bosish hisoblanadi, bot va preview alohida |
 | 7a | Ask Mavio: suhbat | Chat, kontekst, faqat o'qiydigan vositalar, manbalar, qidiruv | Boshqa mahsulotdan hech narsa o'qilmaydi, suhbat hech narsani o'zgartirmaydi |
 | 7b | Ask Mavio: takliflar | Taklif kartalari, tasdiqlash va rad etish | Taklif faqat tasdiqdan keyin yozuv yaratadi, takror bosish dublikat bermaydi |
+| 7c | Ziddiyat ogohlantirishi | Post matni yoki vaqti tasdiqlangan faktga zid bo'lsa, so'raydi (vaqt, joy, narx, muddat, shart va h.k.), to'xtatmaydi | Har xil biznes va uch tilda sinov: nechtasi topildi, nechtasi bekorchi |
 | 8 | Hisobot va maqsadlar | Metrikalar, haftalik hisobot, insight, tavsiya, CSV | AI ishlamasa ham deterministik hisobot chiqadi |
 | 9 | Ishga tushirish | Prod compose, zaxira va tiklash, monitoring, yuklama va xavfsizlik tekshiruvi, OpenAPI yakuni | Staging'da to'liq oqim o'tadi |
 

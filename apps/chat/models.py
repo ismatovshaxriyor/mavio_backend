@@ -35,6 +35,20 @@ class Conversation(TimeStampedUUIDModel):
         return f"conversation of {self.product_id}"
 
 
+class ProposalKind(models.TextChoices):
+    TASK = "task"
+    CONTENT = "content"
+    CONTENT_CHANGE = "content_change"
+    WEEKLY_PLAN = "weekly_plan"
+    STRATEGY_CHANGE = "strategy_change"
+
+
+class ProposalStatus(models.TextChoices):
+    OPEN = "open"
+    CONFIRMED = "confirmed"
+    DISMISSED = "dismissed"
+
+
 class Message(TimeStampedUUIDModel):
     conversation = models.ForeignKey(Conversation, models.CASCADE, related_name="messages")
     number = models.PositiveIntegerField()  # within the conversation
@@ -64,3 +78,25 @@ class Message(TimeStampedUUIDModel):
 
     def __str__(self):
         return f"message {self.number} of {self.conversation_id}"
+
+
+class Proposal(TimeStampedUUIDModel):
+    """A card: what Mavio prepared. Nothing exists until its owner confirms it."""
+
+    message = models.ForeignKey(Message, models.CASCADE, related_name="proposals")
+    kind = models.CharField(max_length=15, choices=ProposalKind)
+    status = models.CharField(max_length=9, choices=ProposalStatus, default=ProposalStatus.OPEN)
+    data = models.JSONField()  # what would be created; after confirming, what was
+    base = models.JSONField(default=dict)  # what it was made against, to see that it moved
+    fingerprint = models.CharField(max_length=64)  # the same card is stored once
+    result = models.JSONField(null=True)  # {type, id, label, run_id}
+    decided_at = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ("created_at", "pk")
+        constraints = [
+            models.UniqueConstraint(fields=["message", "fingerprint"], name="chat_card_once")
+        ]
+
+    def __str__(self):
+        return f"{self.kind} proposal of {self.message_id}"

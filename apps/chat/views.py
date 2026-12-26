@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.chat import selectors, serializers, services
+from apps.core.client_ip import client_ip_or_none
 from apps.core.idempotency import idempotent
 from apps.core.pagination import CursorPagination
 from apps.core.schema import IDEMPOTENCY_KEY, endpoint
@@ -21,10 +22,10 @@ class MessagePagination(CursorPagination):
     ordering = ("-number",)
 
 
-def _page(request, view, pagination, queryset, serializer):
+def _page(request, view, pagination, queryset, serializer, **context):
     paginator = pagination()
     page = paginator.paginate_queryset(queryset, request, view=view)
-    return paginator.get_paginated_response(serializer(page, many=True).data)
+    return paginator.get_paginated_response(serializer(page, many=True, context=context).data)
 
 
 def _conversation(request, product_id, conversation_id, permission="workspace.view"):
@@ -97,8 +98,9 @@ class MessageListView(APIView):
             request,
             self,
             MessagePagination,
-            conversation.messages.all(),
+            conversation.messages.select_related("run").prefetch_related("proposals"),
             serializers.MessageSerializer,
+            product=conversation.product,
         )
 
     @endpoint(
@@ -114,13 +116,16 @@ class MessageListView(APIView):
         tags=TAGS,
     )
     def post(self, request, product_id, conversation_id):
-        _conversation(request, product_id, conversation_id, _USE)
+        product = _conversation(request, product_id, conversation_id, _USE).product
         data = validated(serializers.SendSerializer, request.data)
 
         def send():
             asked, reply = services.send(request.user, product_id, conversation_id, **data)
             body = {"run_id": reply.run_id, "message": asked, "reply": reply}
-            return Response(serializers.SentSerializer(body).data, status=status.HTTP_202_ACCEPTED)
+            return Response(
+                serializers.SentSerializer(body, context={"product": product}).data,
+                status=status.HTTP_202_ACCEPTED,
+            )
 
         return idempotent(request, send)
 
@@ -131,6 +136,58 @@ class StopView(APIView):
         product_for(request, product_id, _USE)
         services.stop(request.user, product_id, conversation_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _card_response(user, proposal_id):
+    card = selectors.proposal(user, proposal_id)
+    context = {"product": card.product}
+    return Response(serializers.ProposalSerializer(card, context=context).data)
+
+
+_CONFIRM_CODES = (
+    "proposal_stale, proposal_dismissed, agent_paused, run_in_progress, product_archived, "
+    "version_conflict, post_published, publication_in_progress, publication_uncertain, "
+    "task_limit_reached, content_limit_reached"
+)
+
+
+class ProposalView(APIView):
+    @endpoint(responses={200: serializers.ProposalSerializer}, errors=READ_ERRORS, tags=TAGS)
+    def get(self, request, proposal_id):
+        return _card_response(request.user, proposal_id)
+
+
+class ConfirmView(APIView):
+    @endpoint(
+        request=serializers.ConfirmSerializer,
+        responses={200: serializers.ProposalSerializer},
+        errors=write_errors(
+            c402="ai_budget_exceeded",
+            c409=_CONFIRM_CODES,
+            c429="throttled",
+            c503="ai_not_configured, service_unavailable",
+        ),
+        tags=TAGS,
+    )
+    def post(self, request, proposal_id):
+        selectors.proposal(request.user, proposal_id)
+        data = validated(serializers.ConfirmSerializer, request.data)
+        services.confirm(
+            request.user, proposal_id, fields=data["fields"], ip=client_ip_or_none(request)
+        )
+        return _card_response(request.user, proposal_id)
+
+
+class DismissView(APIView):
+    @endpoint(
+        request=None,
+        responses={200: serializers.ProposalSerializer},
+        errors=write_errors(c409="proposal_confirmed"),
+        tags=TAGS,
+    )
+    def post(self, request, proposal_id):
+        services.dismiss(request.user, proposal_id)
+        return _card_response(request.user, proposal_id)
 
 
 class SearchView(APIView):

@@ -7,9 +7,18 @@ from django.utils import timezone
 from rest_framework import status
 
 from apps.agent import services as agent
-from apps.agent.models import ACTIVE_STATUSES, CHAT_TURN, Trigger
-from apps.chat import reading, selectors
-from apps.chat.models import Conversation, Message, MessageStatus, Role
+from apps.agent.models import ACTIVE_STATUSES, CHAT_TURN, AgentRun, RunStage, Trigger
+from apps.audit.models import Action
+from apps.audit.services import record
+from apps.chat import proposals, reading, selectors
+from apps.chat.models import (
+    Conversation,
+    Message,
+    MessageStatus,
+    Proposal,
+    ProposalStatus,
+    Role,
+)
 from apps.core.errors import APIError
 from apps.core.ratelimit import hit
 from apps.products.locking import product_write
@@ -50,10 +59,20 @@ def stop(user, product_id, conversation_id) -> None:
         _stop(user, product_id, conversation)
 
 
+def _forget(conversation) -> None:
+    """Drop the transcripts of turns that can no longer be retried."""
+    runs = AgentRun.objects.filter(
+        pk__in=conversation.messages.exclude(run=None).values("run_id"), retryable=True
+    )
+    RunStage.objects.filter(run__in=runs).update(result=None)
+    runs.update(retryable=False)
+
+
 def delete(user, product_id, conversation_id) -> None:
     """The thread goes; what was made from it, and what it cost, stays."""
     with _owned(user, product_id, conversation_id) as (_, conversation):
         _stop(user, product_id, conversation)
+        _forget(conversation)
         conversation.delete()
 
 
@@ -83,6 +102,7 @@ def send(user, product_id, conversation_id, *, text, references=()):
                 "Wait for the answer, or stop it.",
                 status.HTTP_409_CONFLICT,
             )
+        _forget(conversation)
         last = conversation.messages.aggregate(last=Max("number"))["last"] or 0
         asked = Message.objects.create(
             conversation=conversation,
@@ -110,3 +130,60 @@ def send(user, product_id, conversation_id, *, text, references=()):
         conversation.last_message_at = timezone.now()
         conversation.save(update_fields=["title", "last_message_at", "updated_at"])
     return asked, reply
+
+
+@contextmanager
+def _card(user, proposal_id):
+    """The card of its owner, as it is under the product lock."""
+    product_id = selectors.proposal(user, proposal_id).message.conversation.product_id
+    with product_write(user, product_id, PERMISSION) as product:
+        # Read again: a parallel click may have decided it while this one waited.
+        yield product, selectors.proposal(user, proposal_id)
+
+
+def confirm(user, proposal_id, *, fields, ip) -> Proposal:
+    """Make what the card shows, once. Confirming again returns what was made."""
+    with _card(user, proposal_id) as (product, card):
+        if card.status == ProposalStatus.CONFIRMED:
+            return card
+        if card.status == ProposalStatus.DISMISSED:
+            raise APIError(
+                "proposal_dismissed", "This card was dismissed.", status.HTTP_409_CONFLICT
+            )
+        if proposals.is_stale(product, card):
+            raise proposals.stale_error()
+        data, values = proposals.edited(card, fields)
+        card.result = proposals.apply(user, product, card, data, values, ip=ip)
+        card.data = data
+        card.status, card.decided_at = ProposalStatus.CONFIRMED, timezone.now()
+        card.save(update_fields=["result", "data", "status", "decided_at", "updated_at"])
+        record(
+            product.workspace,
+            Action.PROPOSAL_CONFIRMED,
+            actor=user,
+            ip=ip,
+            target=card,
+            target_label=card.kind,
+            summary=f"Confirmed a {card.get_kind_display().lower()} card of Mavio"
+            f" in {product.name}",
+            metadata={
+                "kind": card.kind,
+                "created_type": card.result["type"],
+                "created_id": card.result["id"],
+                "run_id": card.result["run_id"],
+            },
+            product=product,
+        )
+    return card
+
+
+def dismiss(user, proposal_id) -> Proposal:
+    with _card(user, proposal_id) as (_, card):
+        if card.status == ProposalStatus.CONFIRMED:
+            raise APIError(
+                "proposal_confirmed", "This card was confirmed.", status.HTTP_409_CONFLICT
+            )
+        if card.status == ProposalStatus.OPEN:
+            card.status, card.decided_at = ProposalStatus.DISMISSED, timezone.now()
+            card.save(update_fields=["status", "decided_at", "updated_at"])
+    return card

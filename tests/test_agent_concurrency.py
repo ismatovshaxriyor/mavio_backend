@@ -13,8 +13,10 @@ from django.utils import timezone
 from apps.agent import engine, lifecycle, pipelines, services
 from apps.agent.models import CHAT_TURN, AgentRun, RunStage
 from apps.chat import services as chat
+from apps.chat.models import Message, Proposal
 from apps.core.errors import APIError
 from apps.intelligence.models import Fact
+from apps.tasks.models import Task
 from tests.helpers import make_product, make_user, make_workspace
 from tests.product_helpers import make_fact, make_run
 
@@ -271,3 +273,23 @@ def test_two_messages_at_once_make_one_turn(provider, monkeypatch):
 
     assert sorted(race(ask, ask)) == ["sent", "turn_in_progress"]
     assert AgentRun.objects.count() == 1 and conversation.messages.count() == 2
+
+
+def test_clicks_at_once_make_one_thing(monkeypatch):
+    owner = make_user()
+    product = make_product(make_workspace(owner))
+    conversation = chat.create(owner, product.pk)
+    message = Message.objects.create(conversation=conversation, number=1, role="assistant")
+    card = Proposal.objects.create(
+        message=message,
+        kind="task",
+        data={"title": "Once", "type": "research", "assignee_type": "user"},
+        fingerprint="0" * 64,
+    )
+    hold(monkeypatch, chat.proposals, "edited")
+
+    def click():
+        return chat.confirm(owner, card.pk, fields={}, ip=None).result["id"]
+
+    first, second = race(click, click)
+    assert first == second and Task.objects.count() == 1

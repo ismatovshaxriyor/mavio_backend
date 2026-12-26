@@ -5,7 +5,9 @@ Changes that break the frontend are marked **BREAKING**.
 ## Unreleased
 
 - Ask Mavio (`chat.md`): `P/conversations`, their messages and `stop`, and `P/search`. Run events
-  have two more types, `step` and `text`. No proposals yet.
+  have two more types, `step` and `text`.
+- Cards of Ask Mavio (`chat.md`): messages have `proposals`; `GET /proposals/{id}`, `confirm`,
+  `dismiss`. Tasks and post versions have `proposal_id`. Audit action `proposal.confirmed`.
 - Tracked links, clicks and integration health (`tracking.md`): `P/tracking`, `P/tracking/test`,
   `P/links`, `POST content/{id}/track-links`, `W/integration-health`, the public `/lk/{slug}`.
 - A version has `tracked_links` and may have `source: "links"`. New blocking check

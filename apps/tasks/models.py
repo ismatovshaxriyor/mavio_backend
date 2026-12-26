@@ -76,6 +76,7 @@ class Task(TimeStampedUUIDModel):
     result_note = models.CharField(max_length=2000, blank=True)
     version = models.PositiveIntegerField(default=1)  # for optimistic locking
     created_by_name = models.CharField(max_length=150)
+    proposal_id = models.UUIDField(null=True)  # the chat card it was confirmed from
 
     class Meta:
         constraints = [

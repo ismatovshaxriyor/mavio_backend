@@ -9354,6 +9354,172 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ai_not_configured, service_unavailable
+  /api/v1/proposals/{proposal_id}:
+    get:
+      operationId: proposals_retrieve
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: email_not_verified
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+  /api/v1/proposals/{proposal_id}/confirm:
+    post:
+      operationId: proposals_confirm_create
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, proposal_stale, proposal_dismissed, agent_paused,
+            run_in_progress, product_archived, version_conflict, post_published, publication_in_progress,
+            publication_uncertain, task_limit_reached, content_limit_reached
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_budget_exceeded
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ai_not_configured, service_unavailable
+  /api/v1/proposals/{proposal_id}/dismiss:
+    post:
+      operationId: proposals_dismiss_create
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chat
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: permission_denied, email_not_verified, csrf_failed
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: product_archived, proposal_confirmed
   /api/v1/runs/{run_id}:
     get:
       operationId: runs_retrieve
@@ -9854,6 +10020,7 @@ paths:
           - content.scheduled
           - content.unscheduled
           - content.approval_ended
+          - proposal.confirmed
           type: string
           minLength: 1
         description: |-
@@ -9913,6 +10080,7 @@ paths:
           * `content.scheduled` - Content Scheduled
           * `content.unscheduled` - Content Unscheduled
           * `content.approval_ended` - Content Approval Ended
+          * `proposal.confirmed` - Proposal Confirmed
       - in: query
         name: actor_type
         schema:
@@ -11511,6 +11679,7 @@ components:
       - content.scheduled
       - content.unscheduled
       - content.approval_ended
+      - proposal.confirmed
       type: string
       description: |-
         * `workspace.created` - Workspace Created
@@ -11569,6 +11738,7 @@ components:
         * `content.scheduled` - Content Scheduled
         * `content.unscheduled` - Content Unscheduled
         * `content.approval_ended` - Content Approval Ended
+        * `proposal.confirmed` - Proposal Confirmed
     Activity:
       type: object
       properties:
@@ -12549,6 +12719,12 @@ components:
           maxLength: 2000
       required:
       - name
+    ConfirmRequest:
+      type: object
+      properties:
+        fields:
+          type: object
+          additionalProperties: {}
     Conflict:
       type: object
       properties:
@@ -13043,6 +13219,26 @@ components:
       - open_conflicts
       - sources
       - sources_by_status
+    Created:
+      type: object
+      properties:
+        type:
+          type: string
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        label:
+          type: string
+        run_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - id
+      - label
+      - run_id
+      - type
     CurrentStage:
       type: object
       properties:
@@ -13951,6 +14147,10 @@ components:
           - $ref: '#/components/schemas/ErrorInfo'
           nullable: true
           readOnly: true
+        proposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Proposal'
         created_at:
           type: string
           format: date-time
@@ -13961,6 +14161,7 @@ components:
       - id
       - missing
       - number
+      - proposals
       - references
       - role
       - run_id
@@ -15415,6 +15616,76 @@ components:
           maxLength: 64
       required:
       - name
+    Proposal:
+      type: object
+      description: '`context["product"]` is needed: what a card says beside its fields
+        is read now.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/ProposalKindEnum'
+        status:
+          $ref: '#/components/schemas/ProposalStatusEnum'
+        fields: {}
+        about:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        stale:
+          type: boolean
+          readOnly: true
+        starts_ai:
+          type: boolean
+          readOnly: true
+        result:
+          allOf:
+          - $ref: '#/components/schemas/Created'
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - about
+      - created_at
+      - fields
+      - id
+      - kind
+      - result
+      - stale
+      - starts_ai
+      - status
+    ProposalKindEnum:
+      enum:
+      - task
+      - content
+      - content_change
+      - weekly_plan
+      - strategy_change
+      type: string
+      description: |-
+        * `task` - Task
+        * `content` - Content
+        * `content_change` - Content Change
+        * `weekly_plan` - Weekly Plan
+        * `strategy_change` - Strategy Change
+    ProposalStatusEnum:
+      enum:
+      - open
+      - confirmed
+      - dismissed
+      type: string
+      description: |-
+        * `open` - Open
+        * `confirmed` - Confirmed
+        * `dismissed` - Dismissed
     Publication:
       type: object
       properties:
@@ -17654,6 +17925,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        proposal_id:
+          type: string
+          format: uuid
+          nullable: true
         version:
           type: integer
           maximum: 2147483647
@@ -17811,6 +18086,10 @@ components:
         completed_at:
           type: string
           format: date-time
+          nullable: true
+        proposal_id:
+          type: string
+          format: uuid
           nullable: true
         version:
           type: integer
@@ -18418,6 +18697,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        proposal_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: The chat card behind it.
       required:
       - author
       - author_name
@@ -18430,6 +18714,7 @@ components:
       - notes
       - number
       - preview
+      - proposal_id
       - run_id
       - source
       - title

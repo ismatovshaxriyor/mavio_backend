@@ -9,7 +9,7 @@ from django.utils import timezone
 from PIL import Image
 
 from apps.agent.models import AgentRun
-from apps.chat.models import Conversation, Message
+from apps.chat.models import Conversation, Message, Proposal
 from apps.content import drafts as content_drafts
 from apps.content.models import Approval, ContentImage, ContentSuggestion
 from apps.core import crypto, files
@@ -252,8 +252,14 @@ def fill_product(product) -> dict:
     )
     owner = product.workspace.memberships.get(role="owner").user
     conversation = Conversation.objects.create(product=product, owner=owner, title="Plans")
-    Message.objects.create(conversation=conversation, number=1, role="user", text="Plans?")
+    message = Message.objects.create(
+        conversation=conversation, number=1, role="user", text="Plans?"
+    )
+    card = Proposal.objects.create(
+        message=message, kind="task", data={"title": "A task"}, fingerprint="0" * 64
+    )
     return {
+        "proposal_id": card.pk,
         "conversation_id": conversation.pk,
         "content_id": content.pk,
         "publication_id": publication.pk,

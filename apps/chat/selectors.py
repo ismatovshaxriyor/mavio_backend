@@ -3,12 +3,13 @@
 from django.db.models import Q
 from django.http import Http404
 
-from apps.chat.models import Conversation
+from apps.chat.models import Conversation, Proposal
 from apps.content import selectors as content
 from apps.intelligence.models import Fact
 from apps.reports.models import Goal
 from apps.strategy.models import StrategyVersion, WeeklyPlan
 from apps.tasks.models import Task
+from apps.workspaces.access import get_product_or_404
 from apps.workspaces.permissions import has_permission
 
 SEARCH_LIMIT = 10  # of each type
@@ -30,6 +31,20 @@ def conversation(user, product, conversation_id) -> Conversation:
     if found is None:
         raise Http404
     return found
+
+
+def proposal(user, proposal_id) -> Proposal:
+    """A card of this person's own conversation, in a product they may still reach; with the
+    product and the membership as `card.product`."""
+    card = (
+        Proposal.objects.select_related("message__conversation")
+        .filter(pk=proposal_id, message__conversation__owner=user)
+        .first()
+    )
+    if card is None:
+        raise Http404
+    card.product = get_product_or_404(user, card.message.conversation.product_id)
+    return card
 
 
 def _item(kind, obj, label, detail):

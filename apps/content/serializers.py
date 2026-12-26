@@ -192,6 +192,7 @@ class VersionSerializer(VersionSummarySerializer):
     tracked_links = serializers.SerializerMethodField()
     notes = serializers.ListField(child=serializers.CharField())
     run_id = serializers.UUIDField(allow_null=True)
+    proposal_id = serializers.UUIDField(allow_null=True, help_text="The chat card behind it.")
 
     @extend_schema_field(PreviewSerializer)
     def get_preview(self, version):
