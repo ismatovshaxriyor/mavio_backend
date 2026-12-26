@@ -299,8 +299,8 @@ audit history (`agent.paused`, `agent.resumed`).
 
 While paused no run starts (`409 agent_paused`). A queued run ends at once; a running one finishes
 and saves its current stage and stops before the next. Such runs are `cancelled` with error
-`agent_paused` and can be retried after resuming. **Resuming starts nothing by itself.** A preview of
-overdue work (screen 178) does not exist yet.
+`agent_paused` and can be retried after resuming. **Resuming starts nothing by itself.** For
+screen 178, `GET P/agent/resume-preview` lists the overdue posts (`publishing.md`).
 
 Errors: `403 permission_denied`, `409 product_archived`.
 

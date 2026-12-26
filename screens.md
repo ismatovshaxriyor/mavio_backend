@@ -27,7 +27,7 @@ is the frontend's work; the backend only stores the choice.
 | 10 | Product switcher, expanded | `GET W/products?q=`, `W/agent-activity` | ready |
 | 11 | Product switcher, search | `GET W/products?q=`, `W/agent-activity` | ready |
 | 12 | Workspace overview, no products | `W/overview`, `POST W/products` | ready |
-| 13 | Archive product dialog | `POST P/archive` (there are no scheduled posts yet) | ready |
+| 13 | Archive product dialog | `POST P/archive` (scheduled posts stay, but are `blocked` with `product_archived` when their time comes) | ready |
 
 ## Onboarding
 
@@ -123,7 +123,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 77 | Task details: planned | `GET P/tasks/{id}`, `P/tasks/{id}/schedule`, `P/tasks/{id}/start`, `PATCH P/tasks/{id}`, `P/tasks/{id}/cancel` | ready |
 | 78 | Task details: agent working | `GET P/tasks/{id}` (`run`), `/runs/{id}/events`, `P/tasks/{id}/cancel` | ready (writing tasks only; Mavio runs no other type) |
 | 79 | Task details: waiting for approval | `GET P/tasks/{id}` (`posts`), `P/content/{id}/submit`, `P/content/{id}/approve`, `P/content/{id}/request-changes` | ready (a written draft is sent for review by a person) |
-| 80 | Task details: completed with result | `GET P/tasks/{id}` (publication records do not exist yet) | ready (publications are read at `P/publications`) |
+| 80 | Task details: completed with result | `GET P/tasks/{id}` (its `posts`), `P/publications` | ready |
 | 81 | Task details: blocked by dependency | `GET P/tasks/{id}`, `P/tasks/{id}/schedule`, `P/tasks/{id}/cancel` | ready |
 | 82 | Task details: failed, with recovery | `GET P/tasks/{id}` (`run`), `/runs/{id}/retry`, `P/tasks/{id}/retry`, `P/tasks/{id}/cancel` | ready (writing tasks; no syncing of channel figures: Telegram gives none) |
 | 83 | Calendar, month view | `GET P/calendar?from&to` | ready |
@@ -238,7 +238,7 @@ Sources that disagree use screen 30. Notes to check belong to the review screens
 | 172 | Agent activity overview | `GET P/agent`, `P/runs` ("Waiting for approval" counts strategy drafts, plan drafts and tasks) | ready |
 | 173 | Agent activity overview (dark) | `GET P/agent`, `P/runs` (as screen 172) | ready |
 | 174 | Agent run, live execution | `GET /runs/{id}`, `/runs/{id}/events`, `/runs/{id}/cancel` (analysis and strategy runs) | ready |
-| 175 | Agent run, completed | `GET /runs/{id}` (analysis and strategy runs; reports and recommendations do not exist yet) | ready |
+| 175 | Agent run, completed | `GET /runs/{id}` (what it made is read in its own module) | ready |
 | 176 | Agent run, failed or partial | `GET /runs/{id}`, `/runs/{id}/retry`, `POST P/analysis` | ready |
 | 177 | Pause agent confirmation | `POST P/agent/pause` (nothing is scheduled to publish yet) | ready |
 | 178 | Resume agent with overdue actions | `P/agent/resume-preview`, `P/agent/resume`, `P/publications/{id}/retry` | ready (posts only; handle each with the publication and content calls) |

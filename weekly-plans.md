@@ -74,7 +74,7 @@ Screen 45. Send `Idempotency-Key`. All fields are optional:
 fails it stays, without tasks, and the run can be retried. A retry never overwrites a draft that a
 person changed: the proposal then gets a draft of its own. When a new proposal is ready, older
 generated drafts of the same week that nobody edited become `archived`. The screen's "previous UTM
-results" do not exist yet.
+results" are not part of this; clicks are in `reports.md`.
 
 The plan always uses the **active** strategy at the time of the request and keeps that version. A
 newer strategy affects only later plans.
@@ -132,7 +132,7 @@ already in progress is not stopped. `409 plan_not_approved` for any other state.
 - Strategy versions have `linked_weekly_plans`, the number of approved plans made from them, and the
   comparison's `impact` says how many stay as they are.
 
-## Not available yet
+## Results of a finished week
 
-Results, measured clicks, AI observations and recommendations of a finished week (screen 51) come
-with reports.
+Screen 51: measured clicks, AI observations and recommendations are in the week's report,
+`GET P/weekly-reports?week_start=` (`reports.md`).
