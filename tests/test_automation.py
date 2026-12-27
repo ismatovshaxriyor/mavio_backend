@@ -2,7 +2,7 @@
 budget."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 from django.db import connection
@@ -98,7 +98,8 @@ def test_a_planning_moment_that_has_not_come_belongs_to_last_week(
 ):
     _, product = planning
     switched(product, planning_day="sunday")
-    monkeypatch.setattr(times, "today", lambda product: date(2026, 12, 21))
+    # The hour too, and not only the day: both decide whether the moment has come.
+    monkeypatch.setattr(timezone, "now", lambda: datetime(2026, 12, 21, 12, tzinfo=UTC))
 
     tick(django_capture_on_commit_callbacks)
 
