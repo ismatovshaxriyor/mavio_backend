@@ -1,0 +1,31 @@
+/* The charts of the spending report. One measure, so one colour; a step of its own for dark. */
+.spending { --mark: #257de0; --mark-on: #2370cd; }
+[data-bs-theme="dark"] .spending { --mark: #338ced; --mark-on: #519ced; }
+.spending h2 { font-size: 1rem; font-weight: 600; margin: 0 0 1rem; }
+.spending i { background: var(--mark); display: block; }
+
+.spending-tiles { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); margin: 1rem 0; }
+.spending-tiles .card { margin: 0; }
+.spending-tiles dt { color: var(--bs-secondary-color); font-weight: 400; }
+.spending-tiles dd { font-size: 1.6rem; font-weight: 600; margin: 0; }
+
+.spending-plot { height: 13rem; margin: .5rem 0 1.75rem 4.5rem; position: relative; }
+.spending-grid { border-top: 1px solid var(--bs-border-color); left: 0; position: absolute; right: 0; }
+.spending-grid span { color: var(--bs-secondary-color); font-size: .8rem; font-variant-numeric: tabular-nums; position: absolute; right: calc(100% + .5rem); top: -.6rem; white-space: nowrap; }
+.spending-columns { display: flex; height: 100%; position: relative; }
+.spending-column { align-items: flex-end; display: flex; flex: 1 1 0; justify-content: center; min-width: 0; padding: 0 1px; position: relative; }
+.spending-column i { border-radius: 4px 4px 0 0; max-width: 24px; width: 100%; }
+.spending-column span { color: var(--bs-secondary-color); font-size: .8rem; left: 50%; position: absolute; top: calc(100% + .3rem); transform: translateX(-50%); white-space: nowrap; }
+
+.spending-ranked { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); margin: 1rem 0; }
+.spending-ranked .card, .spending > .card { margin-bottom: 0; }
+.spending-row { padding: .3rem 0; }
+.spending-name { display: block; font-size: .875rem; overflow-wrap: anywhere; }
+.spending-track { align-items: center; display: flex; padding-right: 5.5rem; }
+.spending-track i { border-radius: 0 4px 4px 0; flex: none; height: 14px; }
+.spending-track b { font-size: .875rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-left: .5rem; margin-right: -5.5rem; white-space: nowrap; }
+
+.spending-column:hover i, .spending-column:focus i, .spending-row:hover i, .spending-row:focus i { background: var(--mark-on); }
+.spending-tip { margin: 0; max-width: 20rem; padding: .5rem .75rem; pointer-events: none; position: fixed; z-index: 1080; }
+.spending-tip[hidden] { display: none; }
+.spending-tip span { color: var(--bs-secondary-color); font-size: .8rem; overflow-wrap: anywhere; }

@@ -1,0 +1,34 @@
+{% load static %}
+<div class="spending">
+  <dl class="spending-tiles">
+    {% for name, value in charts.tiles %}<div class="card card-body"><dt>{{ name }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+  {% if report.total.cost %}
+  <section class="card card-body" aria-label="Cost by {{ charts.time.unit }}">
+    <h2>Cost by {{ charts.time.unit }}, USD</h2>
+    <div class="spending-plot">
+      {% for tick in charts.time.ticks %}<div class="spending-grid" style="bottom:{{ tick.at }}%"><span>{{ tick.money }}</span></div>{% endfor %}
+      <div class="spending-columns">
+        {% for column in charts.time.columns %}<div class="spending-column" tabindex="0" role="img" aria-label="{{ column.name }}: {{ column.money }}, {{ column.calls }} calls" data-value="{{ column.money }}" data-name="{{ column.name }}" data-more="{{ column.calls }} calls"><i style="height:{{ column.share }}%"></i>{% if column.tick %}<span>{{ column.tick }}</span>{% endif %}</div>{% endfor %}
+      </div>
+    </div>
+  </section>
+  <div class="spending-ranked">
+    {% for chart in charts.ranked %}
+    <section class="card card-body" aria-label="{{ chart.title }}">
+      <h2>{{ chart.title }}, USD</h2>
+      {% for bar in chart.bars %}
+      <div class="spending-row" tabindex="0" role="img" aria-label="{{ bar.label }}: {{ bar.money }}, {{ bar.part }}, {{ bar.calls }} calls" data-value="{{ bar.money }}" data-name="{{ bar.label }}" data-more="{{ bar.part }} of the total, {{ bar.calls }} calls">
+        <span class="spending-name">{{ bar.label }}</span>
+        <span class="spending-track"><i style="width:{{ bar.share }}%"></i><b>{{ bar.money }}</b></span>
+      </div>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  <div class="spending-tip card" role="status" hidden><b></b><span></span><span></span></div>
+  <script src="{% static 'usage/spending.js' %}" defer></script>
+  {% else %}
+  <p class="card card-body">Nothing was spent in this period.</p>
+  {% endif %}
+</div>

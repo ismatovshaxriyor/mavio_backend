@@ -1,4 +1,7 @@
 {% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'usage/spending.css' %}">{% endblock %}
 
 {% block content_title %}AI spending{% endblock %}
 {% block breadcrumbs %}
@@ -29,6 +32,8 @@
       <button type="submit" class="btn btn-primary align-self-end mb-2">Show</button>
     </div>
   </form>
+
+  {% include "usage/admin/spending_charts.html" %}
 
   <p>{{ window.start|date:"Y-m-d" }} to {{ window.last_day|date:"Y-m-d" }}, UTC. Costs are in USD, computed from the
     providers' token counts and the prices entered here. A call is one billed attempt. "Not exact" is

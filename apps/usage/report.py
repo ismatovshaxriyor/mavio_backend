@@ -148,3 +148,20 @@ def build(window: Range, group: str) -> dict:
     total = {name: sum((row[name] for row in [*rows, platform]), 0) for name in SUMMED}
     total["cost"] = sum((row["cost"] for row in [*rows, platform]), ZERO)
     return {"rows": rows, "platform": platform, "total": _finished({**total, "label": "Total"})}
+
+
+def by_day(window: Range) -> dict[date, tuple[Decimal, int]]:
+    """Cost and calls of each UTC day that has any, platform spending included."""
+    days = {}
+    for model in (UsageRecord, PlatformRecord):
+        found = (
+            within(model.objects.all(), window)
+            .annotate(day=TruncDate("created_at", tzinfo=UTC))
+            .values("day")
+            .annotate(cost=Sum("cost"), calls=Count("pk"))
+            .order_by("day")
+        )
+        for row in found:
+            cost, calls = days.get(row["day"], (ZERO, 0))
+            days[row["day"]] = (cost + row["cost"], calls + row["calls"])
+    return days

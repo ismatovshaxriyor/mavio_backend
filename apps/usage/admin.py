@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from apps.ai.models import ProviderCredential
 from apps.reports.export import safe_cell
-from apps.usage import report
+from apps.usage import charts, report
 from apps.usage.models import (
     PlatformRecord,
     ProviderStatement,
@@ -152,6 +152,7 @@ class SpendingReportAdmin(_OperatorOnly):
         except ValueError:
             error = "That period cannot be read; this month is shown."
             window, group = report.period_of("this_month"), "credential"
+        found = report.build(window, group)
         return TemplateResponse(
             request,
             "usage/admin/spending.html",
@@ -168,7 +169,8 @@ class SpendingReportAdmin(_OperatorOnly):
                 "period": request.GET.get("period") or "this_month",
                 "chosen": request.GET,
                 "query": request.GET.urlencode(),
-                "report": report.build(window, group),
+                "report": found,
+                "charts": charts.build(window, found, group),
             },
         )
 
