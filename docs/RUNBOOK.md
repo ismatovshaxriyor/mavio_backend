@@ -220,6 +220,13 @@ listed address can open the admin; the database and Redis cannot be reached from
 the proxy; a process killed inside its container comes back by itself; a backup of the running
 system restores into an empty one with every row and file equal, and its secrets readable.
 
+On the live server, 28 December 2026: an update takes about 2 seconds of answers; a version that
+cannot start, and an update whose connection is cut, leave the old one answering; with every
+Mavio container killed at once and PostgreSQL started last, the site answers as soon as the
+database does, no row is missing, and the AI run that was cut off fails as `worker_lost` and can
+be retried. Not tried there: a restart of the machine itself, and the Telegram copy with a real
+bot.
+
 Not proven, for only a server can show it: certificates from a public authority, the address a
 reader really comes from (behind Docker's own proxying it may be the gateway: check before
 trusting `ADMIN_ALLOWED_IPS`), memory with real AI work, a real update or rollback, real mail,
