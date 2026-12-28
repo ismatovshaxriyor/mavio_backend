@@ -40,10 +40,21 @@ _QUANTITY = re.compile(
     r"vazifa\w*|пост\w*|недел\w*|день|дн\w*|месяц\w*|задач\w*)(?![^\W\d_])",
     re.IGNORECASE,
 )
+# "2-3 emoji", "smaylik qo'sh, 2-3 ta", "в 2 абзаца": how the text itself is to look.
+_LOOK = (
+    r"(?:emoji|smayl\w*|hashtag\w*|xeshteg\w*|sentences?|paragraphs?|lines?|jumla\w*|gap(?:dan|da)?|"
+    r"abzas\w*|qator\w*|эмодзи|смайл\w*|хештег\w*|хэштег\w*|предложени\w*|абзац\w*|строк\w*)"
+)
+_LENGTH = re.compile(
+    rf"(?<![\d.,])(\d{{1,2}}(?:\s*-\s*\d{{1,2}})?)[ -]?(?:ta\s+|та\s+)?{_LOOK}(?![^\W\d_])"
+    rf"|\b{_LOOK}(?:[^\S\n]+[^\W\d_][\w'ʻʼ’]*)?,? (\d{{1,2}}(?:\s*-\s*\d{{1,2}})?)"
+    r"(?=\s*(?:ta|та|штук\w*|max)?\s*(?:[.,;!)\n]|$))",
+    re.IGNORECASE,
+)
 
 
 def quantities(text: str) -> list[str]:
-    return _QUANTITY.findall(text)
+    return _QUANTITY.findall(text) + [one or other for one, other in _LENGTH.findall(text)]
 
 
 # Whether a sentence itself says that something is not so, not yet or no longer.

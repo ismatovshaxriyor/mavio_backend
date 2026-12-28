@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from apps.strategy import plan_content, sections
 
-VERSION = 3
+VERSION = 4
 
 _RULES = """You help a small company plan its marketing on a Telegram channel.
 
@@ -60,7 +60,10 @@ short title and why it fits.""",
   ...), a title, a description, the expected output, the content pillar it serves (or ""), the day
   of the week (0 is Monday) and `depends_on`, the keys of tasks that must be finished first.
   A `publishing` task is one Telegram post: give it a time of day in HH:MM, and let it depend on
-  the `content_creation` task that writes the post. Other tasks have no time.""",
+  the `content_creation` task that writes the post. Other tasks have no time.
+  Mavio does every task but a `manual_action`, and Mavio only reads and writes text. Whatever
+  needs a hand, a camera or a device (photos, screenshots, videos, trying the product, talking to
+  people) is a `manual_action` of its own.""",
     "revise": """Rewrite only the section given in `section` as `revision_request` asks. Return
 the whole section. Keep what the request does not concern. Do not change targets, baselines,
 posting frequency or channel.""",

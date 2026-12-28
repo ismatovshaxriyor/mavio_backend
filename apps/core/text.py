@@ -47,6 +47,30 @@ _ORDINAL = re.compile(
     rf"|(?<!в )(?<!за )(?<!на )\b{_RU_PARTS}\s+\d{{1,2}}{_END}",
     re.IGNORECASE,
 )
+# Days that everybody knows by their date: which holiday it is, not a claim about the product.
+# As a deadline ("8 martgacha", "до 8 марта") the date is a claim again.
+_HOLIDAYS = {
+    1: (r"yanvar", "январь|января|январ", "january|jan", (1, 14)),
+    2: (r"fevral", "февраль|февраля|феврал", "february|feb", (14,)),
+    3: (r"mart", "март|марта", "march|mar", (8, 21)),
+    5: (r"may", "май|мая", "may", (9,)),
+    6: (r"iyun", "июнь|июня|июн", "june|jun", (1,)),
+    9: (r"sentabr|sentyabr", "сентябрь|сентября|сентябр", "september|sept|sep", (1,)),
+    10: (r"oktabr|oktyabr", "октябрь|октября|октябр", "october|oct", (1,)),
+    12: (r"dekabr", "декабрь|декабря|декабр", "december|dec", (8, 25, 31)),
+}
+_UZ_DAY = r"(?:dagi|dan|da|ga|ning|ni|даги|дан|да|га|нинг|ни)?"
+_HOLIDAY = re.compile(
+    r"(?<!до )(?<!по )(?<!by )(?<!until )(?<!till )(?<!before )(?:"
+    + "|".join(
+        rf"(?<![\d.,])(?:{days})[- ](?:{uz}|{ru}|{en}){_UZ_DAY}(?![^\W\d_])(?! (?:gacha|гача))"
+        rf"|\b(?:{en})\.? (?:{days})(?:st|th)?(?![\d%]|[.,]\d)"
+        for uz, ru, en, numbers in _HOLIDAYS.values()
+        for days in ["|".join(map(str, numbers))]
+    )
+    + ")",
+    re.IGNORECASE,
+)
 # A multiplier directly after a figure. "m" alone is metres, so only a capital M is a million.
 _UZ_ENDINGS = r"(?:ta)?(?:lik)?(?:dan|gacha|ga|ni|ning|da|cha|si)?"
 _RU_ENDINGS = r"(?:а|ов|у|ом|ам|ами|ах|е)?"
@@ -387,7 +411,7 @@ def _figures(text: str, pattern) -> list:
 
 class Figures:
     """The figures of the texts something may rest on. With `skip_names`, digits inside names
-    ("B2B") and the numbering of a plan ("Week 2") are no figures."""
+    ("B2B"), the numbering of a plan ("Week 2") and the dates of holidays are no figures."""
 
     def __init__(self, *texts: str, skip_names: bool = False):
         self.skip_names = skip_names
@@ -399,7 +423,7 @@ class Figures:
         text = _EARLY_HOUR.sub(r"\1", _FULL_HOUR.sub(r"\1", _normal(text)))
         text = _WORD_RUN.sub(_digits, text)
         if self.skip_names:
-            return _figures(_ORDINAL.sub(" ", text), _FIGURE_CHUNK)
+            return _figures(_HOLIDAY.sub(" ", _ORDINAL.sub(" ", text)), _FIGURE_CHUNK)
         return _figures(text, _ANY_CHUNK)
 
     def add(self, *texts: str) -> None:

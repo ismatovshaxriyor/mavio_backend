@@ -24,7 +24,7 @@ _TEXTS = {
         "limitations_unconfirmed": "Limitations that nobody has confirmed yet were respected. "
         "Review them in Product Intelligence.",
         "request_figures": "Nothing confirms these figures from your request, so they were not "
-        "used: {figures}. To use one, add it as a fact and confirm it.",
+        "used: {figures}. If one is true and needed, add it as a fact and confirm it.",
         "not_done": "Not done: {asked} — {why}",
         "check_limitation": "Check against the limitation “{limitation}”: “{sentence}”",
         "objective.grow_signups": "Grow signups",
@@ -65,7 +65,8 @@ _TEXTS = {
         "limitations_unconfirmed": "Hali hech kim tasdiqlamagan cheklovlar ham hisobga olindi. "
         "Ularni Product Intelligence boʻlimida koʻrib chiqing.",
         "request_figures": "Soʻrovingizdagi bu raqamlarni hech narsa tasdiqlamaydi, shuning uchun "
-        "ishlatilmadi: {figures}. Ishlatish uchun uni fakt sifatida qoʻshib tasdiqlang.",
+        "ishlatilmadi: {figures}. Raqam toʻgʻri va kerak boʻlsa, uni fakt sifatida qoʻshib "
+        "tasdiqlang.",
         "not_done": "Bajarilmadi: {asked} — {why}",
         "check_limitation": "«{limitation}» cheklovi bilan solishtirib koʻring: «{sentence}»",
         "objective.grow_signups": "Roʻyxatdan oʻtishlarni koʻpaytirish",
@@ -106,7 +107,7 @@ _TEXTS = {
         "limitations_unconfirmed": "Учтены и ограничения, которые ещё никто не подтвердил. "
         "Проверьте их в Product Intelligence.",
         "request_figures": "Эти цифры из вашего запроса ничем не подтверждены, поэтому не "
-        "использованы: {figures}. Чтобы использовать цифру, добавьте её как факт и "
+        "использованы: {figures}. Если цифра верна и нужна, добавьте её как факт и "
         "подтвердите.",
         "not_done": "Не сделано: {asked} — {why}",
         "check_limitation": "Сверьте с ограничением «{limitation}»: «{sentence}»",

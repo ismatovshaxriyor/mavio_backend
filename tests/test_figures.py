@@ -3,7 +3,7 @@
 import pytest
 
 from apps.core.text import Figures, flat
-from apps.strategy.checks import sentences
+from apps.strategy.checks import quantities, sentences
 
 
 @pytest.mark.parametrize(
@@ -211,3 +211,61 @@ def test_every_way_of_typing_an_uzbek_letter_is_the_same(written):
 )
 def test_an_abbreviation_does_not_part_a_figure_from_its_unit(text, parts):
     assert sentences(text) == parts
+
+
+HOLIDAYS = [
+    "8 mart yaqin",
+    "8-mart bayrami",
+    "8 martda ochiqmiz",
+    "21 mart — Navroʻz",
+    "Скоро 8 марта",
+    "8 март муборак",
+    "1 сентября в школу",
+    "March 8 is close",
+    "Dec. 31 is near",
+    "31 dekabr kechasi",
+]
+CLAIMS = [
+    "8 martgacha chegirma",
+    "только до 8 марта",
+    "order by March 8",
+    "8 baravar",
+    "8% chegirma",
+    "7 mart kuni",
+    "18 mart kuni",
+    "8 marta arzon",
+    "March 8% off",
+    "1 yanvarda 5 ta sovgʻa",
+]
+
+
+@pytest.mark.parametrize("text", HOLIDAYS)
+def test_the_date_of_a_holiday_is_no_claim(text):
+    assert Figures(skip_names=True).covers(text)
+
+
+@pytest.mark.parametrize("text", CLAIMS)
+def test_a_deadline_or_another_figure_still_is(text):
+    assert not Figures(skip_names=True).covers(text)
+
+
+def test_a_holiday_in_a_request_does_not_let_its_figure_through():
+    allowed = Figures("8 mart yaqin", skip_names=True)
+    assert not allowed.covers("Narxlar 8% past")
+
+
+@pytest.mark.parametrize(
+    ("text", "figures"),
+    [
+        ("smaylik qo'sh, 2-3 ta, ko'p emas", ["2-3"]),
+        ("3 ta emoji", ["3"]),
+        ("в 2 абзаца", ["2"]),
+        ("keep it to 4 sentences", ["4"]),
+        ("5 gapdan oshmasin", ["5"]),
+        ("50 ta mijoz keldi", []),
+        ("emoji bilan yoz, 30% chegirma", []),
+        ("smaylik qo'sh, 20 ming so'm", []),
+    ],
+)
+def test_how_the_text_is_to_look_is_no_claim(text, figures):
+    assert quantities(text) == figures
