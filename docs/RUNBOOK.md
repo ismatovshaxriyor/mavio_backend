@@ -13,6 +13,13 @@ must never be only on the server.** Without them a restored database is missing 
 for good: every bot and AI provider would have to be entered again. Keep `FERNET_KEYS`,
 `SECRET_KEY`, `POSTGRES_PASSWORD` and the backup passphrase in a password manager.
 
+To copy them, in a terminal of your own (not through a chat or an assistant, which would keep
+them):
+
+    ssh -t root@SERVER python3 /srv/mavio/scripts/show_secrets.py
+
+It shows the four and clears the screen after Enter. Do it again when one of them changes.
+
 ## Size
 
 Memory of the containers of this compose file at rest (Docker on a developer's machine), and the
