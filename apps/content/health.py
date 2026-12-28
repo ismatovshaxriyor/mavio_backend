@@ -14,7 +14,15 @@ _NEAR_CURE, _NEAR_MEDICINE = 60, 40
 
 _DISEASE = re.compile(
     r"diabet|qand kasal|qandli|kasall(?:ik|ig)|xastali[kg]|gipertoni|saraton|qon bosim|astma|"
-    r"allergi|semizli[kg]|depres|disease|illness|cancer|hypertension|\brak(?:ni|dan|ga)?\b"
+    r"allergi|semizli[kg]|depres|disease|illness|cancer|hypertension|\brak(?:ni|dan|ga)?\b|"
+    r"\bgripp?(?:ni|dan|ga)?\b|\bshamolla(?:sh|gan)|\byotal(?:ni|dan|ga)?\b|\bflu\b|influenza|"
+    r"\bcommon colds?\b|\b(?:the|a) colds?\b(?! \w)|"
+    r"\bcovid|koronavirus|infe(?:ksiya|ction)|pnevmoni|pneumoni|"
+    r"e[kc]z(?:ema|ima)|psoria|\bacne\b|\bakne|artrit|arthrit|revmati|rheumati|artroz|"
+    r"osteopor|migren|migraine|uyqusizlik|insomnia|kamqon|anemi|gepatit|hepatit|gastrit|"
+    r"\bulcers?\b|bepusht|infertil|epileps|alzheimer|alsgeymer|dementia|autis[mt]|autizm|"
+    r"infarkt|heart attack|\binsult(?:ni|dan|ga)\b|\btumou?rs?\b|\bosma(?:ni|dan)\b|\bvich\b|"
+    r"\bhiv\b|prostatit|varikoz|varicose|gemorro[iy]|h[ae]*morrhoid"
 )
 _CURE = re.compile(
     r"\bdavola(?:y|b|di|gan|ng|nadi|nib|sh(?=\w* (?:mumkin|boladi)))|\bdavolov|"
@@ -47,7 +55,11 @@ _FREE_OF_MEDICINE = re.compile(
 )
 
 _RU_DISEASE = re.compile(
-    r"диабет|болезн|заболеван|гипертон|депресс|астм|аллерг|давлени|\bрак(?:а|у|ом|е)?\b"
+    r"диабет|болезн|заболеван|гипертон|депресс|астм|аллерг|давлени|\bрак(?:а|у|ом|е)?\b|"
+    r"\bгрипп|простуд|\bкаш(?:ель|л[яеюё])|\bковид|коронавирус|инфекци|пневмони|экзем|псориа|"
+    r"\bакне\b|артрит|артроз|ревмати|остеопор|мигрен|бессонниц|анеми|гепатит|гастрит|\bязв[ыуа]|"
+    r"бесплоди|эпилепс|альцгеймер|деменци|аутизм|инфаркт|инсульт|опухол|\bвич\b|простатит|"
+    r"варикоз|геморро"
 )
 _RU_CURE = re.compile(
     r"вылеч|излеч|\bлеч(?:ит|им|ат|у|ится|атся)\b|исцел|избав|побежда|победи|"

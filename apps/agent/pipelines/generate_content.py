@@ -33,6 +33,7 @@ from apps.content.models import (
 )
 from apps.core.choices import content_language
 from apps.core.errors import APIError
+from apps.core.logs import redact
 from apps.products.models import Product
 from apps.strategy import phrases
 from apps.strategy import selectors as strategy
@@ -150,17 +151,21 @@ def _problem(verify):
 
 
 def _not_done(answer, verify, blocks, language) -> list[str]:
-    """What the writer says it did not do, through the same filters as the post. Only the
-    reviewer reads it, so it may name the figures of the request that were left out."""
+    """What the writer says it did not do. Only the reviewer reads it. `asked` is the person's own
+    wish, so it may name what a post must not say: a cure, a quotation, a figure. The reason goes
+    through the filters of the post; if nothing is left of it, a plain one takes its place, so
+    that no wish is dropped without a word."""
     figures = deepcopy(verify.allowed)
     figures.add(*(blocks.get(name, "") for name in REQUEST_BLOCKS))
     notes = []
     for item in answer.not_done[:3]:
+        asked = redact(" ".join(_ADDRESS.sub("", item.asked).split()))
+        if not asked:
+            continue
         probe = verify.copy()
         probe.allowed = figures
-        asked, why = _paragraph(item.asked, probe), _paragraph(item.why, probe)
-        if asked and why:
-            notes.append(phrases.text(language, "not_done", asked=asked, why=why))
+        why = _paragraph(item.why, probe) or phrases.text(language, "not_supported")
+        notes.append(phrases.text(language, "not_done", asked=asked, why=why))
     return notes
 
 

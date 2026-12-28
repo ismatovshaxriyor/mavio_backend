@@ -159,3 +159,40 @@ def test_cyrillic_ordering_calls_and_placeholders():
     assert checks._figure_issues("5 та савол ва 3 қадам.", knowledge) == []
     assert checks._either(checks._CALL.search, "бизга ёзинг")
     assert checks._either(checks._PLACEHOLDER.findall, "[ҳавола]")
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "D3 vitamini grippni davolaydi.",
+        "Asalimiz shamollashdan qutqaradi, yo'talni yo'qotadi.",
+        "Маҳсулотимиз экземани даволайди.",
+        "Uyqusizlikdan xalos bo'lasiz.",
+        "Наш чай лечит простуду.",
+        "Мазь избавит от псориаза и артрита.",
+        "Our balm cures eczema.",
+        "Say goodbye: it heals migraine for good, and gets rid of acne.",
+        "This tea beats the common cold.",
+    ],
+)
+def test_everyday_illnesses_are_illnesses(sentence):
+    assert health_claims(sentence)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Grippga qarshi emlash haqida shifokordan so'rang.",
+        "D3 vitamini grippni davolamaydi.",
+        "Sovuq kunda issiq choy iching.",
+        "Kompyuteringizni viruslardan tozalaymiz.",
+        "Антивирус избавит от вирусов на компьютере.",
+        "Кашемировый шарф избавит от холода.",
+        "Say goodbye to cold coffee.",
+        "It beats a cold sandwich on the trail.",
+        "Daraxt bu yerda o'smaydi.",
+        "Кашу проходит каждый повар на первом курсе.",
+    ],
+)
+def test_ordinary_words_that_look_alike_are_not(sentence):
+    assert not health_claims(sentence)

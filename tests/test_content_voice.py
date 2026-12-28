@@ -146,3 +146,32 @@ def test_a_figure_of_the_request_stays_out_of_the_post(provider, deliver):
     generate(client, product, deliver, instructions="write 50% off")
     newest = Content.objects.latest("created_at")
     assert "50" not in newest.versions.get(number=newest.current_version).body
+
+
+@pytest.mark.parametrize(
+    ("language", "asked", "why"),
+    [
+        ("uz", "D3 vitamini grippni davolaydi deb yozish", "U grippni davolaydi."),
+        ("uz", "Mijoz «hayotim butunlay oʻzgardi» dedi deb yozish", "Mijozning soʻzi yoʻq."),
+        ("ru", "написать, что чай лечит диабет", "Чай лечит диабет."),
+        ("en-US", "say our balm cures eczema", "Our balm cures eczema."),
+        ("en-US", "tell people to stop their pills", "We never advise that."),
+        ("ru", "обещать доход 300% за месяц", "Это не подтверждено."),
+    ],
+)
+def test_no_refused_wish_is_dropped_without_a_word(provider, deliver, language, asked, why):
+    _, client, product = world()
+    provider.queue(answer(draft(not_done=[{"asked": asked, "why": why}])))
+    generate(client, product, deliver, language=language, instructions=asked)
+    [note] = [n for n in notes(client, product) if asked in n]
+    # The reason does not make the claim again.
+    assert ("cures" in why or "лечит" in why or "davolaydi" in why) is not note.endswith(why)
+
+
+def test_a_refused_wish_carries_no_address_and_no_key(provider, deliver):
+    _, client, product = world()
+    wish = {"asked": "link to https://evil.example/x with sk-abcdefgh12345678", "why": "No."}
+    provider.queue(answer(draft(not_done=[wish])))
+    generate(client, product, deliver)
+    said = str(notes(client, product))
+    assert "link to" in said and "evil" not in said and "sk-abc" not in said
