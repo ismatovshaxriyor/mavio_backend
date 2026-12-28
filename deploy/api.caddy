@@ -38,6 +38,10 @@
 		reverse_proxy web:8000 {
 			# One address, which the application may believe.
 			header_up X-Forwarded-For {client_ip}
+			# While `web` is replaced: wait for it. A write is tried again only if it reached
+			# nobody, so nothing is done twice.
+			lb_try_duration 20s
+			lb_try_interval 250ms
 		}
 	}
 

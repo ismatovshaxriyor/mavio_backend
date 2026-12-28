@@ -62,12 +62,22 @@ To take Mavio off that nginx: remove the one file, `nginx -t`, reload.
 
 ## Update
 
-1. Back up: the cron line under "Backup and restore", run by hand.
-2. `git pull`, set a new `MAVIO_VERSION` in `.env.prod`, `dc build`.
-3. `dc run --rm migrate`, then `dc up -d`.
+Bring the new commit to `/srv/mavio` (by git only), then:
 
-A publish worker is given 4 minutes to finish a send, an AI worker 16. Read the CHANGELOG for
-migrations: the old code runs for a moment on the new schema.
+    cd /srv/mavio && scripts/update.sh
+
+It backs up, builds, migrates, starts the new `web` beside the old one, removes the old one when
+the new one is healthy, and replaces the proxy (a second or two) and then the workers. If anything
+fails before the new `web` is healthy, the old version goes on answering and `MAVIO_VERSION` is
+put back; migrations that ran stay. Run it so that a lost SSH connection does not stop it
+(`nohup` or `tmux`).
+
+A publish worker is given 4 minutes to finish a send, an AI worker 16; the site works meanwhile.
+**The old code runs for a while on the new schema**: a migration may add, but what the old code
+still uses is removed only in a later version.
+
+Do not use a plain `dc up -d` for a new version: it takes everything down together, and the site
+waits for the slowest worker.
 
 ## Rollback
 

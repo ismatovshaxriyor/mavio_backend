@@ -1,6 +1,8 @@
 # Certificates are obtained and renewed by Caddy itself. Addresses of the two hosts and of who
 # may open the admin come from .env.prod.
 {
+	# Live events stay open for minutes: do not wait for them on a restart. They reconnect.
+	grace_period 3s
 	email {$ACME_EMAIL}
 }
 

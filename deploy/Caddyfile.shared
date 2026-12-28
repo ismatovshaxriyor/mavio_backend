@@ -1,6 +1,8 @@
 # For a server whose ports 80 and 443 belong to another project's nginx (docker-compose.shared.yml).
 # That nginx ends the TLS and says who the reader is. There is no host for short links here.
 {
+	# Live events stay open for minutes: do not wait for them on a restart. They reconnect.
+	grace_period 3s
 	auto_https off
 	servers {
 		trusted_proxies static {$OUTER_PROXY}
