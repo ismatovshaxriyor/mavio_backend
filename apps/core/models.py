@@ -32,3 +32,31 @@ class IdempotencyRecord(TimeStampedUUIDModel):
 
     def __str__(self):
         return self.endpoint
+
+
+class BackupDelivery(TimeStampedUUIDModel):
+    """Where the nightly backup is copied to: a Telegram chat of the operators. At most one row.
+    The files are encrypted before they get here; the passphrase is not known to the application."""
+
+    token_encrypted = models.TextField(editable=False)
+    token_last4 = models.CharField("token ends with", max_length=8, blank=True, editable=False)
+    bot_name = models.CharField("bot", max_length=100, blank=True, editable=False)
+    chat_id = models.CharField(
+        "chat id",
+        max_length=32,
+        blank=True,
+        help_text="Leave empty: it is found once somebody has written to the bot.",
+    )
+    chat_name = models.CharField("chat", max_length=200, blank=True, editable=False)
+    enabled = models.BooleanField(default=True)
+    watched_from = models.DateTimeField(null=True, editable=False)
+    last_sent_at = models.DateTimeField("last copy sent", null=True, editable=False)
+    last_file = models.CharField(max_length=100, blank=True, editable=False)
+    last_error = models.CharField(max_length=300, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "backup to Telegram"
+        verbose_name_plural = "backup to Telegram"
+
+    def __str__(self):
+        return self.bot_name or "Backup to Telegram"

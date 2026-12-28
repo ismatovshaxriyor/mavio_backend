@@ -5,9 +5,14 @@ from django.db import transaction
 
 from apps.ai.models import ProviderCredential
 from apps.core import crypto
+from apps.core.models import BackupDelivery
 from apps.integrations.models import TelegramConnection
 
-SECRETS = ((ProviderCredential, "encrypted_key"), (TelegramConnection, "token_encrypted"))
+SECRETS = (
+    (ProviderCredential, "encrypted_key"),
+    (TelegramConnection, "token_encrypted"),
+    (BackupDelivery, "token_encrypted"),
+)
 
 
 class Command(BaseCommand):

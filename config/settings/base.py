@@ -116,6 +116,7 @@ JAZZMIN_SETTINGS = {
         "usage",
         "usage.spendingreport",
         "usage.providerstatement",
+        "core",
         "accounts",
     ],
     "icons": {
@@ -126,6 +127,8 @@ JAZZMIN_SETTINGS = {
         "usage": "fas fa-coins",
         "usage.spendingreport": "fas fa-chart-bar",
         "usage.providerstatement": "fas fa-file-invoice-dollar",
+        "core": "fas fa-server",
+        "core.backupdelivery": "fas fa-cloud-upload-alt",
         "accounts": "fas fa-users",
         "accounts.user": "fas fa-user",
     },

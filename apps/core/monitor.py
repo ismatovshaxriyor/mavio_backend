@@ -15,6 +15,7 @@ from django.db import connection
 from django.utils import timezone
 
 from apps.agent.models import AgentRun, RunStatus
+from apps.core.backup_delivery import active
 from apps.publishing.dispatch import ATTEMPT_EXPIRES
 from apps.publishing.models import Publication, PublicationStatus
 
@@ -94,6 +95,18 @@ def backups(directory: str) -> dict:
     return _result("backup", age <= BACKUP_AGE, age, "seconds since the last one")
 
 
+def backup_copy() -> dict:
+    """The copy off the server, if one is set up in the admin."""
+    delivery = active()
+    if delivery is None:
+        return _result("backup_copy", True, None, "not set up")
+    if delivery.last_error:
+        return _result("backup_copy", False, None, delivery.last_error)
+    since = max(filter(None, (delivery.last_sent_at, delivery.watched_from)), default=None)
+    age = int((timezone.now() - (since or delivery.created_at)).total_seconds())
+    return _result("backup_copy", age <= BACKUP_AGE, age, "seconds since the last copy")
+
+
 def run(only: str = "") -> list[dict]:
     """A check that cannot run is a failed one: the reason is in the log, not the output."""
     groups = {
@@ -102,7 +115,7 @@ def run(only: str = "") -> list[dict]:
         "queues": _queues,
         "runs": lambda: [_runs()],
         "publications": _publications,
-        "backup": lambda: [backups(settings.BACKUP_DIR)],
+        "backup": lambda: [backups(settings.BACKUP_DIR), backup_copy()],
     }
     found = []
     for name, check in groups.items():

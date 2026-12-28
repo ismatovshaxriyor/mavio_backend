@@ -117,13 +117,30 @@ files are read just after it.
 
 ### A copy off the server
 
-A backup on the same disk is lost with the server. After each run, copy the new file to storage
-that the server cannot delete from: another machine that **pulls** it, or a bucket with
-versioning or object lock. The files are already encrypted. For example, from another machine:
+A backup on the same disk is lost with the server. The nightly run can copy it to a Telegram chat:
+
+1. In Telegram, make a bot with @BotFather, for this alone. Open it and press **Start**.
+2. In `/admin`, "Backup to Telegram", enter the token and save. The chat is found by itself and a
+   test message arrives there. If several chats wrote to the bot, it lists them: enter the id of
+   the right one.
+
+That is all: from then on `scripts/backup.py` hands each finished backup on. Without this row
+nothing is sent. The file is encrypted, and neither the passphrase nor `FERNET_KEYS` is in it:
+**without the passphrase the copies are worthless, so it must be in the password manager.**
+Telegram keeps the copies until somebody deletes them, and whoever is in the chat can.
+
+A backup above 19 MB arrives in parts, `NAME.01of03` and so on. To join them:
+
+    cat mavio-20270110T020500Z.backup.*of* > mavio-20270110T020500Z.backup
+
+`manage.py monitor` has a line `backup_copy`: it fails when a copy was refused or none was sent
+for 26 hours. `TELEGRAM_SENDING` does not hold these copies back, it is for customers' posts.
+`scripts/backup.py --no-copy` keeps one only here; an update does so.
+
+From about 1.8 GB on, or for a copy that nobody in a chat can delete, let another machine
+**pull** the files:
 
     30 3 * * * rsync -a --include='mavio-*.backup' --exclude='*' root@SERVER:/var/backups/mavio/ /srv/mavio-copies/
-
-Nothing here watches that copy. Look at its newest date during the monthly trial.
 
 ### Restore
 

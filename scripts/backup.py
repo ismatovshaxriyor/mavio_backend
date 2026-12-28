@@ -10,6 +10,11 @@ AI keys of a restored database cannot be read.
     DUMP_CMD                 writes a `pg_dump -Fc` to stdout
     LIST_CMD                 reads it from stdin and writes its SQL (`pg_restore -f -`)
     FILES_CMD                writes a tar of the uploaded files to stdout
+    SEND_CMD                 gets the name, the size and, on stdin, the finished backup
+
+With `--no-copy` the backup is only kept here. Otherwise it is handed to the application, which
+sends it to Telegram if that is set up in the admin. A copy that fails does not fail the backup:
+`manage.py monitor` tells of it.
 """
 
 import fcntl
@@ -102,6 +107,17 @@ def prune(folder: Path, secret: str, made: Path, daily: int, weekly: int) -> lis
     return removed
 
 
+def send(made: Path) -> None:
+    args = lib.command("SEND_CMD", "exec -T web python manage.py send_backup")
+    try:
+        with open(made, "rb") as content:
+            said = lib.run([*args, made.name, str(made.stat().st_size)], stdin=content)
+    except (lib.Refused, OSError) as error:
+        print(f"NO COPY WAS SENT: {error}", file=sys.stderr)
+    else:
+        print(said.decode(errors="replace").strip())
+
+
 def status(folder: Path, name: str, text: str) -> None:
     """The files `manage.py monitor` reads."""
     path = folder / name
@@ -139,6 +155,8 @@ def main() -> int:
             status(folder, "last-success", datetime.now(UTC).isoformat())
             (folder / "last-failure").unlink(missing_ok=True)
             ok = True
+            if "--no-copy" not in sys.argv[1:]:
+                send(made)
         except (lib.Refused, OSError, ValueError, tarfile.TarError) as error:
             print(f"BACKUP FAILED: {error}", file=sys.stderr)
         finally:

@@ -263,3 +263,31 @@ def test_a_command_that_writes_nothing_is_named(server, monkeypatch, capsys):
 
     assert backup.main() == 1
     assert "files.tar came out empty" in capsys.readouterr().err
+
+
+def test_the_finished_backup_is_handed_on(server, monkeypatch, capsys):
+    script = server.root / "send.py"
+    script.write_text(
+        "import sys; d = sys.stdin.buffer.read(); print(sys.argv[1:], len(d), d[:8].decode())"
+    )
+    monkeypatch.setenv("SEND_CMD", f"'{sys.executable}' '{script}'")
+    monkeypatch.setattr(sys, "argv", ["backup.py"])
+    assert backup.main() == 0
+    [made] = server.backups.glob("mavio-*.backup")
+    size = made.stat().st_size
+    assert f"['{made.name}', '{size}'] {size} MAVIOBK1" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("command", ["false", "/no/such/program"])
+def test_a_copy_that_fails_does_not_fail_the_backup(server, monkeypatch, capsys, command):
+    monkeypatch.setenv("SEND_CMD", command)
+    monkeypatch.setattr(sys, "argv", ["backup.py"])
+    assert backup.main() == 0
+    assert "NO COPY WAS SENT" in capsys.readouterr().err
+    assert (server.backups / "last-success").exists()
+
+
+def test_without_a_copy_nothing_is_run(server, monkeypatch, capsys):
+    monkeypatch.setenv("SEND_CMD", "/no/such/program")
+    monkeypatch.setattr(sys, "argv", ["backup.py", "--no-copy"])
+    assert backup.main() == 0 and "COPY" not in capsys.readouterr().err
