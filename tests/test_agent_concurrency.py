@@ -210,10 +210,11 @@ def test_a_worker_that_lost_its_run_writes_nothing(setup, queued):
 
 
 def test_the_lease_is_renewed_while_a_stage_runs(queued, settings):
-    settings.AGENT_LEASE_SECONDS = 0.3
+    # Long enough for a busy machine to be late with a beat, and the stage is longer still.
+    settings.AGENT_LEASE_SECONDS = 2
     token = engine.claim(queued.pk)
     with engine._heartbeat(queued.pk, token):
-        time.sleep(0.5)
+        time.sleep(2.5)
         services.recover_runs()
         queued.refresh_from_db()
         assert queued.status == "running" and queued.lease_expires_at > timezone.now()

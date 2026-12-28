@@ -68,7 +68,8 @@ def test_the_database_never_changes_a_report(shop):
 
 def test_partial_data_is_named(shop):
     _, client, product = shop
-    born(product, days_ago=9)
+    # In the middle of last week, whatever day it is today.
+    born(product, days_ago=(times.today(product) - last_week(product)).days - 3)
 
     body = make(client, product).json()
 
