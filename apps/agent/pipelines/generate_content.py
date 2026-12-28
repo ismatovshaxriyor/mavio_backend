@@ -1,6 +1,7 @@
 """A new post, or a proposal for an existing one. Only drafts and proposals are written."""
 
 import re
+from copy import deepcopy
 
 from rest_framework import status
 
@@ -10,6 +11,7 @@ from apps.agent.pipelines.generate_strategy import (
     MAX_FACTS,
     MAX_UNCONFIRMED,
     REASONING,
+    REQUEST_BLOCKS,
     _ask,
     _lines,
     limitation_blocks,
@@ -46,7 +48,7 @@ _NO_EVIDENCE = ("strategy", "audience", "recent_posts", "opening")
 _OPENINGS = (
     "a plain statement",
     "a concrete detail of the product or of its use",
-    "a useful tip",
+    "an everyday situation that the reader knows, told in a few plain words",
     "a question",
     "what is on offer, said straight away",
 )
@@ -147,11 +149,15 @@ def _problem(verify):
     return problem
 
 
-def _not_done(answer, verify, language) -> list[str]:
-    """What the writer says it did not do, through the same filters as the post."""
+def _not_done(answer, verify, blocks, language) -> list[str]:
+    """What the writer says it did not do, through the same filters as the post. Only the
+    reviewer reads it, so it may name the figures of the request that were left out."""
+    figures = deepcopy(verify.allowed)
+    figures.add(*(blocks.get(name, "") for name in REQUEST_BLOCKS))
     notes = []
     for item in answer.not_done[:3]:
         probe = verify.copy()
+        probe.allowed = figures
         asked, why = _paragraph(item.asked, probe), _paragraph(item.why, probe)
         if asked and why:
             notes.append(phrases.text(language, "not_done", asked=asked, why=why))
@@ -183,11 +189,12 @@ def _write(context, task, blocks, verify, known, language, product) -> tuple[str
     )
     post = telegram.read(body)
     title = " ".join(answer.title.split())[:200]
-    left_out = request_notes(blocks, verify, language)
+    not_done = _not_done(answer, verify, blocks, language)
+    left_out = request_notes(blocks, verify, language, not_done)
     if verify.dropped:
         left_out.insert(0, phrases.text(language, "left_out"))
     flags = limitation_notes([post.text], blocks, language, known)
-    notes = [*_not_done(answer, verify, language), *left_out, *flags]
+    notes = [*not_done, *left_out, *flags]
     return title, body, [note[:500] for note in notes], verify.dropped
 
 

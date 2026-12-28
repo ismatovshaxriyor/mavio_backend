@@ -40,9 +40,11 @@ _QUANTITY = re.compile(
     r"vazifa\w*|пост\w*|недел\w*|день|дн\w*|месяц\w*|задач\w*)(?![^\W\d_])",
     re.IGNORECASE,
 )
-# "2-3 emoji", "smaylik qo'sh, 2-3 ta", "в 2 абзаца": how the text itself is to look.
+# "2-3 emoji", "smaylik qo'sh, 2-3 ta", "в 2 абзаца", "3 ta maslahat": the text itself.
 _LOOK = (
     r"(?:emoji|smayl\w*|hashtag\w*|xeshteg\w*|sentences?|paragraphs?|lines?|jumla\w*|gap(?:dan|da)?|"
+    r"tips?|ideas?|reasons?|questions?|examples?|maslahat\w*|gʻoya\w*|g'oya\w*|sabab\w*|savol\w*|"
+    r"misol\w*|совет\w*|иде[йяию]|причин\w*|вопрос\w*|пример\w*|"
     r"abzas\w*|qator\w*|эмодзи|смайл\w*|хештег\w*|хэштег\w*|предложени\w*|абзац\w*|строк\w*)"
 )
 _LENGTH = re.compile(

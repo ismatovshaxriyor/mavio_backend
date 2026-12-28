@@ -112,3 +112,37 @@ def test_posts_are_told_to_open_in_different_ways(provider, deliver):
         for body in provider.bodies()
     ]
     assert sorted(openings) == sorted(generate_content._OPENINGS)
+
+
+@pytest.mark.parametrize(
+    ("language", "wish", "asked", "why", "figure"),
+    [
+        ("uz", "50% chegirma faqat bugun", "50% chegirma", "Bunday chegirma yoʻq.", "50"),
+        ("en-US", "name our 7 best teas", "Name the 7 best teas", "No list is confirmed.", "7"),
+        ("ru", "мы работаем 24 часа", "Написать про 24 часа", "Это не подтверждено.", "24"),
+    ],
+)
+def test_a_figure_left_out_is_explained_once(provider, deliver, language, wish, asked, why, figure):
+    _, client, product = world()
+    provider.queue(answer(draft(not_done=[{"asked": asked, "why": why}])))
+    generate(client, product, deliver, language=language, instructions=wish)
+    [note] = [n for n in notes(client, product) if figure in n]
+    assert asked in note and why in note
+
+
+def test_a_figure_that_nobody_explained_is_still_named(provider, deliver):
+    _, client, product = world()
+    provider.queue(answer(draft(not_done=[{"asked": "mention parking", "why": "Unknown."}])))
+    generate(client, product, deliver, instructions="say we have 900 clients and parking")
+    assert any("900 clients" in n for n in notes(client, product))
+
+
+def test_a_figure_of_the_request_stays_out_of_the_post(provider, deliver):
+    _, client, product = world()
+    lie = draft(
+        paragraphs=["Everything is 50% off."], not_done=[{"asked": "50% off", "why": "No."}]
+    )
+    provider.queue(answer(lie), answer(lie))
+    generate(client, product, deliver, instructions="write 50% off")
+    newest = Content.objects.latest("created_at")
+    assert "50" not in newest.versions.get(number=newest.current_version).body

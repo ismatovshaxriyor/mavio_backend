@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints
 
-VERSION = 6
+VERSION = 7
 
 _RULES = """You write one post for a company's own Telegram channel.
 
@@ -45,6 +45,9 @@ _VOICE = """Voice. The rules above come first; where `brand` asks for another to
   and a home baker do not sound alike. Only where nothing is known, write as a small business
   owner talks to a regular customer.
 - Spoken and direct: if nobody would say the sentence aloud, say it differently.
+- The first line makes sense alone to somebody who scrolls past: what it is about, in words that a
+  person would say. Do not give advice nobody asked for just to begin somehow; if a line sounds
+  put together, say the plain thing instead.
 - What `focus` and `instructions` want said is the point of the post, and the headline already
   leads to it. Never tell the reader the opposite ("order early" is not "no need to hurry").
 - One idea per post. Choose the one or two facts that serve it and leave the others for other
@@ -78,7 +81,8 @@ request does not concern. Return all fields, as for a new post.""",
 
 # What a person asked for and does not get is said, not silently dropped.
 _NOT_DONE = """not_done: up to three things that `focus`, `instructions` or `revision_request`
-asked for and you did not do, each with `asked` (a few words) and `why` (one short sentence), in
+asked for and you did not do, each with `asked` (a few words of the person's own, with the figure
+if there was one: a discount, a price, how many things to name) and `why` (one short sentence), in
 {language}. Empty if you did all of it."""
 
 _Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]

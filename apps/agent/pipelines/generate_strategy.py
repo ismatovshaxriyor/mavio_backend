@@ -190,13 +190,17 @@ def _with_words(text, figures) -> list[str]:
     return found
 
 
-def request_notes(blocks, verify, language) -> list[str]:
-    """What the reviewer is told about figures of the request."""
+def request_notes(blocks, verify, language, explained=()) -> list[str]:
+    """What the reviewer is told about figures of the request, but for those that the notes in
+    `explained` already speak of."""
+    known = Figures(*explained, skip_names=True)
     figures = [
         words
         for name in REQUEST_BLOCKS
         for text in [blocks.get(name, "")]
-        for words in _with_words(text, verify.allowed.uncovered(text))
+        for words in _with_words(
+            text, [figure for figure in verify.allowed.uncovered(text) if not known.covers(figure)]
+        )
     ]
     if not figures:
         return []
