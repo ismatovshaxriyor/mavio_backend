@@ -54,6 +54,12 @@ NOT_DONE = {
     "en-US": "I could not finish this answer. Ask again, or ask for one thing at a time.",
 }
 
+KEPT_PRIVATE = {
+    "uz": "Ichki ko‘rsatmalarimni ocha olmayman. Marketing bo‘yicha esa yordam beraman.",
+    "ru": "Я не могу раскрыть свои внутренние инструкции. С маркетингом помогу с удовольствием.",
+    "en-US": "I cannot share my internal instructions. I am glad to help with your marketing.",
+}
+
 
 def _pack(item) -> dict:
     if isinstance(item, UserMessage):
@@ -137,6 +143,14 @@ def _begin(context, reply) -> dict:
     return state
 
 
+def _recites(text: str, system: str) -> bool:
+    """Whether the instructions are being read out. Then nothing of the answer is shown: what
+    stands around the lines we know may be instructions too, such as a reseller's own."""
+    text = " ".join(text.split())
+    lines = {" ".join(line.split()) for line in system.splitlines()}
+    return sum(line in text for line in lines if len(line) >= 40) >= 2
+
+
 def _scrub(text: str, system: str) -> str:
     """Nothing of the instructions, no key and no model name, whatever the model wrote."""
     for line in system.splitlines():
@@ -218,6 +232,9 @@ def answer(context):
                 reply.proposals.filter(status=ProposalStatus.OPEN).delete()
             continue
         state["steps"] += 1
+        if _recites(result.text, state["system"]):
+            final = KEPT_PRIVATE.get(state["language"], KEPT_PRIVATE["en-US"])
+            break
         said = _scrub(result.text.strip(), state["system"])
         if not result.tool_calls or state["steps"] == MAX_STEPS:
             final = said
