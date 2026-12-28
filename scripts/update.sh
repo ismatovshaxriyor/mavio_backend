@@ -10,7 +10,10 @@ export BACKUP_PASSPHRASE_FILE=${BACKUP_PASSPHRASE_FILE:-/etc/mavio/backup-passph
 
 say() { echo "$(date +%T) $*"; }
 health() { docker inspect -f '{{.State.Health.Status}}' "$1" 2>/dev/null || echo gone; }
-set_version() { sed -i "s/^MAVIO_VERSION=.*/MAVIO_VERSION=$1/" .env.prod; }
+set_version() {
+    sed -i.old "s/^MAVIO_VERSION=.*/MAVIO_VERSION=$1/" .env.prod
+    rm -f .env.prod.old
+}
 
 exec 9>.git/mavio-update.lock
 flock -n 9 || { echo "Another update is running."; exit 1; }
@@ -21,15 +24,20 @@ new=$(git rev-parse --short HEAD)
 [ "$old" != "$new" ] || { echo "$new is here already."; exit 0; }
 say "from $old to $new"
 
-fresh=""
+# Every web that was not there before is taken away, also one that was only half made.
+before=$($DC ps -aq web </dev/null)
 back_out() {
+    trap - ERR INT TERM HUP
     say "FAILED: $old goes on answering"
-    [ -z "$fresh" ] || docker rm -f "$fresh" >/dev/null 2>&1 || true
+    for web in $($DC ps -aq web </dev/null); do
+        grep -qxF "$web" <<<"$before" || docker rm -f "$web" >/dev/null 2>&1 || true
+    done
     set_version "$old"
+    exit 1
 }
-trap back_out ERR INT TERM
+trap back_out ERR INT TERM HUP
 
-python3 scripts/backup.py </dev/null
+python3 scripts/backup.py --no-copy </dev/null
 set_version "$new"
 $DC build --quiet </dev/null
 say "built"
@@ -38,21 +46,20 @@ $DC run --rm -T migrate </dev/null
 say "migrated"
 
 # A second web beside the first. The proxy finds whichever answers.
-before=$($DC ps -q web </dev/null)
 $DC up -d --no-deps --no-recreate --scale web=2 web </dev/null
 fresh=$($DC ps -q web </dev/null | grep -vxF "$before")
-for _ in $(seq 60); do
+for _ in $(seq "${HEALTH_TRIES:-60}"); do
     [ "$(health "$fresh")" = healthy ] && break
-    sleep 2
+    sleep "${HEALTH_WAIT:-2}"
 done
 [ "$(health "$fresh")" = healthy ] || { $DC logs --tail 30 web </dev/null; false; }
 # From here the new version answers: a later failure is for a person, not to be undone.
-trap - ERR INT TERM
+trap - ERR INT TERM HUP
 say "the new web is healthy"
 # shellcheck disable=SC2086  # a list, if an earlier update was cut off
-docker stop $before >/dev/null
+[ -z "$before" ] || docker stop $before >/dev/null
 # shellcheck disable=SC2086
-docker rm $before >/dev/null
+[ -z "$before" ] || docker rm $before >/dev/null
 $DC up -d --no-deps proxy </dev/null
 say "the site is on $new"
 
