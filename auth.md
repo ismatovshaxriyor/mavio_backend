@@ -47,6 +47,9 @@ Errors: `400 validation_error`, `403 csrf_failed`, `429 throttled` (10 per hour 
 
 Next: show screen 204 with a "Resend verification email" button.
 
+On the test server no mail is sent for now, and a new account is verified at once: the answer is the
+same, sign in straight away. Build screen 204 all the same, by `email_verified` of the user.
+
 ## POST /auth/login
 
 Screen: 200. Who: anyone.
