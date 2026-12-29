@@ -13,6 +13,13 @@ must never be only on the server.** Without them a restored database is missing 
 for good: every bot and AI provider would have to be entered again. Keep `FERNET_KEYS`,
 `SECRET_KEY`, `POSTGRES_PASSWORD` and the backup passphrase in a password manager.
 
+## Before the first real customer
+
+Take `AUTO_VERIFY_EMAIL` out of `.env.prod` as soon as mail works, then `dc up -d`. While it is
+true, new accounts need no verification: anyone can sign up with somebody else's address and see the
+invitations sent to it. The monitor's line `email_verification` says `OFF` until then. Accounts
+made in the meantime stay verified: look through them in the admin.
+
 ## Size
 
 Memory of the containers of this compose file at rest (Docker on a developer's machine), and the

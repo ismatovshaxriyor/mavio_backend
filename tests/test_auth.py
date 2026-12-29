@@ -5,6 +5,7 @@ import time_machine
 from django.utils import timezone
 
 from apps.accounts.models import AccountToken, User
+from apps.core import monitor
 from tests.helpers import (
     NEW_PASSWORD,
     PASSWORD,
@@ -57,6 +58,34 @@ def test_register_verify_and_sign_in(deliver, mailoutbox):
     assert client.get("/api/v1/workspaces").status_code == 200
     assert client.post("/api/v1/auth/logout").status_code == 204
     assert_error(client.get("/api/v1/me"), 401, "not_authenticated")
+
+
+def test_without_mail_a_new_account_can_start_at_once(deliver, mailoutbox, settings):
+    old = make_user("old@example.com", verified=False)
+    settings.AUTO_VERIFY_EMAIL = True
+    client = client_for()
+    with deliver():
+        fresh = register(client)
+        taken = register(client_for(), "old@example.com")
+    assert (fresh.status_code, fresh.json()) == (taken.status_code, taken.json())
+    assert "sessionid" not in fresh.cookies
+    assert [message.to for message in mailoutbox] == [["old@example.com"]]
+    assert not AccountToken.objects.exists()
+
+    signed_in = client.post(LOGIN, {"email": EMAIL, "password": PASSWORD})
+    assert signed_in.json()["user"]["email_verified"] is True
+    assert client.get("/api/v1/workspaces").status_code == 200
+    # Only for accounts made from now on.
+    old.refresh_from_db()
+    assert old.email_verified_at is None
+
+
+def test_the_monitor_reminds_that_verification_is_off(settings):
+    assert settings.AUTO_VERIFY_EMAIL is False
+    assert monitor.run("email_verification")[0]["detail"] == "on"
+    settings.AUTO_VERIFY_EMAIL = True
+    (found,) = monitor.run("email_verification")
+    assert found["ok"] and found["detail"].startswith("OFF")
 
 
 def test_register_does_not_reveal_existing_accounts(deliver, mailoutbox):

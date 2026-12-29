@@ -4,6 +4,8 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Test server: new accounts are verified at once while it sends no mail (`auth.md`). No endpoint
+  changed.
 - Guide: `https://mavio.thesofmebel.uz` is connected; how to work on `localhost` against the test
   server, and what to look at on `csrf_failed` (`README.md`). No endpoint changed.
 - Pictures drawn by Mavio (`content.md`): `content/{id}/image-proposals` with `accept`, `dismiss`

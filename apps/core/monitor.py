@@ -107,6 +107,13 @@ def backup_copy() -> dict:
     return _result("backup_copy", age <= BACKUP_AGE, age, "seconds since the last copy")
 
 
+def email_verification() -> dict:
+    """A reminder, not a fault: it is somebody's decision, but it has to end before launch."""
+    off = settings.AUTO_VERIFY_EMAIL
+    detail = "OFF: AUTO_VERIFY_EMAIL is set, not for real customers" if off else "on"
+    return _result("email_verification", True, None, detail)
+
+
 def run(only: str = "") -> list[dict]:
     """A check that cannot run is a failed one: the reason is in the log, not the output."""
     groups = {
@@ -116,6 +123,7 @@ def run(only: str = "") -> list[dict]:
         "runs": lambda: [_runs()],
         "publications": _publications,
         "backup": lambda: [backups(settings.BACKUP_DIR), backup_copy()],
+        "email_verification": lambda: [email_verification()],
     }
     found = []
     for name, check in groups.items():

@@ -47,8 +47,9 @@ in a browser on `mavio-gray.vercel.app` every write fails with `csrf_failed` and
 signed in. Use `https://mavio.thesofmebel.uz`, or your own machine as described in "Working on
 localhost against the test server".
 
-On the test server for now: no mail is sent (nobody can finish signing up; ask for an account),
-nothing is posted to Telegram, and links in posts are not shortened. Use invented products only.
+On the test server for now: no mail is sent, so new accounts count as verified at once (sign in
+right after registering) and nobody can reset a password; nothing is posted to Telegram, and links
+in posts are not shortened. Use invented products only.
 
 There is no WebSocket. Progress of a run comes as server-sent events (`agent.md`).
 

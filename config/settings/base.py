@@ -187,6 +187,10 @@ USE_TZ = True
 # The web app; links in emails point there.
 FRONTEND_URL = env.str("FRONTEND_URL", default="http://localhost:3000")
 
+# Only while no mail can be sent and before real customers: a new account counts as verified, so
+# anyone can sign up with somebody else's address and see the invitations sent to it.
+AUTO_VERIFY_EMAIL = env.bool("AUTO_VERIFY_EMAIL", default=False)
+
 DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="Mavio <no-reply@localhost>")
 _email = env.email_url("EMAIL_URL", default="consolemail://")
 _SMTP_OPTIONS = {

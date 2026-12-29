@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import auth
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import validate_password
@@ -129,6 +130,10 @@ def register(request, *, full_name, email, password):
             except IntegrityError:
                 pass  # registered a moment ago by a concurrent request
             else:
+                if settings.AUTO_VERIFY_EMAIL:
+                    user.email_verified_at = timezone.now()
+                    user.save(update_fields=["email_verified_at"])
+                    return
                 token = issue_token(user, TokenPurpose.VERIFY_EMAIL)
                 emails.queue("verify_email", email, token=token)
                 return
