@@ -4,6 +4,8 @@ Changes that break the frontend are marked **BREAKING**.
 
 ## Unreleased
 
+- Guide: `https://mavio.thesofmebel.uz` is connected; how to work on `localhost` against the test
+  server, and what to look at on `csrf_failed` (`README.md`). No endpoint changed.
 - Pictures drawn by Mavio (`content.md`): `content/{id}/image-proposals` with `accept`, `dismiss`
   and `image`; `409 proposal_not_ready`; run operation `draw_image`; `open_image_proposals` on the
   post; `source` on every image. Usage (`usage.md`): model class `image-standard`, `image_tokens`
