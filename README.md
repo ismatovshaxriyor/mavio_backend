@@ -43,8 +43,9 @@ The versioned API lives under `/api/v1`. Paths have no trailing slash. Keep the 
 environment variable: the test server's domain is temporary.
 
 **Sign-in works only from the same site as the API.** The session cookie is `SameSite=Lax`, so
-from `mavio-gray.vercel.app` requests are answered but nobody stays signed in. Use
-`https://mavio.thesofmebel.uz` once that domain is connected in Vercel.
+in a browser on `mavio-gray.vercel.app` every write fails with `csrf_failed` and nobody stays
+signed in. Use `https://mavio.thesofmebel.uz`, or your own machine as described in "Working on
+localhost against the test server".
 
 On the test server for now: no mail is sent (nobody can finish signing up; ask for an account),
 nothing is posted to Telegram, and links in posts are not shortened. Use invented products only.
@@ -74,6 +75,77 @@ The flow:
 4. After a reload, or on `csrf_failed`, call `GET /auth/csrf` again and retry once.
 
 Every endpoint requires a session unless its description says otherwise.
+
+```js
+const API = "/api/v1"; // on localhost; when deployed "https://mavio-api.thesofmebel.uz/api/v1"
+let csrf;
+
+async function loadCsrf() {
+  const res = await fetch(`${API}/auth/csrf`, { credentials: "include" });
+  csrf = (await res.json()).csrf_token;
+}
+
+async function login(email, password) {
+  const res = await fetch(`${API}/auth/login`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+    body: JSON.stringify({ email, password }),
+  });
+  const body = await res.json();
+  if (res.ok) csrf = body.csrf_token; // it changed
+  return body;
+}
+```
+
+### Working on localhost against the test server
+
+The test server does not trust `http://localhost`, and the browser keeps its cookies from a page on
+another site. Let the dev server pass the calls on, under the address of the deployed frontend.
+With Vite, in `vite.config.js` (restart it afterwards):
+
+```js
+const SITE = "https://mavio.thesofmebel.uz";
+
+export default defineConfig({
+  // …your plugins…
+  server: {
+    proxy: {
+      "/api": {
+        target: "https://mavio-api.thesofmebel.uz",
+        changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on("proxyReq", (req) => {
+            req.setHeader("Origin", SITE);
+            req.setHeader("Referer", `${SITE}/`);
+          });
+          proxy.on("proxyRes", (res) => {
+            const cookies = res.headers["set-cookie"];
+            // http://localhost: some browsers refuse a Secure cookie there.
+            if (cookies) {
+              res.headers["set-cookie"] = cookies.map((c) => c.replace(/;\s*Secure/i, ""));
+            }
+          });
+        },
+      },
+    },
+  },
+});
+```
+
+Call relative addresses (`/api/v1/auth/csrf`), not the server's. `changeOrigin` alone is not
+enough: it changes `Host`, not `Origin`. This is for the dev server only.
+
+### `csrf_failed` although `GET /auth/csrf` worked
+
+Look at the failed request in the Network tab:
+
+| What you see | Cause |
+|---|---|
+| No `X-CSRFToken` header | It is not sent; every write needs it |
+| No `csrftoken` in `Cookie` | `credentials: "include"` is missing (on `GET /auth/csrf` too), or the page is on another site, such as `mavio-gray.vercel.app` |
+| Both are there, the page is on `localhost` | The proxy does not set `Origin` and `Referer`: see above |
+| It fails only after signing in | The old token is used; take the one `POST /auth/login` returned |
 
 ## Unverified email
 
@@ -116,7 +188,7 @@ Codes specific to an endpoint are listed in the module files.
 | 401 | `not_authenticated` | No session: send the user to sign-in | |
 | 402 | `ai_budget_exceeded` | The monthly AI budget is used up; only AI actions stop. Do not retry | `scope`, `resets_at` and more, see `usage.md` |
 | 403 | `permission_denied` | The role does not allow this action | |
-| 403 | `csrf_failed` | CSRF token missing or wrong | |
+| 403 | `csrf_failed` | CSRF token or cookie missing or wrong, or an origin that is not allowed: see "Session and CSRF" | |
 | 404 | `not_found` | Does not exist, or you may not see it | |
 | 405 | `method_not_allowed` | Wrong HTTP method | |
 | 415 | `unsupported_media_type` | Send `Content-Type: application/json` | |
